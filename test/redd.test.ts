@@ -1,0 +1,189 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { checkFindings, sanitizeUpstreamText } from "../src/claims.ts";
+import { CoinGeckoClient } from "../src/evidence/coingecko.ts";
+import { FixtureTransport, HttpTransport } from "../src/evidence/transport.ts";
+import { confirm, resolve } from "../src/mapping.ts";
+import { marketPack, safetyPack } from "../src/packs.ts";
+import { runBrief } from "../src/run.ts";
+import { renderMarkdown } from "../src/brief.ts";
+import { chargeMicro, DEVNET_FLOOR, mainnetRates } from "../src/tariff.ts";
+
+const DIR = join(import.meta.dirname, "..", "fixtures", "coingecko");
+const MINTS = JSON.parse(readFileSync(join(DIR, "index.json"), "utf8")).mints as Record<string, string>;
+const LISTED = MINTS.acme_protocol_listed!;
+const MINT_ONLY = MINTS.acme_meme_mint_only!;
+const client = () => new CoinGeckoClient(new FixtureTransport(DIR));
+
+async function confirmed(c: CoinGeckoClient, mint: string) {
+  const r = await resolve(c, mint);
+  assert.equal(r.kind, "candidates");
+  if (r.kind !== "candidates") throw new Error();
+  return confirm(c, r.candidates[0]!, "mint");
+}
+
+test("SC-004-01: an ambiguous name lists both mints and nothing is fetched beyond search", async () => {
+  const c = client();
+  const r = await resolve(c, "ACME");
+  assert.equal(r.kind, "candidates");
+  if (r.kind !== "candidates") return;
+  assert.deepEqual(r.candidates.map((x) => x.mint).sort(), [LISTED, MINT_ONLY].sort());
+  assert.equal(c.requests.length, 1, "no pack or provider work before confirmation");
+});
+
+test("SC-004-01: all evidence refers to the confirmed mint", async () => {
+  const c = client();
+  const r = await resolve(c, "ACME");
+  if (r.kind !== "candidates") throw new Error();
+  const pick = r.candidates.find((x) => x.mint === MINT_ONLY)!;
+  const asset = await confirm(c, pick, "selection");
+  const brief = await runBrief(c, asset, { rates: DEVNET_FLOOR, budgetMicro: 1_000_000 });
+  for (const p of brief.packs) for (const o of p.observations) assert.equal(o.mint, MINT_ONLY);
+  assert.ok(brief.packs.flatMap((p) => p.observations).every((o) => o.source.retrievedAt));
+});
+
+test("SC-004-02: a name with no match asks for a mint and hires nobody", async () => {
+  const r = await resolve(client(), "nothingburger");
+  assert.equal(r.kind, "needs_mint");
+});
+
+test("SC-004-02: a typed mint returns to confirmation", async () => {
+  const asset = await confirmed(client(), LISTED);
+  assert.equal(asset.mint, LISTED);
+  assert.equal(asset.pools.length, 2, "duplicate pool rows are de-duplicated");
+});
+
+test("an unknown mint is not confirmable", async () => {
+  const r = await resolve(client(), "11111111111111111111111111111111");
+  assert.equal(r.kind, "needs_mint");
+});
+
+test("SC-004-03: a missing holder statistic is labelled unavailable, never inferred", async () => {
+  const c = client();
+  const p = await safetyPack(c, await confirmed(c, MINT_ONLY));
+  const holders = p.observations.find((o) => o.metric === "holder_count")!;
+  assert.equal(holders.coverage, "missing");
+  assert.equal(holders.value, null);
+  const mintAuth = p.observations.find((o) => o.metric === "mint_authority")!;
+  assert.equal(mintAuth.coverage, "present");
+});
+
+test("explicit null authority is distinct from missing", async () => {
+  const c = client();
+  const p = await safetyPack(c, await confirmed(c, LISTED));
+  const o = p.observations.find((x) => x.metric === "freeze_authority")!;
+  assert.equal(o.coverage, "null");
+  assert.equal(o.value, "none");
+});
+
+test("unlisted mint keeps on-chain evidence and labels the listing gap", async () => {
+  const c = client();
+  const p = await marketPack(c, await confirmed(c, MINT_ONLY));
+  assert.equal(p.observations[0]!.coverage, "not_listed");
+  assert.equal(p.observations.find((o) => o.metric === "pool_price")!.value, 0.000913);
+});
+
+test("quote-side pool reads the quote price, not the base price", async () => {
+  const c = client();
+  const asset = await confirmed(c, MINT_ONLY);
+  const quoteFirst = { ...asset, pools: [...asset.pools].sort((a) => (a.side === "quote" ? -1 : 1)) };
+  const p = await marketPack(c, quoteFirst);
+  const price = p.observations.find((o) => o.metric === "pool_price")!;
+  assert.equal(price.value, 0.000921);
+  assert.match(price.source.pointer, /quote_token_price_usd$/);
+});
+
+test("planner adds a deep Safety pass when a mint authority is live, and says why", async () => {
+  const c = client();
+  const brief = await runBrief(c, await confirmed(c, MINT_ONLY), { rates: DEVNET_FLOOR, budgetMicro: 1_000_000 });
+  assert.ok(brief.plan.steps.some((s) => s.role === "safety_deep"));
+  assert.match(brief.plan.decisions.join(" "), /mint authority is live/);
+  const deep = brief.packs[2]!.observations.find((o) => o.metric === "largest_holder_share")!;
+  assert.equal(deep.coverage, "unavailable_plan");
+});
+
+test("planner skips the deep pass when the Budget cannot cover it", async () => {
+  const c = client();
+  const brief = await runBrief(c, await confirmed(c, MINT_ONLY), { rates: DEVNET_FLOOR, budgetMicro: 600 });
+  assert.ok(!brief.plan.steps.some((s) => s.role === "safety_deep"));
+  assert.match(brief.plan.decisions.join(" "), /skipped/);
+});
+
+test("planner takes no deep pass for a clean listed token", async () => {
+  const c = client();
+  const brief = await runBrief(c, await confirmed(c, LISTED), { rates: DEVNET_FLOOR, budgetMicro: 1_000_000 });
+  assert.ok(!brief.plan.steps.some((s) => s.role === "safety_deep"));
+  assert.ok(brief.sections.every((s) => s.findings.every((f) => f.status === "ok")), "fixture specialists pass the checker");
+});
+
+test("claim checker withholds invented numbers, wrong units, wrong values and foreign mints", async () => {
+  const c = client();
+  const asset = await confirmed(c, LISTED);
+  const packs = [await marketPack(c, asset)];
+  const price = packs[0]!.observations.find((o) => o.metric === "price")!;
+  const res = checkFindings(
+    [
+      { text: `Price $0.4213 [${price.id}].`, claims: [{ observationId: price.id, value: 0.4213, unit: "USD" }] },
+      { text: `Price $0.4213 [${price.id}] and 99% upside.`, claims: [{ observationId: price.id, value: 0.4213, unit: "USD" }] },
+      { text: `Price 0.4213 [${price.id}].`, claims: [{ observationId: price.id, value: 0.4213, unit: "SOL" }] },
+      { text: `Price $0.52 [${price.id}].`, claims: [{ observationId: price.id, value: 0.52, unit: "USD" }] },
+      { text: "Price $0.4213 [X9].", claims: [{ observationId: "X9", value: 0.4213, unit: "USD" }] },
+    ],
+    packs,
+    asset.mint,
+  );
+  assert.deepEqual(res.map((r) => r.status), ["ok", "withheld", "withheld", "withheld", "withheld"]);
+  assert.match(res[1]!.reasons.join(), /99/);
+  const foreign = checkFindings([res[0]!], packs, MINT_ONLY);
+  assert.equal(foreign[0]!.status, "withheld");
+});
+
+test("prompt-injection text from upstream is withheld before it reaches a model", () => {
+  const info = JSON.parse(readFileSync(join(DIR, "info-acmem.json"), "utf8"));
+  const s = sanitizeUpstreamText(info.data.attributes.description);
+  assert.equal(s.flagged, true);
+  assert.doesNotMatch(s.text, /ignore/i);
+});
+
+test("tariff: 100 in + 100 out at the devnet floor is 15 micro-USDC (no per-call minimum)", () => {
+  assert.equal(chargeMicro(DEVNET_FLOOR, 100, 100), 15);
+  const m = mainnetRates(0.15, 0.6);
+  assert.equal(m.inputPerMillion, 0.195);
+  assert.equal(m.outputPerMillion, 0.78);
+});
+
+test("rendered brief cites sources, labels synthetic data and attributes CoinGecko", async () => {
+  const c = client();
+  const md = renderMarkdown(await runBrief(c, await confirmed(c, LISTED), { rates: DEVNET_FLOOR, budgetMicro: 1_000_000 }));
+  assert.match(md, /Synthetic fixture run/);
+  assert.match(md, /\*\*\[M2\]\*\* price = 0\.4213 USD · \/coins\/markets/);
+  assert.match(md, /Data provided by \[CoinGecko\]/);
+});
+
+test("HTTP transport sends the key as a header, retries a 429 once, and never puts the key in the URL", async () => {
+  const seen: Array<{ url: string; headers: Record<string, string> }> = [];
+  let calls = 0;
+  const fake = (async (url: string, init: { headers: Record<string, string> }) => {
+    seen.push({ url, headers: init.headers });
+    calls++;
+    return new Response(calls === 1 ? "{}" : JSON.stringify({ ok: true }), {
+      status: calls === 1 ? 429 : 200,
+      headers: { "retry-after": "1" },
+    });
+  }) as unknown as typeof fetch;
+  const t = new HttpTransport("secret-key", "pro", fake, async () => {});
+  const r = await t.get("/coins/markets", { ids: "x", vs_currency: "usd" });
+  assert.equal(r.status, 200);
+  assert.equal(calls, 2);
+  assert.ok(seen.every((s) => !s.url.includes("secret-key")));
+  assert.equal(seen[0]!.headers["x-cg-pro-api-key"], "secret-key");
+  assert.match(seen[0]!.url, /^https:\/\/pro-api\.coingecko\.com\/api\/v3\/coins\/markets\?/);
+  // a second 429 is reported, not retried forever
+  let n = 0;
+  const always429 = (async () => { n++; return new Response("{}", { status: 429 }); }) as unknown as typeof fetch;
+  const r2 = await new HttpTransport("k", "demo", always429, async () => {}).get("/ping");
+  assert.equal(r2.status, 429);
+  assert.equal(n, 2);
+});

@@ -1,0 +1,72 @@
+/**
+ * Deterministic specialists for the keyless demo. They write findings only from
+ * evidence and bind every number to its observation, the same contract a model-backed
+ * RAP specialist must meet before its output reaches the brief.
+ */
+import type { Finding } from "../claims.ts";
+import type { EvidencePack, Observation } from "../evidence/types.ts";
+
+function fmt(o: Observation): string {
+  const v = o.value as number;
+  if (o.unit === "USD") return v >= 1 ? `$${v.toLocaleString("en-US", { maximumFractionDigits: 2 })}` : `$${Number(v.toPrecision(4))}`;
+  if (o.unit === "percent") return `${Number(v.toFixed(2))}%`;
+  return v.toLocaleString("en-US", { maximumFractionDigits: 2 });
+}
+
+function num(pack: EvidencePack, metric: string): Observation | undefined {
+  const o = pack.observations.find((x) => x.metric === metric);
+  return o && typeof o.value === "number" ? o : undefined;
+}
+
+function claim(o: Observation) {
+  return { observationId: o.id, value: o.value as number, unit: o.unit };
+}
+
+function sentence(parts: Array<[string, Observation | undefined]>, tail = ""): Finding | undefined {
+  const used = parts.filter(([, o]) => o) as Array<[string, Observation]>;
+  if (!used.length) return undefined;
+  const text = used.map(([label, o]) => `${label} ${fmt(o)} [${o.id}]`).join(", ") + tail;
+  return { text: text.charAt(0).toUpperCase() + text.slice(1) + ".", claims: used.map(([, o]) => claim(o)) };
+}
+
+function gaps(pack: EvidencePack): Finding[] {
+  return pack.observations
+    .filter((o) => o.coverage !== "present" && !(o.coverage === "null" && o.value !== null))
+    .map((o) => ({ text: `${o.metric.replace(/_/g, " ")}: unavailable (${o.coverage.replace(/_/g, " ")}) [${o.id}]. ${o.note ?? ""}`.trim(), claims: [] }));
+}
+
+export function marketFindings(p: EvidencePack): Finding[] {
+  return [
+    sentence([["listed price", num(p, "price")], ["24h change", num(p, "price_change_24h")], ["24h volume", num(p, "volume_24h")], ["reported market cap", num(p, "market_cap")]]),
+    sentence([["deepest pool price", num(p, "pool_price")], ["pool 24h change", num(p, "pool_price_change_24h")]]),
+    ...gaps(p),
+  ].filter(Boolean) as Finding[];
+}
+
+export function liquidityFindings(p: EvidencePack): Finding[] {
+  const reserves = p.observations.filter((o) => o.metric === "pool_reserve" && typeof o.value === "number");
+  const first = reserves[0];
+  return [
+    first ? { text: `Deepest returned pool holds ${fmt(first)} [${first.id}]. ${first.note ?? ""}`.trim(), claims: [claim(first)] } : undefined,
+    sentence([["its 24h volume is", num(p, "pool_volume_24h")], ["buys", num(p, "pool_buys_24h")], ["sells", num(p, "pool_sells_24h")]]),
+    sentence([["returned pools hold", num(p, "returned_pools_reserve_total")]], " in total across the pools CoinGecko returned"),
+    ...gaps(p),
+  ].filter(Boolean) as Finding[];
+}
+
+export function safetyFindings(p: EvidencePack): Finding[] {
+  const out: Finding[] = [];
+  for (const metric of ["mint_authority", "freeze_authority"]) {
+    const o = p.observations.find((x) => x.metric === metric);
+    if (!o) continue;
+    const label = metric.replace("_", " ");
+    if (o.coverage === "null") out.push({ text: `No ${label} is set [${o.id}].`, claims: [] });
+    else if (o.coverage === "present") out.push({ text: `A ${label} is live (${String(o.value)}) [${o.id}]: the holder of that key can ${metric === "mint_authority" ? "create more tokens" : "freeze holder accounts"}.`, claims: [] });
+  }
+  const s = sentence([["reported holders", num(p, "holder_count")], ["top ten addresses hold", num(p, "top10_holder_share")], ["GeckoTerminal score", num(p, "gt_score")]]);
+  if (s) out.push(s);
+  const largest = num(p, "largest_holder_share");
+  if (largest) out.push({ text: `The largest reported address holds ${fmt(largest)} [${largest.id}]. ${largest.note ?? ""}`.trim(), claims: [claim(largest)] });
+  out.push(...gaps(p).filter((g) => !/authority: unavailable \(null\)/.test(g.text)));
+  return out;
+}

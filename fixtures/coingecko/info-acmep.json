@@ -1,0 +1,26 @@
+{
+ "data": {
+  "id": "solana_F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp",
+  "type": "token",
+  "attributes": {
+   "address": "F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp",
+   "name": "Acme Protocol",
+   "symbol": "ACME",
+   "coingecko_coin_id": "acme-protocol-synthetic",
+   "mint_authority": null,
+   "freeze_authority": null,
+   "gt_score": 78.3,
+   "holders": {
+    "count": 18432,
+    "distribution_percentage": {
+     "top_10": "22.4",
+     "11_30": "9.1",
+     "31_50": "4.0",
+     "rest": "64.5"
+    },
+    "last_updated": "2026-12-04T09:00:00Z"
+   },
+   "description": "Synthetic test token for Reddi-REDD fixtures."
+  }
+ }
+}
