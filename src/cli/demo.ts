@@ -30,8 +30,24 @@ const { values } = parseArgs({
     budget: { type: "string", default: "1" },
     out: { type: "string" },
     json: { type: "boolean", default: false },
+    help: { type: "boolean", short: "h", default: false },
   },
 });
+
+if (values.help) {
+  console.log(`Usage: npm run demo -- [options]
+
+  (no options)          synthetic fixture walk-through: search ACME, confirm candidate 1
+  --query <name>        search Solana pools by name and list candidates
+  --select <n>          confirm candidate n
+  --mint <address>      confirm a mint directly, skipping name search
+  --live                use CoinGecko with COINGECKO_API_KEY (COINGECKO_PLAN=demo|pro)
+  --budget <usdc>       Budget available for this brief (default 1)
+  --out <file>          also write the brief to a file
+  --json                print the brief as JSON
+  -h, --help            show this help`);
+  process.exit(0);
+}
 
 const scripted = !values.query && !values.mint;
 const query = values.mint ?? values.query ?? "ACME";

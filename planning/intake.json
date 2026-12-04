@@ -337,7 +337,8 @@
         "scripts/fixtures/*",
         "planning/intake.json",
         "docs/JOURNAL.md",
-        ".github/workflows/demo.yml"
+        ".github/workflows/demo.yml",
+        "providers/*"
       ]
     }
   ]
