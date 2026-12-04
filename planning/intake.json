@@ -17,7 +17,7 @@
         },
         {
           "id": "3",
-          "summary": "[REDD-002] Establish the judge\u2019s API access and real free-call allowance"
+          "summary": "[REDD-002] Establish the judge’s API access and real free-call allowance"
         },
         {
           "id": "4",
@@ -243,6 +243,43 @@
         "scripts/intake.py",
         "scripts/outcomes.py",
         "tests/test_intake.py"
+      ]
+    },
+    {
+      "id": "2026-12-04-independent-review-integration",
+      "source": "Owner requested review and merge of the open bootstrap and independent assessment PRs.",
+      "state": "working",
+      "asks": [
+        {
+          "id": "bootstrap",
+          "summary": "Review and merge the Workbench bootstrap"
+        },
+        {
+          "id": "assessment",
+          "summary": "Evaluate and merge the independent review and retain the decision record"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "bootstrap",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/2",
+          "body_sha256": "411d1b19aae7421a58b842bff020e27755a0ec4c277b27e801e42f8bee5ad827"
+        },
+        {
+          "ask": "assessment",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/1",
+          "body_sha256": "2b11952e00c2ea8118bd4e973912c89ae80d2bf6177d03a5b3034ba4835dc446"
+        }
+      ],
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/2",
+      "owner": "Codex / integration maintainer",
+      "owned_paths": [
+        "docs/reviews/2026-12-04-independent-review.md",
+        "docs/reviews/2026-12-04-issues-snapshot.md",
+        "docs/JOURNAL.md",
+        "planning/intake.json"
       ]
     }
   ]
