@@ -1,0 +1,249 @@
+{
+  "schemaVersion": 1,
+  "repository": "nissan/reddi-redd",
+  "receipts": [
+    {
+      "id": "2026-12-04-design-readback",
+      "source": "Reconstructed from live product and design issues during bootstrap. Digests represent the current readback.",
+      "state": "captured",
+      "asks": [
+        {
+          "id": "1",
+          "summary": "[REDD-000] Deliver and verify the Reddi-REDD hackathon entry"
+        },
+        {
+          "id": "2",
+          "summary": "[REDD-001] Give the first builder a reproducible starting point"
+        },
+        {
+          "id": "3",
+          "summary": "[REDD-002] Establish the judge\u2019s API access and real free-call allowance"
+        },
+        {
+          "id": "4",
+          "summary": "[REDD-003] Prove one delegated devnet call produces a verifiable floor-priced receipt"
+        },
+        {
+          "id": "5",
+          "summary": "[REDD-004] Let a researcher confirm which Solana asset the brief covers"
+        },
+        {
+          "id": "6",
+          "summary": "[REDD-005] Protect judge capacity and return useful partial work at quota"
+        },
+        {
+          "id": "7",
+          "summary": "[REDD-006] Show a feasible plan and the price before specialists start"
+        },
+        {
+          "id": "8",
+          "summary": "[REDD-007] Hire Market, Liquidity and Safety specialists and audit the composed brief"
+        },
+        {
+          "id": "9",
+          "summary": "[REDD-008] Take a researcher from RAP Budget creation to a brief they can audit and close"
+        },
+        {
+          "id": "10",
+          "summary": "[REDD-009] Bound paid inference by a real mainnet reservation and a kill switch"
+        },
+        {
+          "id": "11",
+          "summary": "[REDD-010] Let a judge reproduce the devnet run from a fresh checkout"
+        },
+        {
+          "id": "12",
+          "summary": "[REDD-011] Record an authorised paid deep run with real, inspectable receipts"
+        },
+        {
+          "id": "13",
+          "summary": "[REDD-012] Publish a judge-accessible entry and verify submission"
+        },
+        {
+          "id": "14",
+          "summary": "[REDD-013] Define four ADL contracts and prove RAP can represent the quoted tariffs"
+        },
+        {
+          "id": "15",
+          "summary": "[REDD-014] Register and discover the four Reddi-REDD providers on devnet"
+        },
+        {
+          "id": "16",
+          "summary": "[REDD-015] Register the approved mainnet provider set and prove Budget eligibility before a paid run"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "1",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/1",
+          "body_sha256": "2b11952e00c2ea8118bd4e973912c89ae80d2bf6177d03a5b3034ba4835dc446"
+        },
+        {
+          "ask": "2",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/2",
+          "body_sha256": "411d1b19aae7421a58b842bff020e27755a0ec4c277b27e801e42f8bee5ad827"
+        },
+        {
+          "ask": "3",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/3",
+          "body_sha256": "a6b76a083bf97157a5167df081b6106a911c9236ec8f7903fd8e8a8f5673a5ae"
+        },
+        {
+          "ask": "4",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/4",
+          "body_sha256": "7e48dd666682ad40e7cf45466c43e9807fad8acba0cb0ac864280142b04c6bae"
+        },
+        {
+          "ask": "5",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/5",
+          "body_sha256": "77e6dab8809efa6be64e3ffe8be1ca5dec28cb0172830c0402c2e0d93c751cc8"
+        },
+        {
+          "ask": "6",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/6",
+          "body_sha256": "e74cc9c0ea88b4162c2039895103f4513577591a997ce4ef2e54fb9bf50a2040"
+        },
+        {
+          "ask": "7",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/7",
+          "body_sha256": "82b7fa6a27b48882f36b88c7ac89221071589811ddba67bfe60a3d291d16a376"
+        },
+        {
+          "ask": "8",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/8",
+          "body_sha256": "db7e213e01fa875253f4537fd1c89dcf439fbd736055b66eff82f0e8b9295655"
+        },
+        {
+          "ask": "9",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/9",
+          "body_sha256": "ad510571c473875f4fe76721954475ac1013735439b5fd5194189badc788d703"
+        },
+        {
+          "ask": "10",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/10",
+          "body_sha256": "5bf2cddbf39b8efe404d3789c2005b2b68d1f47fd7d3a1b54394dd46b5796443"
+        },
+        {
+          "ask": "11",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/11",
+          "body_sha256": "38267823c5e3a15226e51144ace32d2cbec087592f6c8bbde90dd302cbe1765a"
+        },
+        {
+          "ask": "12",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/12",
+          "body_sha256": "b59af4d7d8c7b582b0f562f57c92fc7a793f1fbfdf186a78494749d4198f05c8"
+        },
+        {
+          "ask": "13",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/13",
+          "body_sha256": "45dd7c6cc1bf1aa905b317d0275d2b6ebf2479b3cd94ec858c301a5811506e71"
+        },
+        {
+          "ask": "14",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/14",
+          "body_sha256": "a426268e719129df9d061c25da544d62cd7381d85cee90420af303b6f0df6f1c"
+        },
+        {
+          "ask": "15",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/15",
+          "body_sha256": "74ddd4d9d76c75b504f7b0dc045065aa4e699bac1d9c90048631c20d042ff111"
+        },
+        {
+          "ask": "16",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/16",
+          "body_sha256": "b95fd54fcb7da0f5566027e4210f59258c855eab6f6be191abdf693ecf7e1c48"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-04-bootstrap",
+      "source": "Operator requested Workbench files, cross-model handoff and a record suitable for blogging and retrospectives.",
+      "state": "working",
+      "asks": [
+        {
+          "id": "handoff",
+          "summary": "Give Claude and other models a bounded builder and reviewer entry point"
+        },
+        {
+          "id": "journal",
+          "summary": "Capture actions, decisions, progress and evidence for later blog writing"
+        },
+        {
+          "id": "retro",
+          "summary": "Run a retrospective and link measurable improvements to the next outcomes"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "handoff",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/2",
+          "body_sha256": "411d1b19aae7421a58b842bff020e27755a0ec4c277b27e801e42f8bee5ad827"
+        },
+        {
+          "ask": "journal",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/2",
+          "body_sha256": "411d1b19aae7421a58b842bff020e27755a0ec4c277b27e801e42f8bee5ad827"
+        },
+        {
+          "ask": "retro",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/2",
+          "body_sha256": "411d1b19aae7421a58b842bff020e27755a0ec4c277b27e801e42f8bee5ad827"
+        }
+      ],
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/2",
+      "owner": "Codex / bootstrap builder",
+      "owned_paths": [
+        ".github/workflows/intake.yml",
+        ".gitignore",
+        "AGENTS.md",
+        "CLAUDE.md",
+        "README.md",
+        "docs/JOURNAL.md",
+        "docs/RETROSPECTIVES.md",
+        "docs/issues/REDD-000.md",
+        "docs/issues/REDD-001.md",
+        "docs/issues/REDD-002.md",
+        "docs/issues/REDD-003.md",
+        "docs/issues/REDD-004.md",
+        "docs/issues/REDD-005.md",
+        "docs/issues/REDD-006.md",
+        "docs/issues/REDD-007.md",
+        "docs/issues/REDD-008.md",
+        "docs/issues/REDD-009.md",
+        "docs/issues/REDD-010.md",
+        "docs/issues/REDD-011.md",
+        "docs/issues/REDD-012.md",
+        "docs/issues/REDD-013.md",
+        "docs/issues/REDD-014.md",
+        "docs/issues/REDD-015.md",
+        "handoff/START-HERE.md",
+        "planning/UPSTREAM.md",
+        "planning/graph.json",
+        "planning/intake.json",
+        "scripts/check.py",
+        "scripts/intake.py",
+        "scripts/outcomes.py",
+        "tests/test_intake.py"
+      ]
+    }
+  ]
+}
