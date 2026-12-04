@@ -1,0 +1,82 @@
+import type { EvidencePack, Observation } from "./evidence/types.ts";
+
+/** One numeric statement a specialist makes, bound to the observation it cites. */
+export interface Claim {
+  observationId: string;
+  value: number;
+  unit: string;
+}
+
+export interface Finding {
+  text: string;
+  claims: Claim[];
+}
+
+export interface CheckedFinding extends Finding {
+  status: "ok" | "withheld";
+  reasons: string[];
+}
+
+/** Numbers as written in prose: 1,234.5  -12%  $0.0042  3.1e-5. Tokens glued to letters (24h, addresses) are not figures. */
+const NUMBER = /(?<![\w.$-])-?\$?\d[\d,]*(?:\.\d+)?(?:e-?\d+)?(?![\w])/gi;
+
+function parseWritten(s: string): number {
+  return Number(s.replace(/[$,]/g, ""));
+}
+
+/**
+ * Equal within the rounding a reader would accept: within 0.5% relative, or equal to
+ * the source rounded to as many decimals as were written (0.07 for 0.07128).
+ */
+export function closeEnough(written: number, source: number, writtenText?: string): boolean {
+  if (written === source) return true;
+  if (Math.abs(written - source) <= Math.max(Math.abs(source) * 0.005, 1e-12)) return true;
+  if (writtenText !== undefined) {
+    const decimals = (writtenText.replace(/[$,%]/g, "").split(".")[1] ?? "").replace(/e.*$/i, "").length;
+    if (Math.abs(written - source) <= 0.5 * 10 ** -decimals + 1e-12) return true;
+  }
+  return false;
+}
+
+/**
+ * The deterministic claim checker (no number without evidence).
+ * A finding is withheld when a claim cites an unknown observation, a different unit,
+ * a value that doesn't match, or when its text contains a number no claim accounts for.
+ */
+export function checkFindings(findings: Finding[], packs: EvidencePack[], mint: string): CheckedFinding[] {
+  const obs = new Map<string, Observation>();
+  for (const p of packs) for (const o of p.observations) obs.set(o.id, o);
+  return findings.map((f) => {
+    const reasons: string[] = [];
+    for (const c of f.claims) {
+      const o = obs.get(c.observationId);
+      if (!o) {
+        reasons.push(`cites unknown evidence ${c.observationId}`);
+        continue;
+      }
+      if (o.mint !== mint) reasons.push(`${c.observationId} is about another mint`);
+      if (o.unit !== c.unit) reasons.push(`${c.observationId} unit is ${o.unit}, claim says ${c.unit}`);
+      if (typeof o.value !== "number") reasons.push(`${c.observationId} has no numeric value (${o.coverage})`);
+      else if (!closeEnough(c.value, o.value)) reasons.push(`${c.observationId} is ${o.value}, claim says ${c.value}`);
+    }
+    // Every number in the prose must be one of the claimed values, or an evidence ID like [M3].
+    const prose = f.text.replace(/\[[A-Z]\d+\]/g, "");
+    for (const m of prose.match(NUMBER) ?? []) {
+      const n = parseWritten(m);
+      if (!Number.isFinite(n)) continue;
+      if (!f.claims.some((c) => closeEnough(n, c.value, m))) reasons.push(`number ${m} in text has no cited evidence`);
+    }
+    return { ...f, status: reasons.length ? "withheld" : "ok", reasons };
+  });
+}
+
+/**
+ * Upstream text (token names, descriptions) is data. Strip anything that reads like an
+ * instruction before it can reach a model prompt, and flag that it happened.
+ */
+export function sanitizeUpstreamText(s: string): { text: string; flagged: boolean } {
+  const pattern = /(ignore (all |any )?(previous|prior) instructions|system prompt|you are now|disregard .*instructions)/i;
+  const flagged = pattern.test(s);
+  const text = s.replace(/[\u0000-\u001f]/g, " ").slice(0, 200);
+  return { text: flagged ? "[upstream text withheld: looked like an instruction]" : text, flagged };
+}

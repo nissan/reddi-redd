@@ -33,3 +33,9 @@ Codex reviewed [the Workbench bootstrap (#17)](https://github.com/nissan/reddi-r
 | The original review branch predates the Workbench intake workflow. | Preserve both original review blobs and their commit ancestry. Integrate a fresh intake receipt and run the mandatory live issue readback alongside the checkout tests. |
 
 Evidence class is repository review and source-derived arithmetic. Product implementation, measured demo performance, registration, spending and publication each require their own evidence. Review time, cost and reasoning tier were not measured.
+
+## 4 December 2026 · first runnable slice (Sydney)
+
+Owner goal recorded in #1: complete the entry on both devnet and mainnet. Owner chose tariff option A (token floor, no per-call minimum; [decision](https://github.com/nissan/reddi-redd/issues/1#issuecomment-7409931736)). Hosting: Vercel with Supabase Postgres. Builder: Claude Code (Opus 5.5, standard tier) on `claude/project-thread-bu5ytk` from `324de96`, claims on #2 and #5.
+
+Delivered a TypeScript workspace with a keyless `npm run demo`: CoinGecko client (de-duplicated requests, one bounded 429 retry, key only in a header), asset mapping that stops for confirmation, Market/Liquidity/Safety evidence packs with JSON pointers and digests, a deterministic claim checker, a planner whose one adaptive decision is the deep Safety pass, and a cited Markdown brief with CoinGecko attribution. Evidence class: synthetic fixtures and unit tests (17 passing). No live CoinGecko, Solana or model call has run: the cloud sandbox blocks those hosts. Next: live CoinGecko probe with the new Demo key, then the Market provider on the RAP provider kit and the first devnet receipt (#4/#14/#15).

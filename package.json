@@ -1,0 +1,26 @@
+{
+  "name": "reddi-redd",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Receipted due diligence on Solana: CoinGecko-grounded specialist briefs paid from a RAP Budget.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "demo": "tsx src/cli/demo.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@redditech/agent-protocol": "^0.4.0",
+    "@redditech/x402-solana": "^0.2.2",
+    "@solana/web3.js": "^1.99.0"
+  }
+}

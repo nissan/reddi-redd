@@ -281,6 +281,65 @@
         "docs/JOURNAL.md",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-04-hackathon-build-scaffold",
+      "source": "Nissan in the ReddiREDD project thread, 4 Dec 2026 22:16 AEDT: 'begin. our goal is to complete this running on both mainnet and devnet to submit to the hackathon'. Tariff option A chosen on the thread decision card 22:19 AEDT.",
+      "state": "working",
+      "asks": [
+        {
+          "id": "ship-both-networks",
+          "summary": "Complete the hackathon entry running on both Solana devnet and mainnet"
+        },
+        {
+          "id": "scaffold",
+          "summary": "Runnable workspace with a keyless fixture demo that carries source IDs to citations"
+        },
+        {
+          "id": "mapping-evidence",
+          "summary": "Confirm the Solana asset and build CoinGecko evidence packs"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "ship-both-networks",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/1",
+          "body_sha256": "2b11952e00c2ea8118bd4e973912c89ae80d2bf6177d03a5b3034ba4835dc446"
+        },
+        {
+          "ask": "scaffold",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/2",
+          "body_sha256": "411d1b19aae7421a58b842bff020e27755a0ec4c277b27e801e42f8bee5ad827"
+        },
+        {
+          "ask": "mapping-evidence",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/5",
+          "body_sha256": "77e6dab8809efa6be64e3ffe8be1ca5dec28cb0172830c0402c2e0d93c751cc8"
+        }
+      ],
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/5",
+      "owner": "Claude Code (builder), branch claude/project-thread-bu5ytk",
+      "owned_paths": [
+        "package.json",
+        "package-lock.json",
+        "tsconfig.json",
+        ".env.example",
+        ".gitignore",
+        "README.md",
+        "src/*",
+        "src/*/*",
+        "fixtures/*",
+        "fixtures/*/*",
+        "test/*",
+        "scripts/fixtures/*",
+        "planning/intake.json",
+        "docs/JOURNAL.md",
+        ".github/workflows/demo.yml",
+        "providers/*"
+      ]
     }
   ]
 }

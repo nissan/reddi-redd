@@ -1,0 +1,185 @@
+{
+ "data": [
+  {
+   "id": "solana_4LMMDrG6fFyiugkbx2jN27Y1f1SWKESmpi1kg6CPLpMW",
+   "type": "pool",
+   "attributes": {
+    "address": "4LMMDrG6fFyiugkbx2jN27Y1f1SWKESmpi1kg6CPLpMW",
+    "name": "ACME / SOL",
+    "reserve_in_usd": "1250000.55",
+    "base_token_price_usd": "0.4209",
+    "quote_token_price_usd": "231.40",
+    "token_price_usd": "0.4209",
+    "volume_usd": {
+     "h24": "880000.10"
+    },
+    "transactions": {
+     "h24": {
+      "buys": 1520,
+      "sells": 1388
+     }
+    },
+    "price_change_percentage": {
+     "h24": "-3.1"
+    },
+    "pool_created_at": "2026-11-20T00:00:00Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_4Zm4eeaYcs6KpjvYypJ1BXcUButu5xUCTPhLDcY2HnSG",
+   "type": "pool",
+   "attributes": {
+    "address": "4Zm4eeaYcs6KpjvYypJ1BXcUButu5xUCTPhLDcY2HnSG",
+    "name": "ACME / USDC",
+    "reserve_in_usd": "310000.00",
+    "base_token_price_usd": "0.4221",
+    "quote_token_price_usd": "1.0",
+    "token_price_usd": "0.4221",
+    "volume_usd": {
+     "h24": "205000.00"
+    },
+    "transactions": {
+     "h24": {
+      "buys": 402,
+      "sells": 377
+     }
+    },
+    "price_change_percentage": {
+     "h24": "-3.6"
+    },
+    "pool_created_at": "2026-11-20T00:00:00Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_4LMMDrG6fFyiugkbx2jN27Y1f1SWKESmpi1kg6CPLpMW",
+   "type": "pool",
+   "attributes": {
+    "address": "4LMMDrG6fFyiugkbx2jN27Y1f1SWKESmpi1kg6CPLpMW",
+    "name": "ACME / SOL",
+    "reserve_in_usd": "1250000.55",
+    "base_token_price_usd": "0.4209",
+    "quote_token_price_usd": "231.40",
+    "token_price_usd": "0.4209",
+    "volume_usd": {
+     "h24": "880000.10"
+    },
+    "transactions": {
+     "h24": {
+      "buys": 1520,
+      "sells": 1388
+     }
+    },
+    "price_change_percentage": {
+     "h24": "-3.1"
+    },
+    "pool_created_at": "2026-11-20T00:00:00Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium",
+      "type": "dex"
+     }
+    }
+   }
+  }
+ ],
+ "included": [
+  {
+   "id": "solana_F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp",
+   "type": "token",
+   "attributes": {
+    "address": "F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp",
+    "name": "Acme Protocol",
+    "symbol": "ACME",
+    "decimals": 6,
+    "coingecko_coin_id": "acme-protocol-synthetic"
+   }
+  },
+  {
+   "id": "solana_7Mt9dQr4hN8U2jDy22qiixiBYJNv7LybExtBRVY6wtYz",
+   "type": "token",
+   "attributes": {
+    "address": "7Mt9dQr4hN8U2jDy22qiixiBYJNv7LybExtBRVY6wtYz",
+    "name": "Acme Meme",
+    "symbol": "ACME",
+    "decimals": 6,
+    "coingecko_coin_id": null
+   }
+  },
+  {
+   "id": "solana_So11111111111111111111111111111111111111112",
+   "type": "token",
+   "attributes": {
+    "address": "So11111111111111111111111111111111111111112",
+    "name": "Wrapped SOL",
+    "symbol": "SOL",
+    "decimals": 6,
+    "coingecko_coin_id": null
+   }
+  },
+  {
+   "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+   "type": "token",
+   "attributes": {
+    "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "name": "USD Coin",
+    "symbol": "USDC",
+    "decimals": 6,
+    "coingecko_coin_id": null
+   }
+  }
+ ]
+}

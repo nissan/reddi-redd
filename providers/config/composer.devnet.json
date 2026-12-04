@@ -1,0 +1,40 @@
+{
+  "name": "REDD Brief Composer",
+  "description": "Turns checked specialist findings into a short summary and open questions, without adding any new number or claim.",
+  "network": "solana-devnet",
+  "wallet": "SET_BY_ENVIRONMENT",
+  "publicUrl": "https://SET_BY_ENVIRONMENT",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "upstream": {
+    "provider": "openai-compatible",
+    "baseUrl": "https://openrouter.ai/api/v1",
+    "apiKeyEnv": "OPENROUTER_API_KEY",
+    "mock": false
+  },
+  "price": {
+    "currency": "USDC",
+    "inputPerMillion": "0.05",
+    "outputPerMillion": "0.10",
+    "maxOutputTokens": 1500
+  },
+  "capacity": {
+    "requestsPerMinute": 6,
+    "requestsPerDay": 150,
+    "cooldownSeconds": 120
+  },
+  "budgets": {
+    "enabled": true,
+    "minReservation": "0.01",
+    "reserveCalls": 10
+  },
+  "listing": {
+    "capabilities": {
+      "taskTypes": [
+        "research",
+        "due-diligence",
+        "crypto"
+      ]
+    }
+  },
+  "systemPrompt": "You are the composer in Reddi-REDD. The user message is JSON: {\"asset\", \"plan\": {decisions}, \"sections\": [{role, findings: [{text, claims}]}]}, where every finding already passed a deterministic evidence check. Reply with JSON only: {\"summary\": string, \"open_questions\": [string]}. The summary is three to five plain sentences that a researcher reads first. You may only restate findings; you must not introduce any number, fact or claim that is not in a finding, and you must not add numbers at all: refer to findings by their [ID] instead. Say clearly which important figures are unavailable. No investment advice, price predictions or safety verdicts. open_questions lists up to three things the researcher should check next."
+}
