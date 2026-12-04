@@ -41,8 +41,9 @@ export function plan(asset: ConfirmedAsset, safetyBaseline: EvidencePack, rates:
   const freezeAuth = val(safetyBaseline, "freeze_authority");
   const top10 = val(safetyBaseline, "top10_holder_share");
   const triggers: string[] = [];
-  if (mintAuth?.coverage === "present") triggers.push(`mint authority is live [${mintAuth.id}]`);
-  if (freezeAuth?.coverage === "present") triggers.push(`freeze authority is live [${freezeAuth.id}]`);
+  const live = (o: typeof mintAuth) => o?.coverage === "present" && o.value !== "none";
+  if (live(mintAuth)) triggers.push(`mint authority is live [${mintAuth!.id}]`);
+  if (live(freezeAuth)) triggers.push(`freeze authority is live [${freezeAuth!.id}]`);
   if (typeof top10?.value === "number" && top10.value > 50) triggers.push(`top ten addresses hold ${top10.value}% [${top10.id}]`);
   const unknowns = [mintAuth, freezeAuth].filter((o) => o && o.coverage === "missing").map((o) => o!.metric);
   if (unknowns.length) decisions.push(`Source does not report ${unknowns.join(" or ")}; treated as unknown, not as safe.`);

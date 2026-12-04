@@ -3,7 +3,28 @@ import type { ConfirmedAsset, EvidencePack, Observation } from "./evidence/types
 import type { Plan } from "./planner.ts";
 import { formatUsdc } from "./tariff.ts";
 
+export interface Payment {
+  role: string;
+  provider: string;
+  status: number;
+  inputTokens: number;
+  outputTokens: number;
+  cost: string;
+  receiptVerified: boolean;
+}
+
+export interface PaymentRecord {
+  network: "solana-devnet" | "solana-mainnet-beta";
+  budget: string;
+  openSignature: string;
+  closeSignature?: string;
+  total: string;
+  currency: string;
+  calls: Payment[];
+}
+
 export interface Brief {
+  payments?: PaymentRecord;
   asset: ConfirmedAsset;
   plan: Plan;
   sections: Array<{ role: string; findings: CheckedFinding[] }>;
@@ -31,6 +52,16 @@ export function renderMarkdown(b: Brief): string {
     for (const f of s.findings) {
       if (f.status === "ok") L.push(`- ${f.text}`);
       else L.push(`- _Withheld by the claim checker: ${f.reasons.join("; ")}._`);
+    }
+  }
+  if (b.payments) {
+    const p = b.payments;
+    const cluster = p.network === "solana-devnet" ? "?cluster=devnet" : "";
+    const tx = (sig: string) => `[${sig.slice(0, 8)}…](https://explorer.solana.com/tx/${sig}${cluster})`;
+    L.push("", "## Payments");
+    L.push(`- Budget [\`${p.budget}\`](https://explorer.solana.com/address/${p.budget}${cluster}) on ${p.network}, ${(Number(p.total) / 1e6).toFixed(6)} ${p.currency} locked, opened ${tx(p.openSignature)}${p.closeSignature ? `, closed ${tx(p.closeSignature)}` : ""}`);
+    for (const c of p.calls) {
+      L.push(`- ${c.role}: ${c.status === 200 ? `${c.inputTokens} in / ${c.outputTokens} out tokens, charged ${(Number(c.cost) / 1e6).toFixed(6)} ${p.currency}, receipt ${c.receiptVerified ? "verified (signed by provider, names this Budget)" : "NOT verified"}` : `failed (HTTP ${c.status}), not charged`} · provider \`${c.provider}\``);
     }
   }
   L.push("", "## Evidence");

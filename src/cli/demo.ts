@@ -10,13 +10,20 @@ import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { renderMarkdown } from "../brief.ts";
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { Connection, Keypair } from "@solana/web3.js";
+import { renderMarkdown, type Brief } from "../brief.ts";
+import type { ConfirmedAsset } from "../evidence/types.ts";
+import { BudgetSession, discover, type RapNetwork } from "../rap/budget.ts";
+import { rapSpecialists } from "../specialists/rap.ts";
 import { CoinGeckoClient } from "../evidence/coingecko.ts";
 import { FixtureTransport, HttpTransport, type Plan, type Transport } from "../evidence/transport.ts";
 import { confirm, resolve } from "../mapping.ts";
 import { runBrief } from "../run.ts";
 import { DEVNET_FLOOR } from "../tariff.ts";
 
+let lastPayments: Brief["payments"];
 const here = dirname(fileURLToPath(import.meta.url));
 const FIXTURES = join(here, "..", "..", "fixtures", "coingecko");
 
@@ -30,6 +37,9 @@ const { values } = parseArgs({
     budget: { type: "string", default: "1" },
     out: { type: "string" },
     json: { type: "boolean", default: false },
+    rap: { type: "string" },
+    network: { type: "string", default: "devnet" },
+    "max-budget": { type: "string", default: "1" },
     help: { type: "boolean", short: "h", default: false },
   },
 });
@@ -45,6 +55,10 @@ if (values.help) {
   --budget <usdc>       Budget available for this brief (default 1)
   --out <file>          also write the brief to a file
   --json                print the brief as JSON
+  --rap <origin>        hire the REDD providers at this origin (e.g. https://redd-providers.vercel.app),
+                        paying from a new RAP Budget opened by BUYER_KEYPAIR_PATH's wallet
+  --network <net>       devnet (default) or mainnet, for --rap
+  --max-budget <usdc>   the most the Budget may lock (default 1)
   -h, --help            show this help`);
   process.exit(0);
 }
@@ -92,8 +106,51 @@ if (!candidate) {
 if (scripted) log(`Demo script confirms candidate ${pick} (pass --select to choose yourself).`);
 const asset = await confirm(client, candidate, values.mint ? "mint" : "selection");
 const budgetMicro = Math.round(Number(values.budget) * 1e6);
-const brief = await runBrief(client, asset, { rates: DEVNET_FLOOR, budgetMicro });
+let brief: Brief;
+if (values.rap) {
+  brief = await paidBrief(values.rap, asset);
+} else {
+  brief = await runBrief(client, asset, { rates: DEVNET_FLOOR, budgetMicro });
+}
+if (lastPayments) brief.payments = lastPayments;
 const md = renderMarkdown(brief);
 if (values.out) writeFileSync(values.out, values.json ? JSON.stringify(brief, null, 2) : md);
 process.stdout.write(values.json ? JSON.stringify(brief, null, 2) + "\n" : md);
 log(`CoinGecko requests this run: ${client.requests.length} (de-duplicated)`);
+
+async function paidBrief(origin: string, asset: ConfirmedAsset): Promise<Brief> {
+  const network: RapNetwork = values.network === "mainnet" ? "solana-mainnet-beta" : "solana-devnet";
+  const keyPath = (process.env.BUYER_KEYPAIR_PATH ?? "").replace(/^~(?=\/)/, homedir());
+  if (!keyPath) throw new Error("--rap needs BUYER_KEYPAIR_PATH (the researcher's wallet keypair file)");
+  const rpc = process.env.SOLANA_RPC_URL ?? (network === "solana-devnet" ? "https://api.devnet.solana.com" : "");
+  if (!rpc) throw new Error("mainnet needs SOLANA_RPC_URL");
+  const payer = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(keyPath, "utf8")) as number[]));
+  const base = origin.replace(/\/+$/, "");
+  const roles = ["market", "liquidity", "safety"] as const;
+  const offers = await Promise.all(roles.map((r) => discover(r, `${base}/${r}`, network)));
+  log(`Providers: ${offers.map((o) => `${o.role} ${o.payee.toBase58()} (slice ${o.reservation})`).join("; ")}`);
+  const maxTotal = BigInt(Math.round(Number(values["max-budget"]) * 1e6));
+  const session = await BudgetSession.open({ connection: new Connection(rpc, "confirmed"), network, payer, offers, maxTotal });
+  log(`Budget ${session.budget.toBase58()} opened: ${session.openSignature}`);
+  let closeSignature: string | undefined;
+  try {
+    const result = await runBrief(client, asset, { rates: DEVNET_FLOOR, budgetMicro: Number(session.total), specialists: rapSpecialists(session, asset) });
+    return result;
+  } finally {
+    try {
+      closeSignature = await session.close();
+      log(`Budget closed: ${closeSignature}`);
+    } catch (error) {
+      log(`Budget close failed; close it in the RAP app: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    lastPayments = {
+      network,
+      budget: session.budget.toBase58(),
+      openSignature: session.openSignature,
+      ...(closeSignature ? { closeSignature } : {}),
+      total: session.total.toString(),
+      currency: offers[0]!.currency,
+      calls: session.calls.map(({ role, provider, status, inputTokens, outputTokens, cost, receiptVerified }) => ({ role, provider, status, inputTokens, outputTokens, cost, receiptVerified })),
+    };
+  }
+}

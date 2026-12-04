@@ -58,7 +58,9 @@ export interface PoolRef {
   address: string;
   name: string;
   dex: string;
+  /** Pool reserve in USD. Counts both sides of the pool, not only this token. */
   reserveUsd: number | null;
+  volume24hUsd?: number | null;
   /** Whether the asset is the pool's base or quote token. */
   side: "base" | "quote";
 }
@@ -67,6 +69,7 @@ export interface Candidate {
   mint: string;
   name: string;
   symbol: string;
+  coinId?: string;
   pools: PoolRef[];
 }
 

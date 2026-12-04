@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { checkFindings, sanitizeUpstreamText } from "../src/claims.ts";
 import { CoinGeckoClient } from "../src/evidence/coingecko.ts";
 import { FixtureTransport, HttpTransport } from "../src/evidence/transport.ts";
-import { confirm, resolve } from "../src/mapping.ts";
+import { confirm, rankCandidates, resolve } from "../src/mapping.ts";
 import { marketPack, safetyPack } from "../src/packs.ts";
 import { runBrief } from "../src/run.ts";
 import { renderMarkdown } from "../src/brief.ts";
@@ -70,12 +70,15 @@ test("SC-004-03: a missing holder statistic is labelled unavailable, never infer
   assert.equal(mintAuth.coverage, "present");
 });
 
-test("explicit null authority is distinct from missing", async () => {
+test('live-API authority strings: "no" reads as none, "yes" as live', async () => {
   const c = client();
-  const p = await safetyPack(c, await confirmed(c, LISTED));
-  const o = p.observations.find((x) => x.metric === "freeze_authority")!;
-  assert.equal(o.coverage, "null");
+  const listed = await safetyPack(c, await confirmed(c, LISTED));
+  const o = listed.observations.find((x) => x.metric === "mint_authority")!;
+  assert.equal(o.coverage, "present");
   assert.equal(o.value, "none");
+  const meme = await safetyPack(c, await confirmed(c, MINT_ONLY));
+  assert.equal(meme.observations.find((x) => x.metric === "mint_authority")!.value, "live");
+  assert.equal(meme.observations.find((x) => x.metric === "freeze_authority")!.value, "none");
 });
 
 test("unlisted mint keeps on-chain evidence and labels the listing gap", async () => {
@@ -92,7 +95,42 @@ test("quote-side pool reads the quote price, not the base price", async () => {
   const p = await marketPack(c, quoteFirst);
   const price = p.observations.find((o) => o.metric === "pool_price")!;
   assert.equal(price.value, 0.000921);
-  assert.match(price.source.pointer, /quote_token_price_usd$/);
+  assert.match(price.source.pointer, /\/token_price_usd$/, "uses the price of the asset itself");
+});
+
+test("an idle deeper pool ranks below an active pool", async () => {
+  const c = client();
+  const asset = await confirmed(c, MINT_ONLY);
+  assert.equal(asset.pools[0]!.dex, "meteora");
+  assert.equal(asset.pools[1]!.volume24hUsd, 0);
+});
+
+test("ranking: exact symbol and listed coin beat a deeper-named copycat", () => {
+  const pool = (reserveUsd: number) => ({ address: "x", name: "", dex: "d", reserveUsd, volume24hUsd: 1, side: "base" as const });
+  const ranked = rankCandidates("JUP", [
+    { mint: "a", name: "Jupiter USD", symbol: "JupUSD", pools: [pool(9e7), pool(1)], coinId: "jupusd" },
+    { mint: "b", name: "Jupiter", symbol: "JUP", pools: [pool(5e6)], coinId: "jupiter" },
+  ]);
+  assert.equal(ranked[0]!.mint, "b");
+  const bonk = rankCandidates("BONK", [
+    { mint: "copy", name: "Bonk", symbol: "Bonk", pools: [pool(6e5)] },
+    { mint: "real", name: "Bonk", symbol: "Bonk", pools: [pool(1e6), pool(1e6)], coinId: "bonk" },
+  ]);
+  assert.equal(bonk[0]!.mint, "real");
+});
+
+test("claim checker accepts a figure rounded to the decimals written", async () => {
+  const c = client();
+  const asset = await confirmed(c, LISTED);
+  const packs = [await marketPack(c, asset)];
+  const chg = packs[0]!.observations.find((o) => o.metric === "price_change_24h")!;
+  assert.equal(chg.value, -3.42128);
+  const [ok, bad] = checkFindings([
+    { text: `24h change -3.42% [${chg.id}].`, claims: [{ observationId: chg.id, value: -3.42128, unit: "percent" }] },
+    { text: `24h change -3.5% [${chg.id}].`, claims: [{ observationId: chg.id, value: -3.42128, unit: "percent" }] },
+  ], packs, asset.mint);
+  assert.equal(ok!.status, "ok");
+  assert.equal(bad!.status, "withheld");
 });
 
 test("planner adds a deep Safety pass when a mint authority is live, and says why", async () => {
@@ -186,4 +224,13 @@ test("HTTP transport sends the key as a header, retries a 429 once, and never pu
   const r2 = await new HttpTransport("k", "demo", always429, async () => {}).get("/ping");
   assert.equal(r2.status, 429);
   assert.equal(n, 2);
+});
+
+test("paid specialist output: fenced JSON parses, prose or bad shape is rejected", async () => {
+  const { parseFindings, completionText } = await import("../src/specialists/rap.ts");
+  const good = '```json\n{"findings":[{"text":"Price $0.4213 [M2].","claims":[{"observationId":"M2","value":0.4213,"unit":"USD"}]}]}\n```';
+  assert.equal(parseFindings(good)?.length, 1);
+  assert.equal(parseFindings("The token looks great!"), undefined);
+  assert.equal(parseFindings('{"findings":[{"text":1}]}'), undefined);
+  assert.equal(completionText(JSON.stringify({ choices: [{ message: { content: "hi" } }] })), "hi");
 });

@@ -24,11 +24,18 @@ function parseWritten(s: string): number {
   return Number(s.replace(/[$,]/g, ""));
 }
 
-/** Equal within the rounding a reader would accept (0.5% relative, or exact for small integers). */
-export function closeEnough(written: number, source: number): boolean {
+/**
+ * Equal within the rounding a reader would accept: within 0.5% relative, or equal to
+ * the source rounded to as many decimals as were written (0.07 for 0.07128).
+ */
+export function closeEnough(written: number, source: number, writtenText?: string): boolean {
   if (written === source) return true;
-  const tol = Math.max(Math.abs(source) * 0.005, 1e-12);
-  return Math.abs(written - source) <= tol;
+  if (Math.abs(written - source) <= Math.max(Math.abs(source) * 0.005, 1e-12)) return true;
+  if (writtenText !== undefined) {
+    const decimals = (writtenText.replace(/[$,%]/g, "").split(".")[1] ?? "").replace(/e.*$/i, "").length;
+    if (Math.abs(written - source) <= 0.5 * 10 ** -decimals + 1e-12) return true;
+  }
+  return false;
 }
 
 /**
@@ -57,7 +64,7 @@ export function checkFindings(findings: Finding[], packs: EvidencePack[], mint: 
     for (const m of prose.match(NUMBER) ?? []) {
       const n = parseWritten(m);
       if (!Number.isFinite(n)) continue;
-      if (!f.claims.some((c) => closeEnough(n, c.value))) reasons.push(`number ${m} in text has no cited evidence`);
+      if (!f.claims.some((c) => closeEnough(n, c.value, m))) reasons.push(`number ${m} in text has no cited evidence`);
     }
     return { ...f, status: reasons.length ? "withheld" : "ok", reasons };
   });

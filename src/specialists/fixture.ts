@@ -31,14 +31,14 @@ function sentence(parts: Array<[string, Observation | undefined]>, tail = ""): F
 
 function gaps(pack: EvidencePack): Finding[] {
   return pack.observations
-    .filter((o) => o.coverage !== "present" && !(o.coverage === "null" && o.value !== null))
+    .filter((o) => o.coverage !== "present" && !(o.coverage === "null" && o.value !== null) && o.unit !== "authority")
     .map((o) => ({ text: `${o.metric.replace(/_/g, " ")}: unavailable (${o.coverage.replace(/_/g, " ")}) [${o.id}]. ${o.note ?? ""}`.trim(), claims: [] }));
 }
 
 export function marketFindings(p: EvidencePack): Finding[] {
   return [
     sentence([["listed price", num(p, "price")], ["24h change", num(p, "price_change_24h")], ["24h volume", num(p, "volume_24h")], ["reported market cap", num(p, "market_cap")]]),
-    sentence([["deepest pool price", num(p, "pool_price")], ["pool 24h change", num(p, "pool_price_change_24h")]]),
+    sentence([["sample pool price", num(p, "pool_price")], ["pool 24h change", num(p, "pool_price_change_24h")]]),
     ...gaps(p),
   ].filter(Boolean) as Finding[];
 }
@@ -47,9 +47,9 @@ export function liquidityFindings(p: EvidencePack): Finding[] {
   const reserves = p.observations.filter((o) => o.metric === "pool_reserve" && typeof o.value === "number");
   const first = reserves[0];
   return [
-    first ? { text: `Deepest returned pool holds ${fmt(first)} [${first.id}]. ${first.note ?? ""}`.trim(), claims: [claim(first)] } : undefined,
+    first ? { text: `The sample pool holds ${fmt(first)} [${first.id}]. ${first.note ?? ""}`.trim(), claims: [claim(first)] } : undefined,
     sentence([["its 24h volume is", num(p, "pool_volume_24h")], ["buys", num(p, "pool_buys_24h")], ["sells", num(p, "pool_sells_24h")]]),
-    sentence([["returned pools hold", num(p, "returned_pools_reserve_total")]], " in total across the pools CoinGecko returned"),
+    sentence([["returned pools hold", num(p, "returned_pools_reserve_total")]], " in whole-pool reserves (both sides) across the pools CoinGecko returned"),
     ...gaps(p),
   ].filter(Boolean) as Finding[];
 }
@@ -60,13 +60,19 @@ export function safetyFindings(p: EvidencePack): Finding[] {
     const o = p.observations.find((x) => x.metric === metric);
     if (!o) continue;
     const label = metric.replace("_", " ");
-    if (o.coverage === "null") out.push({ text: `No ${label} is set [${o.id}].`, claims: [] });
-    else if (o.coverage === "present") out.push({ text: `A ${label} is live (${String(o.value)}) [${o.id}]: the holder of that key can ${metric === "mint_authority" ? "create more tokens" : "freeze holder accounts"}.`, claims: [] });
+    const power = metric === "mint_authority" ? "create more tokens" : "freeze holder accounts";
+    if (o.value === "none") out.push({ text: `No ${label} is set [${o.id}].`, claims: [] });
+    else if (o.value === "live") out.push({ text: `A ${label} is set [${o.id}]: whoever holds it can ${power}.`, claims: [] });
+    else if (o.coverage === "present") out.push({ text: `A ${label} is set to ${String(o.value)} [${o.id}]: that key can ${power}.`, claims: [] });
   }
   const s = sentence([["reported holders", num(p, "holder_count")], ["top ten addresses hold", num(p, "top10_holder_share")], ["GeckoTerminal score", num(p, "gt_score")]]);
   if (s) out.push(s);
   const largest = num(p, "largest_holder_share");
   if (largest) out.push({ text: `The largest reported address holds ${fmt(largest)} [${largest.id}]. ${largest.note ?? ""}`.trim(), claims: [claim(largest)] });
-  out.push(...gaps(p).filter((g) => !/authority: unavailable \(null\)/.test(g.text)));
+  for (const metric of ["mint_authority", "freeze_authority"]) {
+    const o = p.observations.find((x) => x.metric === metric);
+    if (o && o.coverage !== "present" && o.coverage !== "null") out.push({ text: `${metric.replace("_", " ")}: unknown, not reported by the source [${o.id}].`, claims: [] });
+  }
+  out.push(...gaps(p));
   return out;
 }

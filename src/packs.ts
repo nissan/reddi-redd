@@ -73,6 +73,37 @@ class PackBuilder {
     return obs;
   }
 
+  /**
+   * Authorities arrive as "yes"/"no" strings on the live API, and as an address or
+   * null elsewhere. Normalise to "none", "live" or the address; missing stays unknown.
+   */
+  authority(res: CgResponse, pointer: string, metric: string): Observation {
+    const read = readPointer(res.body, pointer);
+    let value: ObservationValue = null;
+    let coverage: Coverage = read.coverage;
+    if (read.coverage === "null") value = "none";
+    else if (read.coverage === "present") {
+      const raw = read.value;
+      if (raw === false || (typeof raw === "string" && /^(no|none|false)$/i.test(raw))) value = "none";
+      else if (raw === true || (typeof raw === "string" && /^(yes|true)$/i.test(raw))) value = "live";
+      else if (typeof raw === "string" && raw.trim()) value = raw.trim();
+      else coverage = "missing";
+    }
+    const obs: Observation = {
+      id: `${this.role[0]!.toUpperCase()}${this.observations.length + 1}`,
+      chain: "solana",
+      mint: this.asset.mint,
+      metric,
+      unit: "authority",
+      value,
+      coverage,
+      source: source(res, pointer),
+      note: "\"none\" means no authority is set; \"live\" means one is set (address not reported); missing means unknown.",
+    };
+    this.observations.push(obs);
+    return obs;
+  }
+
   unavailable(res: CgResponse, metric: string, unit: string, coverage: Coverage, note: string): Observation {
     const obs: Observation = {
       id: `${this.role[0]!.toUpperCase()}${this.observations.length + 1}`,
@@ -160,7 +191,8 @@ export async function marketPack(client: CoinGeckoClient, asset: ConfirmedAsset)
   if (pools.status === 200 && deepest) {
     const loc = locatePool(pools.body, asset.mint, deepest.address);
     if (loc) {
-      const field = loc.side === "base" ? "base_token_price_usd" : "quote_token_price_usd";
+      const hasTokenPrice = readPointer(pools.body, `/data/${loc.index}/attributes/token_price_usd`).coverage === "present";
+      const field = hasTokenPrice ? "token_price_usd" : loc.side === "base" ? "base_token_price_usd" : "quote_token_price_usd";
       b.add(pools, `/data/${loc.index}/attributes/${field}`, "pool_price", "USD", {
         numeric: true,
         poolAddress: deepest.address,
@@ -189,7 +221,9 @@ export async function liquidityPack(client: CoinGeckoClient, asset: ConfirmedAss
     if (!loc) continue;
     const base = `/data/${loc.index}/attributes`;
     const r = b.add(pools, `${base}/reserve_in_usd`, "pool_reserve", "USD", { numeric: true, poolAddress: p.address,
-      note: rank === 0 ? `Deepest returned pool: ${p.name} on ${p.dex}. A sample, not protocol-wide TVL or executable depth.` : `${p.name} on ${p.dex}` });
+      note: rank === 0
+        ? `Most active deep pool: ${p.name} on ${p.dex}, asset on the ${p.side} side. Reserve counts both sides of the pool; a sample, not total liquidity or executable depth.`
+        : `${p.name} on ${p.dex}` });
     reserves.push(r);
     if (rank === 0) {
       b.add(pools, `${base}/volume_usd/h24`, "pool_volume_24h", "USD", { numeric: true, poolAddress: p.address });
@@ -202,7 +236,7 @@ export async function liquidityPack(client: CoinGeckoClient, asset: ConfirmedAss
     const sum = valid.reduce((s, o) => s + (o.value as number), 0);
     b.derived("returned_pools_reserve_total", "USD", Math.round(sum * 100) / 100,
       `sum(${valid.map((o) => o.id).join(" + ")})`, valid, "2 decimal places",
-      "Sum over pools CoinGecko returned for this mint; not all pools are necessarily returned.");
+      "Sum of whole-pool reserves (both sides) over the pools CoinGecko returned; overstates this token's own liquidity.");
   }
   return b.pack();
 }
@@ -216,14 +250,9 @@ export async function safetyPack(client: CoinGeckoClient, asset: ConfirmedAsset,
     return b.pack();
   }
   const a = "/data/attributes";
-  b.add(info, `${a}/mint_authority`, "mint_authority", "address", {
-    nullMeans: "none",
-    note: "null in the source means no mint authority; a missing field means unknown.",
-  });
-  b.add(info, `${a}/freeze_authority`, "freeze_authority", "address", {
-    nullMeans: "none",
-    note: "null in the source means no freeze authority; a missing field means unknown.",
-  });
+  for (const metric of ["mint_authority", "freeze_authority"] as const) {
+    b.authority(info, `${a}/${metric}`, metric);
+  }
   b.add(info, `${a}/holders/count`, "holder_count", "count", { numeric: true });
   b.add(info, `${a}/holders/distribution_percentage/top_10`, "top10_holder_share", "percent", { numeric: true,
     note: "Share held by the ten largest reported addresses; does not establish beneficial ownership." });

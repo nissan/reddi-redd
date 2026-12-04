@@ -9,6 +9,7 @@
     "reserve_in_usd": "1250000.55",
     "base_token_price_usd": "0.4209",
     "quote_token_price_usd": "231.40",
+    "token_price_usd": "0.4209",
     "volume_usd": {
      "h24": "880000.10"
     },
@@ -53,6 +54,7 @@
     "reserve_in_usd": "310000.00",
     "base_token_price_usd": "0.4221",
     "quote_token_price_usd": "1.0",
+    "token_price_usd": "0.4221",
     "volume_usd": {
      "h24": "205000.00"
     },
@@ -97,6 +99,7 @@
     "reserve_in_usd": "1250000.55",
     "base_token_price_usd": "0.4209",
     "quote_token_price_usd": "231.40",
+    "token_price_usd": "0.4209",
     "volume_usd": {
      "h24": "880000.10"
     },
@@ -140,7 +143,9 @@
    "attributes": {
     "address": "F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp",
     "name": "Acme Protocol",
-    "symbol": "ACME"
+    "symbol": "ACME",
+    "decimals": 6,
+    "coingecko_coin_id": "acme-protocol-synthetic"
    }
   },
   {
@@ -149,7 +154,9 @@
    "attributes": {
     "address": "7Mt9dQr4hN8U2jDy22qiixiBYJNv7LybExtBRVY6wtYz",
     "name": "Acme Meme",
-    "symbol": "ACME"
+    "symbol": "ACME",
+    "decimals": 6,
+    "coingecko_coin_id": null
    }
   },
   {
@@ -158,7 +165,9 @@
    "attributes": {
     "address": "So11111111111111111111111111111111111111112",
     "name": "Wrapped SOL",
-    "symbol": "SOL"
+    "symbol": "SOL",
+    "decimals": 6,
+    "coingecko_coin_id": null
    }
   },
   {
@@ -167,7 +176,9 @@
    "attributes": {
     "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
     "name": "USD Coin",
-    "symbol": "USDC"
+    "symbol": "USDC",
+    "decimals": 6,
+    "coingecko_coin_id": null
    }
   }
  ]

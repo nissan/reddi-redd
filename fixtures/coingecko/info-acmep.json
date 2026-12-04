@@ -7,15 +7,15 @@
    "name": "Acme Protocol",
    "symbol": "ACME",
    "coingecko_coin_id": "acme-protocol-synthetic",
-   "mint_authority": null,
-   "freeze_authority": null,
+   "mint_authority": "no",
+   "freeze_authority": "no",
    "gt_score": 78.3,
    "holders": {
     "count": 18432,
     "distribution_percentage": {
      "top_10": "22.4",
-     "11_30": "9.1",
-     "31_50": "4.0",
+     "11_20": "9.1",
+     "21_40": "4.0",
      "rest": "64.5"
     },
     "last_updated": "2026-12-04T09:00:00Z"
