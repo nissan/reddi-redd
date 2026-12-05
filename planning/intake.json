@@ -430,7 +430,12 @@
         "docs/issues/REDD-020.md",
         "docs/issues/REDD-021.md",
         "planning/graph.json",
-        "planning/intake.json"
+        "planning/intake.json",
+        ".env.example",
+        "fixtures/rwa-live/*",
+        "scripts/fixtures/make_rwa.py",
+        "package.json",
+        "package-lock.json"
       ]
     }
   ]
