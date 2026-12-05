@@ -1,0 +1,1281 @@
+{
+  "rwaId": "tesla",
+  "name": "Tesla",
+  "symbol": "TSLA",
+  "assetType": "stock",
+  "pack": {
+    "role": "equity",
+    "mint": "rwa:tesla",
+    "observations": [
+      {
+        "id": "E1",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "rwa:tesla",
+        "metric": "tokenized_aggregate_price",
+        "unit": "USD",
+        "value": 408.52068964447074,
+        "coverage": "present",
+        "source": {
+          "endpoint": "/rwas/tesla",
+          "query": {
+            "tokens": "true",
+            "tokenized_market_data": "true"
+          },
+          "pointer": "/tokenized_market_data/current_price",
+          "retrievedAt": "2026-12-05T05:20:28.679Z",
+          "snapshotDigest": "bf234596c9115da7952fb135e4d7705957c24c7116e1eb87fb7b9df115a39458",
+          "synthetic": false
+        },
+        "observedAt": "2026-12-05T05:19:00Z",
+        "note": "Aggregated onchain tokenized price across all wrappers and chains, not the share price."
+      },
+      {
+        "id": "E2",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "rwa:tesla",
+        "metric": "underlying_price",
+        "unit": "USD",
+        "value": 405.3325,
+        "coverage": "present",
+        "source": {
+          "endpoint": "/derivatives/underlyings",
+          "query": {
+            "rwa_ids": "tesla",
+            "underlying_type": "rwa"
+          },
+          "pointer": "/0/current_price",
+          "retrievedAt": "2026-12-05T05:20:28.895Z",
+          "snapshotDigest": "a842c37d201eea2dc8f7fc9acb6e97269f14f104f440fd5f6b9a9d9a2fba327e",
+          "synthetic": false
+        },
+        "note": "CoinGecko derivatives underlying price for this RWA."
+      },
+      {
+        "id": "E3",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+        "metric": "issuer",
+        "unit": "name",
+        "value": "xStocks",
+        "coverage": "present",
+        "source": {
+          "endpoint": "/rwas/tesla",
+          "query": {
+            "tokens": "true",
+            "tokenized_market_data": "true"
+          },
+          "pointer": "/tokens/0/issuer_details/name",
+          "retrievedAt": "2026-12-05T05:20:28.679Z",
+          "snapshotDigest": "bf234596c9115da7952fb135e4d7705957c24c7116e1eb87fb7b9df115a39458",
+          "synthetic": false
+        }
+      },
+      {
+        "id": "E4",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+        "metric": "onchain_price",
+        "unit": "USD",
+        "value": 409.80197008897176,
+        "coverage": "present",
+        "source": {
+          "endpoint": "/onchain/simple/networks/solana/token_price/HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv,KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo,TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S,XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+          "query": {
+            "include_total_reserve_in_usd": "true"
+          },
+          "pointer": "/data/attributes/token_prices/XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+          "retrievedAt": "2026-12-05T05:20:29.272Z",
+          "snapshotDigest": "c42a3c038af346e8ddd7757bdd7019ea775bc70492d5395efcdaa4984645736b",
+          "synthetic": false
+        },
+        "note": "GeckoTerminal onchain price for this Solana mint."
+      },
+      {
+        "id": "E5",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+        "metric": "total_reserve",
+        "unit": "USD",
+        "value": 1812404.3366736611,
+        "coverage": "present",
+        "source": {
+          "endpoint": "/onchain/simple/networks/solana/token_price/HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv,KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo,TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S,XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+          "query": {
+            "include_total_reserve_in_usd": "true"
+          },
+          "pointer": "/data/attributes/total_reserve_in_usd/XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+          "retrievedAt": "2026-12-05T05:20:29.272Z",
+          "snapshotDigest": "c42a3c038af346e8ddd7757bdd7019ea775bc70492d5395efcdaa4984645736b",
+          "synthetic": false
+        },
+        "note": "Total reserve across this mint's pools, both sides counted; not executable depth."
+      },
+      {
+        "id": "E6",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+        "metric": "token_program",
+        "unit": "program",
+        "value": "token-2022",
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/owner",
+          "retrievedAt": "2026-12-05T05:20:30.147Z",
+          "snapshotDigest": "80b8fd68d1358092034af7fef5ba540e0dde2866534a09d7ead72832f317fed3",
+          "synthetic": false
+        }
+      },
+      {
+        "id": "E7",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+        "metric": "mint_authority",
+        "unit": "authority",
+        "value": "7pt9tkctJPK7PPNQJ77GKg8ZffSF6QxoMiCFYHxrtaCj",
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/mintAuthority",
+          "retrievedAt": "2026-12-05T05:20:30.147Z",
+          "snapshotDigest": "80b8fd68d1358092034af7fef5ba540e0dde2866534a09d7ead72832f317fed3",
+          "synthetic": false
+        },
+        "note": "An issuer of a tokenized stock normally keeps mint authority to issue against new deposits."
+      },
+      {
+        "id": "E8",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+        "metric": "freeze_authority",
+        "unit": "authority",
+        "value": "JDq14BWvqCRFNu1krb12bcRpbGtJZ1FLEakMw6FdxJNs",
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/freezeAuthority",
+          "retrievedAt": "2026-12-05T05:20:30.147Z",
+          "snapshotDigest": "80b8fd68d1358092034af7fef5ba540e0dde2866534a09d7ead72832f317fed3",
+          "synthetic": false
+        }
+      },
+      {
+        "id": "E9",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+        "metric": "permanent_delegate",
+        "unit": "authority",
+        "value": "5aMNNLQJwAEeoemTEMkv5NVjqKwvvefRYCQ5Z67HFvEq",
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/extensions/permanentDelegate",
+          "retrievedAt": "2026-12-05T05:20:30.147Z",
+          "snapshotDigest": "80b8fd68d1358092034af7fef5ba540e0dde2866534a09d7ead72832f317fed3",
+          "synthetic": false
+        },
+        "note": "Can move or burn tokens from any holder, typically to enforce a court order. Expected for a regulated issuer; a risk if the issuer is unknown."
+      },
+      {
+        "id": "E10",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+        "metric": "paused",
+        "unit": "flag",
+        "value": false,
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/extensions/pausableConfig/paused",
+          "retrievedAt": "2026-12-05T05:20:30.147Z",
+          "snapshotDigest": "80b8fd68d1358092034af7fef5ba540e0dde2866534a09d7ead72832f317fed3",
+          "synthetic": false
+        },
+        "note": "When paused, no transfers or trades in this token settle."
+      },
+      {
+        "id": "E11",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+        "metric": "scaled_ui_multiplier",
+        "unit": "ratio",
+        "value": 1,
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/extensions/scaledUiAmountConfig/multiplier",
+          "retrievedAt": "2026-12-05T05:20:30.147Z",
+          "snapshotDigest": "80b8fd68d1358092034af7fef5ba540e0dde2866534a09d7ead72832f317fed3",
+          "synthetic": false
+        },
+        "note": "Corporate-action multiplier (splits, dividends). Wallets show raw amount times this value."
+      },
+      {
+        "id": "E12",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+        "metric": "transfer_hook",
+        "unit": "program",
+        "value": "none",
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/extensions/transferHook/programId",
+          "retrievedAt": "2026-12-05T05:20:30.147Z",
+          "snapshotDigest": "80b8fd68d1358092034af7fef5ba540e0dde2866534a09d7ead72832f317fed3",
+          "synthetic": false
+        },
+        "note": "Hook configured but no program set (inactive)."
+      },
+      {
+        "id": "E13",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo",
+        "metric": "issuer",
+        "unit": "name",
+        "value": "Ondo Finance",
+        "coverage": "present",
+        "source": {
+          "endpoint": "/rwas/tesla",
+          "query": {
+            "tokens": "true",
+            "tokenized_market_data": "true"
+          },
+          "pointer": "/tokens/1/issuer_details/name",
+          "retrievedAt": "2026-12-05T05:20:28.679Z",
+          "snapshotDigest": "bf234596c9115da7952fb135e4d7705957c24c7116e1eb87fb7b9df115a39458",
+          "synthetic": false
+        }
+      },
+      {
+        "id": "E14",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo",
+        "metric": "onchain_price",
+        "unit": "USD",
+        "value": null,
+        "coverage": "null",
+        "source": {
+          "endpoint": "/onchain/simple/networks/solana/token_price/HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv,KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo,TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S,XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+          "query": {
+            "include_total_reserve_in_usd": "true"
+          },
+          "pointer": "/data/attributes/token_prices/KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo",
+          "retrievedAt": "2026-12-05T05:20:29.272Z",
+          "snapshotDigest": "c42a3c038af346e8ddd7757bdd7019ea775bc70492d5395efcdaa4984645736b",
+          "synthetic": false
+        },
+        "note": "GeckoTerminal onchain price for this Solana mint."
+      },
+      {
+        "id": "E15",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo",
+        "metric": "total_reserve",
+        "unit": "USD",
+        "value": 1966.8259852315468,
+        "coverage": "present",
+        "source": {
+          "endpoint": "/onchain/simple/networks/solana/token_price/HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv,KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo,TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S,XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+          "query": {
+            "include_total_reserve_in_usd": "true"
+          },
+          "pointer": "/data/attributes/total_reserve_in_usd/KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo",
+          "retrievedAt": "2026-12-05T05:20:29.272Z",
+          "snapshotDigest": "c42a3c038af346e8ddd7757bdd7019ea775bc70492d5395efcdaa4984645736b",
+          "synthetic": false
+        },
+        "note": "Total reserve across this mint's pools, both sides counted; not executable depth."
+      },
+      {
+        "id": "E16",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo",
+        "metric": "token_program",
+        "unit": "program",
+        "value": "token-2022",
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/owner",
+          "retrievedAt": "2026-12-05T05:20:30.433Z",
+          "snapshotDigest": "d559bb0196dbbb95cf0a8e81575e538ba77fa3125b0227fce1739ed2aa9cfecc",
+          "synthetic": false
+        }
+      },
+      {
+        "id": "E17",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo",
+        "metric": "mint_authority",
+        "unit": "authority",
+        "value": "9foMHsSDq7nMg4WPusSz9eY7tyxyukqborA8GyU5cUxD",
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/mintAuthority",
+          "retrievedAt": "2026-12-05T05:20:30.433Z",
+          "snapshotDigest": "d559bb0196dbbb95cf0a8e81575e538ba77fa3125b0227fce1739ed2aa9cfecc",
+          "synthetic": false
+        },
+        "note": "An issuer of a tokenized stock normally keeps mint authority to issue against new deposits."
+      },
+      {
+        "id": "E18",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo",
+        "metric": "freeze_authority",
+        "unit": "authority",
+        "value": "51QVCuHfL1FeNjd8BDeffCKhCcAYoULnVB3yjNhShiuK",
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/freezeAuthority",
+          "retrievedAt": "2026-12-05T05:20:30.433Z",
+          "snapshotDigest": "d559bb0196dbbb95cf0a8e81575e538ba77fa3125b0227fce1739ed2aa9cfecc",
+          "synthetic": false
+        }
+      },
+      {
+        "id": "E19",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo",
+        "metric": "paused",
+        "unit": "flag",
+        "value": false,
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/extensions/pausableConfig/paused",
+          "retrievedAt": "2026-12-05T05:20:30.433Z",
+          "snapshotDigest": "d559bb0196dbbb95cf0a8e81575e538ba77fa3125b0227fce1739ed2aa9cfecc",
+          "synthetic": false
+        },
+        "note": "When paused, no transfers or trades in this token settle."
+      },
+      {
+        "id": "E20",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo",
+        "metric": "scaled_ui_multiplier",
+        "unit": "ratio",
+        "value": 1,
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/extensions/scaledUiAmountConfig/multiplier",
+          "retrievedAt": "2026-12-05T05:20:30.433Z",
+          "snapshotDigest": "d559bb0196dbbb95cf0a8e81575e538ba77fa3125b0227fce1739ed2aa9cfecc",
+          "synthetic": false
+        },
+        "note": "Corporate-action multiplier (splits, dividends). Wallets show raw amount times this value."
+      },
+      {
+        "id": "E21",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo",
+        "metric": "transfer_hook",
+        "unit": "program",
+        "value": "none",
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/extensions/transferHook/programId",
+          "retrievedAt": "2026-12-05T05:20:30.433Z",
+          "snapshotDigest": "d559bb0196dbbb95cf0a8e81575e538ba77fa3125b0227fce1739ed2aa9cfecc",
+          "synthetic": false
+        },
+        "note": "Hook configured but no program set (inactive)."
+      },
+      {
+        "id": "E22",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+        "metric": "issuer",
+        "unit": "name",
+        "value": "Backpack Securities",
+        "coverage": "present",
+        "source": {
+          "endpoint": "/rwas/tesla",
+          "query": {
+            "tokens": "true",
+            "tokenized_market_data": "true"
+          },
+          "pointer": "/tokens/8/issuer_details/name",
+          "retrievedAt": "2026-12-05T05:20:28.679Z",
+          "snapshotDigest": "bf234596c9115da7952fb135e4d7705957c24c7116e1eb87fb7b9df115a39458",
+          "synthetic": false
+        }
+      },
+      {
+        "id": "E23",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+        "metric": "onchain_price",
+        "unit": "USD",
+        "value": 409.3246875297083,
+        "coverage": "present",
+        "source": {
+          "endpoint": "/onchain/simple/networks/solana/token_price/HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv,KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo,TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S,XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+          "query": {
+            "include_total_reserve_in_usd": "true"
+          },
+          "pointer": "/data/attributes/token_prices/TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+          "retrievedAt": "2026-12-05T05:20:29.272Z",
+          "snapshotDigest": "c42a3c038af346e8ddd7757bdd7019ea775bc70492d5395efcdaa4984645736b",
+          "synthetic": false
+        },
+        "note": "GeckoTerminal onchain price for this Solana mint."
+      },
+      {
+        "id": "E24",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+        "metric": "total_reserve",
+        "unit": "USD",
+        "value": 466295.95577256806,
+        "coverage": "present",
+        "source": {
+          "endpoint": "/onchain/simple/networks/solana/token_price/HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv,KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo,TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S,XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+          "query": {
+            "include_total_reserve_in_usd": "true"
+          },
+          "pointer": "/data/attributes/total_reserve_in_usd/TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+          "retrievedAt": "2026-12-05T05:20:29.272Z",
+          "snapshotDigest": "c42a3c038af346e8ddd7757bdd7019ea775bc70492d5395efcdaa4984645736b",
+          "synthetic": false
+        },
+        "note": "Total reserve across this mint's pools, both sides counted; not executable depth."
+      },
+      {
+        "id": "E25",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+        "metric": "token_program",
+        "unit": "program",
+        "value": "token-2022",
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/owner",
+          "retrievedAt": "2026-12-05T05:20:30.658Z",
+          "snapshotDigest": "6d062026b7c5a6b2edfaa720a2a59ed3356f4df89dc9c71d15147ce57953fa41",
+          "synthetic": false
+        }
+      },
+      {
+        "id": "E26",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+        "metric": "mint_authority",
+        "unit": "authority",
+        "value": "4HAAPwMQuawnhU2dDRQD9UXLKBEebd4riv5ATUZUcRTa",
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/mintAuthority",
+          "retrievedAt": "2026-12-05T05:20:30.658Z",
+          "snapshotDigest": "6d062026b7c5a6b2edfaa720a2a59ed3356f4df89dc9c71d15147ce57953fa41",
+          "synthetic": false
+        },
+        "note": "An issuer of a tokenized stock normally keeps mint authority to issue against new deposits."
+      },
+      {
+        "id": "E27",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+        "metric": "freeze_authority",
+        "unit": "authority",
+        "value": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/freezeAuthority",
+          "retrievedAt": "2026-12-05T05:20:30.658Z",
+          "snapshotDigest": "6d062026b7c5a6b2edfaa720a2a59ed3356f4df89dc9c71d15147ce57953fa41",
+          "synthetic": false
+        }
+      },
+      {
+        "id": "E28",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+        "metric": "permanent_delegate",
+        "unit": "authority",
+        "value": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/extensions/permanentDelegate",
+          "retrievedAt": "2026-12-05T05:20:30.658Z",
+          "snapshotDigest": "6d062026b7c5a6b2edfaa720a2a59ed3356f4df89dc9c71d15147ce57953fa41",
+          "synthetic": false
+        },
+        "note": "Can move or burn tokens from any holder, typically to enforce a court order. Expected for a regulated issuer; a risk if the issuer is unknown."
+      },
+      {
+        "id": "E29",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+        "metric": "paused",
+        "unit": "flag",
+        "value": false,
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/extensions/pausableConfig/paused",
+          "retrievedAt": "2026-12-05T05:20:30.658Z",
+          "snapshotDigest": "6d062026b7c5a6b2edfaa720a2a59ed3356f4df89dc9c71d15147ce57953fa41",
+          "synthetic": false
+        },
+        "note": "When paused, no transfers or trades in this token settle."
+      },
+      {
+        "id": "E30",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+        "metric": "scaled_ui_multiplier",
+        "unit": "ratio",
+        "value": 1,
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/extensions/scaledUiAmountConfig/multiplier",
+          "retrievedAt": "2026-12-05T05:20:30.658Z",
+          "snapshotDigest": "6d062026b7c5a6b2edfaa720a2a59ed3356f4df89dc9c71d15147ce57953fa41",
+          "synthetic": false
+        },
+        "note": "Corporate-action multiplier (splits, dividends). Wallets show raw amount times this value."
+      },
+      {
+        "id": "E31",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+        "metric": "transfer_hook",
+        "unit": "program",
+        "value": "none",
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/extensions/transferHook/programId",
+          "retrievedAt": "2026-12-05T05:20:30.658Z",
+          "snapshotDigest": "6d062026b7c5a6b2edfaa720a2a59ed3356f4df89dc9c71d15147ce57953fa41",
+          "synthetic": false
+        },
+        "note": "Hook configured but no program set (inactive)."
+      },
+      {
+        "id": "E32",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv",
+        "metric": "issuer",
+        "unit": "name",
+        "value": "Securitize",
+        "coverage": "present",
+        "source": {
+          "endpoint": "/rwas/tesla",
+          "query": {
+            "tokens": "true",
+            "tokenized_market_data": "true"
+          },
+          "pointer": "/tokens/10/issuer_details/name",
+          "retrievedAt": "2026-12-05T05:20:28.679Z",
+          "snapshotDigest": "bf234596c9115da7952fb135e4d7705957c24c7116e1eb87fb7b9df115a39458",
+          "synthetic": false
+        }
+      },
+      {
+        "id": "E33",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv",
+        "metric": "onchain_price",
+        "unit": "USD",
+        "value": null,
+        "coverage": "null",
+        "source": {
+          "endpoint": "/onchain/simple/networks/solana/token_price/HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv,KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo,TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S,XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+          "query": {
+            "include_total_reserve_in_usd": "true"
+          },
+          "pointer": "/data/attributes/token_prices/HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv",
+          "retrievedAt": "2026-12-05T05:20:29.272Z",
+          "snapshotDigest": "c42a3c038af346e8ddd7757bdd7019ea775bc70492d5395efcdaa4984645736b",
+          "synthetic": false
+        },
+        "note": "GeckoTerminal onchain price for this Solana mint."
+      },
+      {
+        "id": "E34",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv",
+        "metric": "total_reserve",
+        "unit": "USD",
+        "value": null,
+        "coverage": "null",
+        "source": {
+          "endpoint": "/onchain/simple/networks/solana/token_price/HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv,KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo,TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S,XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+          "query": {
+            "include_total_reserve_in_usd": "true"
+          },
+          "pointer": "/data/attributes/total_reserve_in_usd/HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv",
+          "retrievedAt": "2026-12-05T05:20:29.272Z",
+          "snapshotDigest": "c42a3c038af346e8ddd7757bdd7019ea775bc70492d5395efcdaa4984645736b",
+          "synthetic": false
+        },
+        "note": "Total reserve across this mint's pools, both sides counted; not executable depth."
+      },
+      {
+        "id": "E35",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv",
+        "metric": "token_program",
+        "unit": "program",
+        "value": "token-2022",
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/owner",
+          "retrievedAt": "2026-12-05T05:20:30.943Z",
+          "snapshotDigest": "7fb19a0ccda249a30e8621a0c6c8a12d8a9ad93433adb4c6d47a3a7774e49f8d",
+          "synthetic": false
+        }
+      },
+      {
+        "id": "E36",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv",
+        "metric": "mint_authority",
+        "unit": "authority",
+        "value": "8oeRLexjxYP8KBWTdT3gNrCDnDeguNXVSCTN5eDVRkBh",
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/mintAuthority",
+          "retrievedAt": "2026-12-05T05:20:30.943Z",
+          "snapshotDigest": "7fb19a0ccda249a30e8621a0c6c8a12d8a9ad93433adb4c6d47a3a7774e49f8d",
+          "synthetic": false
+        },
+        "note": "An issuer of a tokenized stock normally keeps mint authority to issue against new deposits."
+      },
+      {
+        "id": "E37",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv",
+        "metric": "freeze_authority",
+        "unit": "authority",
+        "value": "8oeRLexjxYP8KBWTdT3gNrCDnDeguNXVSCTN5eDVRkBh",
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/freezeAuthority",
+          "retrievedAt": "2026-12-05T05:20:30.943Z",
+          "snapshotDigest": "7fb19a0ccda249a30e8621a0c6c8a12d8a9ad93433adb4c6d47a3a7774e49f8d",
+          "synthetic": false
+        }
+      },
+      {
+        "id": "E38",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv",
+        "metric": "permanent_delegate",
+        "unit": "authority",
+        "value": "Ui3bQKRdTzNRv21sPuXTgmzuz4dLh3sH3B9Y5sxapSR",
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/extensions/permanentDelegate",
+          "retrievedAt": "2026-12-05T05:20:30.943Z",
+          "snapshotDigest": "7fb19a0ccda249a30e8621a0c6c8a12d8a9ad93433adb4c6d47a3a7774e49f8d",
+          "synthetic": false
+        },
+        "note": "Can move or burn tokens from any holder, typically to enforce a court order. Expected for a regulated issuer; a risk if the issuer is unknown."
+      },
+      {
+        "id": "E39",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv",
+        "metric": "paused",
+        "unit": "flag",
+        "value": false,
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/extensions/pausableConfig/paused",
+          "retrievedAt": "2026-12-05T05:20:30.943Z",
+          "snapshotDigest": "7fb19a0ccda249a30e8621a0c6c8a12d8a9ad93433adb4c6d47a3a7774e49f8d",
+          "synthetic": false
+        },
+        "note": "When paused, no transfers or trades in this token settle."
+      },
+      {
+        "id": "E40",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv",
+        "metric": "scaled_ui_multiplier",
+        "unit": "ratio",
+        "value": 1,
+        "coverage": "present",
+        "source": {
+          "endpoint": "solana-rpc getAccountInfo",
+          "query": {
+            "account": "HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv",
+            "encoding": "jsonParsed",
+            "rpc": "https://api.mainnet-beta.solana.com"
+          },
+          "pointer": "/result/value/data/parsed/info/extensions/scaledUiAmountConfig/multiplier",
+          "retrievedAt": "2026-12-05T05:20:30.943Z",
+          "snapshotDigest": "7fb19a0ccda249a30e8621a0c6c8a12d8a9ad93433adb4c6d47a3a7774e49f8d",
+          "synthetic": false
+        },
+        "note": "Corporate-action multiplier (splits, dividends). Wallets show raw amount times this value."
+      },
+      {
+        "id": "E41",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+        "metric": "gap_to_reference",
+        "unit": "bps",
+        "value": 110,
+        "coverage": "present",
+        "source": {
+          "endpoint": "/onchain/simple/networks/solana/token_price/HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv,KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo,TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S,XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+          "query": {
+            "include_total_reserve_in_usd": "true"
+          },
+          "pointer": "(derived)",
+          "retrievedAt": "2026-12-05T05:20:29.272Z",
+          "snapshotDigest": "c42a3c038af346e8ddd7757bdd7019ea775bc70492d5395efcdaa4984645736b",
+          "synthetic": false
+        },
+        "derivation": {
+          "formula": "(E4 / E2 - 1) * 10000",
+          "inputs": [
+            "E4",
+            "E2"
+          ],
+          "rounding": "nearest basis point"
+        },
+        "note": "Against the underlying price (CoinGecko derivatives)."
+      },
+      {
+        "id": "E42",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+        "metric": "gap_to_reference",
+        "unit": "bps",
+        "value": 98,
+        "coverage": "present",
+        "source": {
+          "endpoint": "/onchain/simple/networks/solana/token_price/HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv,KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo,TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S,XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+          "query": {
+            "include_total_reserve_in_usd": "true"
+          },
+          "pointer": "(derived)",
+          "retrievedAt": "2026-12-05T05:20:29.272Z",
+          "snapshotDigest": "c42a3c038af346e8ddd7757bdd7019ea775bc70492d5395efcdaa4984645736b",
+          "synthetic": false
+        },
+        "derivation": {
+          "formula": "(E23 / E2 - 1) * 10000",
+          "inputs": [
+            "E23",
+            "E2"
+          ],
+          "rounding": "nearest basis point"
+        },
+        "note": "Against the underlying price (CoinGecko derivatives)."
+      },
+      {
+        "id": "E43",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+        "metric": "gap_to_cheapest_wrapper",
+        "unit": "bps",
+        "value": 12,
+        "coverage": "present",
+        "source": {
+          "endpoint": "/onchain/simple/networks/solana/token_price/HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv,KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo,TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S,XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+          "query": {
+            "include_total_reserve_in_usd": "true"
+          },
+          "pointer": "(derived)",
+          "retrievedAt": "2026-12-05T05:20:29.272Z",
+          "snapshotDigest": "c42a3c038af346e8ddd7757bdd7019ea775bc70492d5395efcdaa4984645736b",
+          "synthetic": false
+        },
+        "derivation": {
+          "formula": "(E4 / E23 - 1) * 10000",
+          "inputs": [
+            "E4",
+            "E23"
+          ],
+          "rounding": "nearest basis point"
+        }
+      },
+      {
+        "id": "E44",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+        "metric": "gap_to_cheapest_wrapper",
+        "unit": "bps",
+        "value": 0,
+        "coverage": "present",
+        "source": {
+          "endpoint": "/onchain/simple/networks/solana/token_price/HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv,KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo,TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S,XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+          "query": {
+            "include_total_reserve_in_usd": "true"
+          },
+          "pointer": "(derived)",
+          "retrievedAt": "2026-12-05T05:20:29.272Z",
+          "snapshotDigest": "c42a3c038af346e8ddd7757bdd7019ea775bc70492d5395efcdaa4984645736b",
+          "synthetic": false
+        },
+        "derivation": {
+          "formula": "(E23 / E23 - 1) * 10000",
+          "inputs": [
+            "E23",
+            "E23"
+          ],
+          "rounding": "nearest basis point"
+        }
+      },
+      {
+        "id": "E45",
+        "chain": "solana",
+        "rwaId": "tesla",
+        "mint": "rwa:tesla",
+        "metric": "price_at_last_close",
+        "unit": "USD",
+        "value": null,
+        "coverage": "missing",
+        "source": {
+          "endpoint": "/rwas/tesla/market_chart",
+          "query": {
+            "vs_currency": "usd",
+            "days": "7"
+          },
+          "pointer": "/prices",
+          "retrievedAt": "2026-12-05T05:20:31.060Z",
+          "snapshotDigest": "a4cbe64d99dbc3bc4ff3c8d10c068173cb2ca8f59a3520cf73e37416c94480f5",
+          "synthetic": false
+        },
+        "note": "No chart point before the last close."
+      }
+    ]
+  },
+  "wrappers": [
+    {
+      "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+      "symbol": "TSLAx",
+      "name": "Tesla xStock",
+      "issuer": "xStocks",
+      "priceUsd": 409.80197008897176,
+      "perShareUsd": 409.80197008897176,
+      "reserveUsd": 1812404.3366736611,
+      "gapBps": 110,
+      "gapToCheapestBps": 12,
+      "driftSinceCloseBps": null,
+      "liquidityRank": 1,
+      "controls": {
+        "program": "token-2022",
+        "parsed": true,
+        "mintAuthority": "7pt9tkctJPK7PPNQJ77GKg8ZffSF6QxoMiCFYHxrtaCj",
+        "freezeAuthority": "JDq14BWvqCRFNu1krb12bcRpbGtJZ1FLEakMw6FdxJNs",
+        "other": [
+          "metadataPointer",
+          "confidentialTransferMint"
+        ],
+        "permanentDelegate": "5aMNNLQJwAEeoemTEMkv5NVjqKwvvefRYCQ5Z67HFvEq",
+        "defaultAccountState": "initialized",
+        "scaledUi": {
+          "authority": "S7vYFFWH6BjJyEsdrPQpqpYTqLTrPRK6KW3VwsJuRaS",
+          "multiplier": 1
+        },
+        "pausable": {
+          "authority": "JDq14BWvqCRFNu1krb12bcRpbGtJZ1FLEakMw6FdxJNs",
+          "paused": false
+        },
+        "transferHook": {
+          "authority": "5aMNNLQJwAEeoemTEMkv5NVjqKwvvefRYCQ5Z67HFvEq",
+          "programId": null
+        },
+        "metadata": {
+          "name": "Tesla xStock",
+          "symbol": "TSLAx",
+          "uri": "https://xstocks-metadata.backed.fi/tokens/Solana/TSLAx/metadata.json"
+        }
+      },
+      "observationIds": [
+        "E3",
+        "E4",
+        "E5",
+        "E6",
+        "E7",
+        "E8",
+        "E9",
+        "E10",
+        "E11",
+        "E12",
+        "E41",
+        "E43"
+      ]
+    },
+    {
+      "mint": "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo",
+      "symbol": "TSLAon",
+      "name": "Tesla (Ondo Tokenized Stock)",
+      "issuer": "Ondo Finance",
+      "priceUsd": null,
+      "perShareUsd": null,
+      "reserveUsd": 1966.8259852315468,
+      "gapBps": null,
+      "gapToCheapestBps": null,
+      "driftSinceCloseBps": null,
+      "liquidityRank": 3,
+      "controls": {
+        "program": "token-2022",
+        "parsed": true,
+        "mintAuthority": "9foMHsSDq7nMg4WPusSz9eY7tyxyukqborA8GyU5cUxD",
+        "freezeAuthority": "51QVCuHfL1FeNjd8BDeffCKhCcAYoULnVB3yjNhShiuK",
+        "other": [
+          "metadataPointer",
+          "confidentialTransferMint"
+        ],
+        "scaledUi": {
+          "authority": "9foMHsSDq7nMg4WPusSz9eY7tyxyukqborA8GyU5cUxD",
+          "multiplier": 1
+        },
+        "pausable": {
+          "authority": "9foMHsSDq7nMg4WPusSz9eY7tyxyukqborA8GyU5cUxD",
+          "paused": false
+        },
+        "defaultAccountState": "initialized",
+        "transferHook": {
+          "authority": "9foMHsSDq7nMg4WPusSz9eY7tyxyukqborA8GyU5cUxD",
+          "programId": null
+        },
+        "metadata": {
+          "name": "Tesla (Ondo Tokenized)",
+          "symbol": "TSLAon",
+          "uri": "https://app.ondo.finance/api/v2/assets/TSLAon/sol_metadata.json"
+        }
+      },
+      "observationIds": [
+        "E13",
+        "E14",
+        "E15",
+        "E16",
+        "E17",
+        "E18",
+        "E19",
+        "E20",
+        "E21"
+      ]
+    },
+    {
+      "mint": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+      "symbol": "TSLA",
+      "name": "Tesla (Backpack Securities)",
+      "issuer": "Backpack Securities",
+      "priceUsd": 409.3246875297083,
+      "perShareUsd": 409.3246875297083,
+      "reserveUsd": 466295.95577256806,
+      "gapBps": 98,
+      "gapToCheapestBps": 0,
+      "driftSinceCloseBps": null,
+      "liquidityRank": 2,
+      "controls": {
+        "program": "token-2022",
+        "parsed": true,
+        "mintAuthority": "4HAAPwMQuawnhU2dDRQD9UXLKBEebd4riv5ATUZUcRTa",
+        "freezeAuthority": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+        "other": [
+          "metadataPointer",
+          "confidentialTransferMint"
+        ],
+        "permanentDelegate": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+        "defaultAccountState": "initialized",
+        "pausable": {
+          "authority": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+          "paused": false
+        },
+        "transferHook": {
+          "authority": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+          "programId": null
+        },
+        "scaledUi": {
+          "authority": "4HAAPwMQuawnhU2dDRQD9UXLKBEebd4riv5ATUZUcRTa",
+          "multiplier": 1
+        },
+        "metadata": {
+          "name": "Tesla - Backpack Securities",
+          "symbol": "TSLA",
+          "uri": "https://trek-labs.github.io/heart-metadata/stocks/tsla.us.json"
+        }
+      },
+      "observationIds": [
+        "E22",
+        "E23",
+        "E24",
+        "E25",
+        "E26",
+        "E27",
+        "E28",
+        "E29",
+        "E30",
+        "E31",
+        "E42",
+        "E44"
+      ]
+    },
+    {
+      "mint": "HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv",
+      "symbol": "TSLA",
+      "name": "Tesla (Securitize Tokenized Stock)",
+      "issuer": "Securitize",
+      "priceUsd": null,
+      "perShareUsd": null,
+      "reserveUsd": null,
+      "gapBps": null,
+      "gapToCheapestBps": null,
+      "driftSinceCloseBps": null,
+      "liquidityRank": null,
+      "controls": {
+        "program": "token-2022",
+        "parsed": true,
+        "mintAuthority": "8oeRLexjxYP8KBWTdT3gNrCDnDeguNXVSCTN5eDVRkBh",
+        "freezeAuthority": "8oeRLexjxYP8KBWTdT3gNrCDnDeguNXVSCTN5eDVRkBh",
+        "other": [
+          "metadataPointer"
+        ],
+        "pausable": {
+          "authority": "Ui3bQKRdTzNRv21sPuXTgmzuz4dLh3sH3B9Y5sxapSR",
+          "paused": false
+        },
+        "defaultAccountState": "frozen",
+        "permanentDelegate": "Ui3bQKRdTzNRv21sPuXTgmzuz4dLh3sH3B9Y5sxapSR",
+        "scaledUi": {
+          "authority": "Ui3bQKRdTzNRv21sPuXTgmzuz4dLh3sH3B9Y5sxapSR",
+          "multiplier": 1
+        },
+        "metadata": {
+          "name": "Tesla - Securitize",
+          "symbol": "TSLA",
+          "uri": "https://metadata.securitize.io/tsla.json"
+        }
+      },
+      "observationIds": [
+        "E32",
+        "E33",
+        "E34",
+        "E35",
+        "E36",
+        "E37",
+        "E38",
+        "E39",
+        "E40"
+      ]
+    }
+  ],
+  "reference": {
+    "kind": "underlying",
+    "priceUsd": 405.3325,
+    "observationId": "E2",
+    "label": "underlying price (CoinGecko derivatives)"
+  },
+  "session": {
+    "newYork": "2026-12-05 00:20 ET",
+    "lastClose": "2026-12-04T21:00:00.000Z",
+    "calendar": "nyse-2026-2027@2026-12-05",
+    "state": "closed_weekend",
+    "label": "closed (weekend)"
+  },
+  "closeReference": null,
+  "otherChains": [
+    "arbitrum-one",
+    "avalanche",
+    "base",
+    "binance-smart-chain",
+    "ethereum",
+    "hyperevm",
+    "hyperliquid",
+    "mantle",
+    "monad",
+    "morph-l2",
+    "pharos",
+    "robinhood",
+    "the-open-network",
+    "x-layer"
+  ],
+  "warnings": [],
+  "synthetic": false
+}

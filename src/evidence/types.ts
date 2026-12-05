@@ -24,6 +24,20 @@ export interface Source {
   snapshotDigest: string;
   /** True for recorded synthetic fixtures. Synthetic data is never live evidence. */
   synthetic: boolean;
+  /** Set when the response was bought per call over x402 (issue #29). */
+  payment?: DataPayment;
+}
+
+/** A per-call data purchase: who was paid, how much, and the settling transaction. */
+export interface DataPayment {
+  scheme: "x402";
+  network: string;
+  asset: string;
+  /** Amount in the asset's base units (micro-USDC for USDC). */
+  amount: string;
+  payTo: string;
+  /** Settlement transaction signature, when the facilitator reported one. */
+  transaction?: string;
 }
 
 export type ObservationValue = number | string | boolean | null;
@@ -34,6 +48,8 @@ export interface Observation {
   mint: string;
   poolAddress?: string;
   coinId?: string;
+  /** CoinGecko RWA id for tokenized stock observations (issue #27). */
+  rwaId?: string;
   metric: string;
   unit: string;
   value: ObservationValue;

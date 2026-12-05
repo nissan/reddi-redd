@@ -37,6 +37,21 @@ export class CoinGeckoClient {
   markets(coinId: string) {
     return this.get("/coins/markets", { vs_currency: "usd", ids: coinId });
   }
+  // ---- Tokenized stocks (issues #27, #28) ----
+  rwa(id: string) {
+    return this.get(`/rwas/${id}`, { tokens: "true", tokenized_market_data: "true" });
+  }
+  rwaChart(id: string, days = "7") {
+    return this.get(`/rwas/${id}/market_chart`, { vs_currency: "usd", days });
+  }
+  underlyings(rwaId: string) {
+    return this.get("/derivatives/underlyings", { rwa_ids: rwaId, underlying_type: "rwa" });
+  }
+  onchainTokenPrices(mints: string[]) {
+    return this.get(`/onchain/simple/networks/${NETWORK}/token_price/${[...mints].sort().join(",")}`, {
+      include_total_reserve_in_usd: "true",
+    });
+  }
 }
 
 export type CgResponse = Awaited<ReturnType<CoinGeckoClient["get"]>>;

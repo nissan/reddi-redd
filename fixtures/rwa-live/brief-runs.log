@@ -1,0 +1,14 @@
+=== 2026-12-05T05:20:21Z npm run -s demo -- --stock tesla --live --out fixtures/rwa-live/brief-tesla.md ===
+Mode: live CoinGecko + Solana mainnet mint accounts
+CoinGecko requests this run: 4 (de-duplicated)
+exit=0
+=== 2026-12-05T05:20:27Z npm run -s demo -- --stock tesla --live --json --out fixtures/rwa-live/brief-tesla.json ===
+Mode: live CoinGecko + Solana mainnet mint accounts
+CoinGecko requests this run: 4 (de-duplicated)
+exit=0
+=== 2026-12-05T05:20:31Z npm run -s demo -- --stock nvidia --live --out fixtures/rwa-live/brief-nvidia.md ===
+Mode: live CoinGecko + Solana mainnet mint accounts
+CoinGecko requests this run: 4 (de-duplicated)
+exit=0
+Mode: live CoinGecko + Solana mainnet mint accounts
+CoinGecko requests this run: 4 (de-duplicated)

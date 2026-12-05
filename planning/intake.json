@@ -369,6 +369,76 @@
       ]
     },
     {
+      "id": "2026-12-05-tokenized-stocks-x402",
+      "source": "Nissan in the ReddiREDD project thread, 5 Dec 2026 15:29 AEDT: use CoinGecko's Solana launch and Solana tokenized stocks for something not obvious for the receipted due-diligence agents. 15:34 AEDT chose 'Also add x402 on Solana' on the decision card; 15:35 AEDT: 'We want to do all 3'.",
+      "state": "working",
+      "asks": [
+        {
+          "id": "wrapper-peg",
+          "summary": "Compare Solana wrappers of a tokenized stock on peg gap, liquidity and issuer controls"
+        },
+        {
+          "id": "after-hours",
+          "summary": "Flag tokenized stock drift while the share market is closed"
+        },
+        {
+          "id": "x402-solana",
+          "summary": "Pay CoinGecko per call over x402 on Solana and show the payment in the evidence"
+        },
+        {
+          "id": "solana-docs",
+          "summary": "Explore the CoinGecko API documentation for Solana-specific capabilities"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "wrapper-peg",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/27",
+          "body_sha256": "a24a7f5924a4c18e22189e54b892790bcc48fb1c1a0300c834ee8b32896c42b5"
+        },
+        {
+          "ask": "after-hours",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/28",
+          "body_sha256": "e0e978d0b9765e7174f8136568b96bd8fdbc366a9344e94f06b10f31f1419a12"
+        },
+        {
+          "ask": "x402-solana",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/29",
+          "body_sha256": "540b35c28f1f82a981abcd7e872cbe4f76ff3d63502a44a03b360a5d799711f1"
+        },
+        {
+          "ask": "solana-docs",
+          "disposition": "informational",
+          "reason": "Research answer delivered in the project thread; findings are recorded in the Research sections of #27 and #29."
+        }
+      ],
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/27",
+      "owner": "Claude Code (builder), branch claude/project-thread-px55dk",
+      "owned_paths": [
+        "src/equity/*",
+        "src/evidence/x402.ts",
+        "src/evidence/coingecko.ts",
+        "src/evidence/types.ts",
+        "src/cli/demo.ts",
+        "fixtures/rwa/*",
+        "test/equity.test.ts",
+        "test/x402.test.ts",
+        "docs/issues/REDD-019.md",
+        "docs/issues/REDD-020.md",
+        "docs/issues/REDD-021.md",
+        "planning/graph.json",
+        "planning/intake.json",
+        ".env.example",
+        "fixtures/rwa-live/*",
+        "scripts/fixtures/make_rwa.py",
+        "package.json",
+        "package-lock.json"
+      ]
+    },
+    {
       "id": "2026-12-05-devnet-paid-run-findings",
       "source": "Nissan in the ReddiREDD project thread, 5 Dec 2026: registered the 4 devnet providers and asked to continue to a paid devnet run. The paid JUP run (Budget 5GnqbiuMLo1gMX7z74pFc43GpMngmJaW71ZhiLqwjqLi) returned 200 with verified receipts, but every answer hit the 900-token cap (no findings) and the brief printed 'charged 0.000000'.",
       "state": "working",
