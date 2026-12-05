@@ -8,7 +8,7 @@ Draft for owner review, 5 Dec 2026. Outcome: [#23](https://github.com/nissan/red
 |---|---|---|
 | Publisher | Redditech (organisation), KYB verified 5 Oct 2026 | Publisher Portal, read 5 Dec 2026 |
 | Publisher website | https://reddi.tech | Publisher Portal |
-| Publisher wallet | Connected in the portal; address ends `h9is`. It needs a small SOL balance for the App NFT mint and release transactions. **[confirm]** that this is the wallet to bind to the app for good | Publisher Portal |
+| Publisher wallet | A new wallet used only for publishing (Nissan, 5 Dec 2026), not the `h9is` Squads signer. Recovery phrase in 1Password; about 0.05 SOL for the App NFT mint and releases. Connect it in the portal before adding the dApp; it is then bound to every future release **[address once created]** | Decision card, 5 Dec 2026 |
 | Package name | `tech.reddi.redd` (permanent) | [#22 decision](https://github.com/nissan/reddi-redd/issues/22#issuecomment-7429710409) |
 | App name | Reddi-REDD | |
 | Category | Finance (alternatives: Tools, AI) **[confirm]** | |
