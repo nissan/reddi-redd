@@ -1,4 +1,4 @@
-import type { CheckedFinding } from "./claims.ts";
+import type { CheckedFinding, CheckedSummary } from "./claims.ts";
 import type { ConfirmedAsset, EvidencePack, Observation } from "./evidence/types.ts";
 import type { Plan } from "./planner.ts";
 import { formatUsdc } from "./tariff.ts";
@@ -29,6 +29,8 @@ export interface Brief {
   asset: ConfirmedAsset;
   plan: Plan;
   sections: Array<{ role: string; findings: CheckedFinding[] }>;
+  /** The composer's checked summary, when a composer was hired. */
+  summary?: CheckedSummary;
   packs: EvidencePack[];
   synthetic: boolean;
 }
@@ -48,6 +50,16 @@ export function renderMarkdown(b: Brief): string {
   L.push(`- Pools: ${b.asset.pools.map((p) => `${p.name} on ${p.dex} (${p.side})`).join("; ")}`);
   L.push(`- Quote: ${formatUsdc(b.plan.quoteMicro)} USDC for ${b.plan.steps.map((s) => s.role).join(", ")}`);
   for (const d of b.plan.decisions) L.push(`- Planner: ${d}`);
+  if (b.summary) {
+    L.push("", "## Summary");
+    if (b.summary.status === "ok") {
+      L.push("", b.summary.text);
+      if (b.summary.openQuestions.length) {
+        L.push("", "Check next:");
+        for (const q of b.summary.openQuestions) L.push(`- ${q}`);
+      }
+    } else L.push(`- _Summary withheld: ${b.summary.reasons.join("; ")}._`);
+  }
   for (const s of b.sections) {
     L.push("", `## ${s.role[0]!.toUpperCase()}${s.role.slice(1)}`);
     for (const f of s.findings) {

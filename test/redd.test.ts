@@ -2,12 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkFindings, sanitizeUpstreamText } from "../src/claims.ts";
+import { checkFindings, checkSummary, citedIds, sanitizeUpstreamText } from "../src/claims.ts";
+import { parseSummary } from "../src/specialists/rap.ts";
+import { fixtureSpecialists, runBrief } from "../src/run.ts";
 import { CoinGeckoClient } from "../src/evidence/coingecko.ts";
 import { FixtureTransport, HttpTransport } from "../src/evidence/transport.ts";
 import { confirm, rankCandidates, resolve } from "../src/mapping.ts";
 import { marketPack, safetyPack } from "../src/packs.ts";
-import { runBrief } from "../src/run.ts";
 import { renderMarkdown } from "../src/brief.ts";
 import { chargeMicro, DEVNET_FLOOR, mainnetRates } from "../src/tariff.ts";
 
@@ -275,4 +276,76 @@ test("payments: the provider's decimal cost is shown as charged, not divided aga
     calls: [{ role: "market", provider: "6P4skSo98NsUG5QisP6UbStKs2qf44KijEBZBfw9jt3N", status: 200, inputTokens: 618, outputTokens: 900, cost: "0.000121", receiptVerified: true }],
   };
   assert.match(renderMarkdown(brief), /market: 618 in \/ 900 out tokens, charged 0\.000121 USDC/);
+});
+
+test("citedIds expands citation groups", () => {
+  assert.deepEqual(citedIds("See [M2] and [L1, L24] and [S1, 2]."), ["M2", "L1", "L24", "S1", "S2"]);
+});
+
+test("SC-007-02: the composer summary may cite passed findings but write no figures", async () => {
+  const passed = [
+    { text: "Price is 0.42 USD [M2].", claims: [{ observationId: "M2", value: 0.42, unit: "USD" }], status: "ok" as const, reasons: [] },
+    { text: "Invented 99 [M9].", claims: [{ observationId: "M9", value: 99, unit: "USD" }], status: "withheld" as const, reasons: ["x"] },
+  ];
+  const ok = checkSummary({ text: "The listed price is reported [M2]; over 24 hours it moved.", openQuestions: ["Check the pool depth [M2]."] }, passed);
+  assert.equal(ok.status, "ok", ok.reasons.join());
+  const figure = checkSummary({ text: "The price is 0.42 USD [M2].", openQuestions: [] }, passed);
+  assert.equal(figure.status, "withheld");
+  assert.match(figure.reasons.join(), /0\.42/);
+  const foreign = checkSummary({ text: "Something [M9].", openQuestions: ["Also 50% more?"] }, passed);
+  assert.equal(foreign.status, "withheld");
+  assert.match(foreign.reasons.join(), /M9/);
+  assert.match(foreign.reasons.join(), /50/);
+  assert.equal(checkSummary({ text: " ", openQuestions: [] }, passed).status, "withheld");
+});
+
+test("parseSummary reads the composer's JSON and rejects anything else", () => {
+  assert.deepEqual(parseSummary('<think>hmm {}</think>```json\n{"summary":" Fine [M2]. ","open_questions":["a","b","c","d"]}\n```'), { summary: "Fine [M2].", openQuestions: ["a", "b", "c"] });
+  assert.deepEqual(parseSummary('{"summary":"x"}'), { summary: "x", openQuestions: [] });
+  assert.equal(parseSummary('{"summary":"x","open_questions":[1]}'), undefined);
+  assert.equal(parseSummary('{"summary":"x"'), undefined);
+  assert.equal(parseSummary("plain words"), undefined);
+});
+
+test("SC-007-01: a hired composer sees only passed findings and its summary leads the brief", async () => {
+  const c = client();
+  const asset = await confirmed(c, LISTED);
+  let seen: string[] = [];
+  const brief = await runBrief(c, asset, {
+    rates: DEVNET_FLOOR,
+    budgetMicro: 1_000_000,
+    specialists: {
+      ...fixtureSpecialists,
+      market: async (p) => [...(await fixtureSpecialists.market(p)), { text: "An invented 77 USD.", claims: [] }],
+      composer: async (input) => {
+        seen = input.sections.flatMap((s) => s.findings.map((f) => f.text));
+        const id = input.sections[0]!.findings[0]!.claims[0]!.observationId;
+        return { summary: `Market figures are reported [${id}].`, openQuestions: ["Check liquidity next."] };
+      },
+    },
+  });
+  assert.ok(seen.length > 0 && !seen.some((t) => t.includes("77")), "withheld findings never reach the composer");
+  assert.equal(brief.summary?.status, "ok");
+  const md = renderMarkdown(brief);
+  assert.ok(md.indexOf("## Summary") < md.indexOf("## Market"));
+  assert.match(md, /Check next:\n- Check liquidity next\./);
+});
+
+test("an unavailable composer leaves the findings and says why there is no summary", async () => {
+  const c = client();
+  const brief = await runBrief(c, await confirmed(c, LISTED), {
+    rates: DEVNET_FLOOR,
+    budgetMicro: 1_000_000,
+    specialists: { ...fixtureSpecialists, composer: async () => ({ unavailable: "composer unavailable; its call was not charged" }) },
+  });
+  assert.equal(brief.summary?.status, "withheld");
+  assert.ok(brief.sections.every((s) => s.findings.length > 0));
+  assert.match(renderMarkdown(brief), /Summary withheld: composer unavailable/);
+});
+
+test("without a composer the brief has no summary section", async () => {
+  const c = client();
+  const brief = await runBrief(c, await confirmed(c, LISTED), { rates: DEVNET_FLOOR, budgetMicro: 1_000_000 });
+  assert.equal(brief.summary, undefined);
+  assert.doesNotMatch(renderMarkdown(brief), /## Summary/);
 });
