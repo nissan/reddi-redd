@@ -340,6 +340,64 @@
         ".github/workflows/demo.yml",
         "providers/*"
       ]
+    },
+    {
+      "id": "2026-12-05-solana-mobile-app-plan",
+      "source": "Nissan in the ReddiREDD project thread, 5 Dec 2026 12:42 AEDT: use the reddi-workbench flow to define issues for a simple Solana Mobile app doing what the web front end does, and confirm Bubblewrap is still acceptable for a dApp Store submission. Research found Solana Mobile replaced Bubblewrap/TWA with the solana-mobile webshell (WebView shell) in Sep 2026.",
+      "state": "working",
+      "mappings": [
+        {
+          "ask": "mobile-web",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/21",
+          "body_sha256": "89d21bf9067cb7c87da170b35dd930bf838b89818f6318deadc0c38e08eb13ad"
+        },
+        {
+          "ask": "android-app",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/22",
+          "body_sha256": "c87b6d377af2aff667d76a99c0674f3dd1e276f8ba7a78f54eb1f5e4f80539d6"
+        },
+        {
+          "ask": "dapp-store",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/23",
+          "body_sha256": "0093390997a5b52395c0dec98fd88ab35d33f1c2cfc3ec035db4c65fb0a7db18"
+        },
+        {
+          "ask": "bubblewrap-check",
+          "disposition": "informational",
+          "reason": "Research answer, not a build: Bubblewrap/TWA is no longer the documented route because Local Network Access breaks MWA in TWAs; #22 uses the solana-mobile webshell instead. Sources are on #22."
+        }
+      ],
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/21",
+      "owner": "Claude Code (planner, planning only), branch claude/project-thread-ljaiqx",
+      "owned_paths": [
+        "planning/graph.json",
+        "planning/intake.json",
+        "docs/issues/REDD-016.md",
+        "docs/issues/REDD-017.md",
+        "docs/issues/REDD-018.md",
+        "docs/JOURNAL.md"
+      ],
+      "asks": [
+        {
+          "id": "mobile-web",
+          "summary": "Make the researcher web app work on Android phones with Mobile Wallet Adapter"
+        },
+        {
+          "id": "android-app",
+          "summary": "Package the web app as an installable Android app for Solana Mobile"
+        },
+        {
+          "id": "dapp-store",
+          "summary": "Register and submit the app to the Solana dApp Store for listing"
+        },
+        {
+          "id": "bubblewrap-check",
+          "summary": "Confirm whether Bubblewrap is still an acceptable approach for dApp Store submission"
+        }
+      ]
     }
   ]
 }

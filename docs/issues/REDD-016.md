@@ -1,0 +1,72 @@
+# [REDD-016] Let a researcher run the devnet journey from an Android phone with Mobile Wallet Adapter
+
+[GitHub issue #21](https://github.com/nissan/reddi-redd/issues/21) · Generated from the versioned issue readback.
+
+## Founding hypothesis
+Supports H1 in #1. A Solana researcher on a phone (Seeker or other Android) will use the same delegated Budget journey if wallet connection and signing work through Mobile Wallet Adapter (MWA) without leaving them stranded in a browser.
+
+**Cheapest test.** Open the hosted devnet web app in Android Chrome with Phantom or Solflare installed. Connect, confirm an asset, accept a quote and read the brief on a 360 px wide screen. Record where the user stops. Baseline unknown.
+
+## User story
+As a researcher on an Android phone, I want to connect my mobile wallet and run the due-diligence journey from the phone so I don't need a desktop to delegate or audit a brief.
+
+## Use case · UC-016
+Make the #9 researcher web app mobile-ready. Register MWA through `@solana-mobile/wallet-standard-mobile` at a version ≥ 0.5.1 (the version the Solana Mobile WebView shell detects; latest on npm on 5 Dec 2026 is 0.7.1), with an explicit app identity (name "Reddi-REDD", icon, public URI) and the devnet cluster. Add a web app manifest (name, icons, start URL at the researcher screen, theme colours) that #22 consumes. Make every #9 screen usable at 360 px with no horizontal scrolling and readable network labels. On iOS Safari, explain that MWA is unavailable and offer the desktop or wallet in-app browser path.
+
+**Design question to settle first.** #9 reuses RAP `/budget` on `app.agent-protocol.reddi.tech` for Budget creation and close. The Solana Mobile WebView shell opens links outside its configured host in the system browser, so a cross-host Budget handoff can leave the user in Chrome. Choose and record one: (a) a return deep link from RAP, (b) a mobile flow that starts from an existing Budget key or server-held Budget session, or (c) a documented hand-off to Chrome with an explicit "return to app" step.
+
+## Preconditions and dependencies
+#9 delivers the hosted devnet researcher UI that this outcome adapts. Can be designed alongside #9. Out of the hackathon critical path; it must not delay #11 or #13.
+
+**Target window (Sydney)** · 8–9 Dec, alongside #9.
+
+## Acceptance scenarios · draft for human confirmation
+```gherkin
+Feature: Let a researcher run the journey from an Android phone
+
+  @SC-016-01
+  Scenario: Connect a mobile wallet on Android
+    Given Android Chrome with an MWA wallet such as Phantom or Solflare installed
+    When the researcher taps Connect on the devnet app
+    Then the wallet opens showing the Reddi-REDD name and icon
+    And after approval the app shows the address and a devnet test-settlement label
+
+  @SC-016-02
+  Scenario: Complete the journey on a phone screen
+    Given a 360 px wide viewport and a qualifying devnet Budget
+    When the researcher confirms the asset, accepts the quote and opens the brief
+    Then every #9 state is readable without horizontal scrolling
+    And the Budget handoff follows the recorded design choice and returns the user to the app
+
+  @SC-016-03
+  Scenario: Wallet declines or is on the wrong network
+    Given the wallet rejects authorisation or signing, or reports a non-devnet cluster
+    When the researcher continues
+    Then the app explains the block and no specialist is hired
+
+  @SC-016-04
+  Scenario: Unsupported platform
+    Given iOS Safari, where MWA is not supported
+    When the researcher opens the app
+    Then the app explains the limitation and links the supported paths
+```
+
+## Plan → Design → Build → Review → Deploy → Verify
+- [ ] **Plan** · Confirm scenarios, the Budget handoff choice and a bounded claim.
+- [ ] **Design** · Record the MWA registration, app identity, manifest and the cross-host handoff decision with its failure cases.
+- [ ] **Build** · Implement in the reddi-redd web app; map each scenario ID to a check or manual observation.
+- [ ] **Review** · Re-read the final diff; exercise decline, wrong-cluster and iOS paths.
+- [ ] **Deploy** · Deploy to the authorised devnet web environment and record its URL and revision.
+- [ ] **Verify** · Screen recording from a real Android phone or emulator with an MWA wallet; screenshots at 360 px of each state.
+
+## Research · 5 December 2026
+[MWA for web](https://docs.solanamobile.com/developers/mobile-wallet-adapter-web) is tested on Android Chrome; other browsers may have issues and iOS is unsupported. Solana Mobile's [web app publishing guide](https://docs.solanamobile.com/dapp-publishing/publishing-a-pwa) requires `@solana-mobile/wallet-standard-mobile` ≥ 0.5.1 for wallet apps inside its shell.
+
+## Status
+Readiness: Blocked — depends on #9 and scenario confirmation. Optional mobile scope outside the hackathon critical path.
+
+[Delivery tracker](https://github.com/nissan/reddi-redd/issues/1)
+
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

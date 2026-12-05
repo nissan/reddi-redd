@@ -39,3 +39,15 @@ Evidence class is repository review and source-derived arithmetic. Product imple
 Owner goal recorded in #1: complete the entry on both devnet and mainnet. Owner chose tariff option A (token floor, no per-call minimum; [decision](https://github.com/nissan/reddi-redd/issues/1#issuecomment-7409931736)). Hosting: Vercel with Supabase Postgres. Builder: Claude Code (Opus 5.5, standard tier) on `claude/project-thread-bu5ytk` from `324de96`, claims on #2 and #5.
 
 Delivered a TypeScript workspace with a keyless `npm run demo`: CoinGecko client (de-duplicated requests, one bounded 429 retry, key only in a header), asset mapping that stops for confirmation, Market/Liquidity/Safety evidence packs with JSON pointers and digests, a deterministic claim checker, a planner whose one adaptive decision is the deep Safety pass, and a cited Markdown brief with CoinGecko attribution. Evidence class: synthetic fixtures and unit tests (17 passing). No live CoinGecko, Solana or model call has run: the cloud sandbox blocks those hosts. Next: live CoinGecko probe with the new Demo key, then the Market provider on the RAP provider kit and the first devnet receipt (#4/#14/#15).
+
+## 5 December 2026 · Solana Mobile app planned (Sydney)
+
+Owner asked for a simple Solana Mobile app doing what the web front end does, and to confirm Bubblewrap is still acceptable for a dApp Store listing. Planner: Claude Code (Opus 5.5, cloud session; reasoning tier unknown) on `claude/project-thread-ljaiqx` from `2b38313`, planning only.
+
+| Event or decision | Why it mattered | Evidence and permissible claim |
+|---|---|---|
+| Use the Solana Mobile `webshell` CLI (WebView shell), not Bubblewrap/TWA. | Solana Mobile replaced its Bubblewrap guidance on 11 Sep 2026 because browser Local Network Access restrictions break Mobile Wallet Adapter inside TWA wrappers. The shell handles wallet intents natively and needs no Digital Asset Links. | [Docs change](https://github.com/solana-mobile/solana-mobile-docs/pull/14) and [APK guide](https://docs.solanamobile.com/dapp-store/build-and-sign-an-apk). Source-derived; no APK built yet. |
+| Split the work into mobile web (#21), Android APK (#22) and dApp Store submission (#23), all outside the hackathon critical path. | Each has a different owner gate: none, application ID and keystore custody, then KYC/KYB, publisher wallet SOL and publication. | Issue contracts with draft Gherkin. Planning evidence. |
+| Flag the cross-host RAP `/budget` handoff as the first design question. | The shell opens other hosts in the system browser, so Budget creation could strand the user outside the app. | [#21](https://github.com/nissan/reddi-redd/issues/21). Unverified until a device test. |
+
+Open risks: KYC/KYB processing time is unpublished; review takes 3–4 business days, so submission is needed by 10 Dec for a listing before the cutoff; whether the store accepts a devnet-only app is undocumented; the full Publisher Policy could not be read from the cloud sandbox. Next action: owner starts KYC and chooses the application ID; #21 waits on #9.
