@@ -782,6 +782,80 @@
         "test/redd.test.ts",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-06-judging-fit-scope",
+      "source": "Nissan in the ReddiREDD project thread 'Assess judging fit for both entries', 5 Dec 2026 19:56 AEDT: 'what improvements to scope can we make to raise our differentiation in the categories where we have less than slightly differentiated ratings?'; 6 Dec 2026 08:38 AEDT, answering 'Want me to file them as issues in each repo?': 'yes'.",
+      "state": "working",
+      "asks": [
+        {
+          "id": "audit-view",
+          "summary": "Audit view: tap a sentence for its evidence, claim check and verified charge"
+        },
+        {
+          "id": "keyless-verify",
+          "summary": "Verify a recorded paid run's receipts and charges with no keys or funds"
+        },
+        {
+          "id": "x402-seller",
+          "summary": "Sell the wrapper brief over x402 with a unit-cost breakdown"
+        },
+        {
+          "id": "tracker-link",
+          "summary": "Link the judging-fit scope from the delivery tracker"
+        },
+        {
+          "id": "wrapper-positioning",
+          "summary": "Lead the pitch with tokenized-stock and RWA wrapper safety"
+        },
+        {
+          "id": "gapwatch-scope",
+          "summary": "GapWatch scope changes (gap history, wallet holdings, act from alert, SKR unlock)"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "audit-view",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/42",
+          "body_sha256": "e6e2dd3dc28642dc95b46740719d6c6c5abe96e3f8109a5263deeac1df7cdd19"
+        },
+        {
+          "ask": "keyless-verify",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/40",
+          "body_sha256": "dbb17027c75229ba8ce537dc6609889df37fa147dd82ef72c7065e5b83d9716a"
+        },
+        {
+          "ask": "x402-seller",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/41",
+          "body_sha256": "f2e5969c7a16436a5761ae3601cf800cde8e248e65e732a6d9d8f2db24423c9c"
+        },
+        {
+          "ask": "tracker-link",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/1",
+          "body_sha256": "fd26395c887ca22fdb5ea0b7734d7fad5a29eef0180cb612fcb41c08280b54b9"
+        },
+        {
+          "ask": "wrapper-positioning",
+          "disposition": "informational",
+          "reason": "Pitch direction recorded in tracker #1's judging-fit section; delivered through the submission pack in #13, no separate outcome."
+        },
+        {
+          "ask": "gapwatch-scope",
+          "disposition": "informational",
+          "reason": "Filed in nissan/reddi-afterhours as #14-#17 (AH-012 to AH-015); its graph lives on that repo's plan PR 13."
+        }
+      ],
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/1",
+      "owner": "Claude Code (Opus 5.5, planning only), branch claude/project-thread-wqhyub",
+      "owned_paths": [
+        "planning/graph.json",
+        "planning/intake.json",
+        "docs/issues/REDD-*.md"
+      ]
     }
   ]
 }
