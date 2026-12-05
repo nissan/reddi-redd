@@ -370,7 +370,7 @@
     },
     {
       "id": "2026-12-05-solana-mobile-app-plan",
-      "source": "Nissan in the ReddiREDD project thread, 5 Dec 2026 12:42 AEDT: use the reddi-workbench flow to define issues for a simple Solana Mobile app doing what the web front end does, and confirm Bubblewrap is still acceptable for a dApp Store submission. Research found Solana Mobile replaced Bubblewrap/TWA with the solana-mobile webshell (WebView shell) in Sep 2026.",
+      "source": "Nissan in the ReddiREDD project thread, 5 Dec 2026 12:42 AEDT: use the reddi-workbench flow to define issues for a simple Solana Mobile app doing what the web front end does, and confirm Bubblewrap is still acceptable for a dApp Store submission. Research found Solana Mobile replaced Bubblewrap/TWA with the solana-mobile webshell (WebView shell) in Sep 2026. Follow-up 5 Dec 13:03 AEDT: Nissan asked to verify KYB on the Publisher Portal, choose the Android app ID and do the other next steps, choosing native Expo only if less risky; drafts of listing, terms and privacy added under #23.",
       "state": "working",
       "mappings": [
         {
@@ -405,7 +405,8 @@
         "docs/issues/REDD-016.md",
         "docs/issues/REDD-017.md",
         "docs/issues/REDD-018.md",
-        "docs/JOURNAL.md"
+        "docs/JOURNAL.md",
+        "docs/dapp-store/*"
       ],
       "asks": [
         {
