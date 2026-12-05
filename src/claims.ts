@@ -38,6 +38,58 @@ export function closeEnough(written: number, source: number, writtenText?: strin
   return false;
 }
 
+/** Evidence IDs cited in text: [M3], and each ID in a group like [L1, L24]. */
+const CITATION = /\[([A-Z]\d+(?:\s*,\s*[A-Z]?\d+)*)\]/g;
+
+/**
+ * The figures written in prose. Citation groups like [L1, L24] and time windows
+ * like "24-hour" or "7 days" are not figures.
+ */
+export function proseNumbers(text: string): string[] {
+  const prose = text.replace(CITATION, "").replace(/\b\d+(?:[\s-]?(?:h|hr|hrs|hours?|d|days?|weeks?))\b/gi, "");
+  return (prose.match(NUMBER) ?? []).filter((m) => Number.isFinite(parseWritten(m)));
+}
+
+/** The evidence IDs a text cites, in order, each once. */
+export function citedIds(text: string): string[] {
+  const ids: string[] = [];
+  for (const m of text.matchAll(CITATION)) {
+    let letter = "";
+    for (const part of m[1]!.split(",")) {
+      const t = part.trim();
+      const id = /^[A-Z]/.test(t) ? t : `${letter}${t}`;
+      letter = id[0]!;
+      if (!ids.includes(id)) ids.push(id);
+    }
+  }
+  return ids;
+}
+
+/** The composer's written summary, after the checker has seen it. */
+export interface CheckedSummary {
+  status: "ok" | "withheld";
+  text: string;
+  openQuestions: string[];
+  reasons: string[];
+}
+
+/**
+ * The composer may only restate findings that passed the checker: it writes no
+ * figures of its own and cites only evidence IDs those findings cite. Anything
+ * else withholds the whole summary, with the reasons.
+ */
+export function checkSummary(summary: { text: string; openQuestions: string[] }, passed: CheckedFinding[]): CheckedSummary {
+  const allowed = new Set(passed.filter((f) => f.status === "ok").flatMap((f) => [...f.claims.map((c) => c.observationId), ...citedIds(f.text)]));
+  const reasons: string[] = [];
+  const texts = [summary.text, ...summary.openQuestions];
+  if (!summary.text.trim()) reasons.push("summary is empty");
+  for (const t of texts) {
+    for (const m of proseNumbers(t)) reasons.push(`number ${m} is not allowed in the summary; cite the finding's [ID] instead`);
+    for (const id of citedIds(t)) if (!allowed.has(id)) reasons.push(`cites ${id}, which no passed finding cites`);
+  }
+  return { ...summary, status: reasons.length ? "withheld" : "ok", reasons: [...new Set(reasons)] };
+}
+
 /**
  * The deterministic claim checker (no number without evidence).
  * A finding is withheld when a claim cites an unknown observation, a different unit,
@@ -60,11 +112,7 @@ export function checkFindings(findings: Finding[], packs: EvidencePack[], mint: 
       else if (!closeEnough(c.value, o.value)) reasons.push(`${c.observationId} is ${o.value}, claim says ${c.value}`);
     }
     // Every number in the prose must be one of the claimed values, or an evidence ID like [M3].
-    // Citation groups like [L1, L24] and time windows like "24-hour" or "7 days" are not figures.
-    const prose = f.text
-      .replace(/\[[A-Z]\d+(?:\s*,\s*[A-Z]?\d+)*\]/g, "")
-      .replace(/\b\d+(?:[\s-]?(?:h|hr|hrs|hours?|d|days?|weeks?))\b/gi, "");
-    for (const m of prose.match(NUMBER) ?? []) {
+    for (const m of proseNumbers(f.text)) {
       const n = parseWritten(m);
       if (!Number.isFinite(n)) continue;
       if (!f.claims.some((c) => closeEnough(n, c.value, m))) reasons.push(`number ${m} in text has no cited evidence`);
