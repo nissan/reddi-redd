@@ -578,7 +578,7 @@
           "ask": "ship-both-networks",
           "disposition": "issue",
           "issue": "https://github.com/nissan/reddi-redd/issues/1",
-          "body_sha256": "0ee4bfafd96c262b4ec6f027781ebdfd3be3520aeb2a48ae2cc4857f3f6a0401"
+          "body_sha256": "2b11952e00c2ea8118bd4e973912c89ae80d2bf6177d03a5b3034ba4835dc446"
         }
       ],
       "active_issue": "https://github.com/nissan/reddi-redd/issues/1",
