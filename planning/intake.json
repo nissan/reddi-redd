@@ -562,6 +562,53 @@
           "summary": "Confirm whether Bubblewrap is still an acceptable approach for dApp Store submission"
         }
       ]
+    },
+    {
+      "id": "2026-12-05-judge-flow-view",
+      "source": "Nissan in the ReddiREDD project thread, 5 Dec 2026 19:18 AEDT: 'we cant park them because we have to have a web interface for the judges to activate the agents and for us to show an animated visualisation of the communications flows happening as they return the results'. 19:19 AEDT: 'we can have a feature in the web app to do a replay of the agent to agent to api communication flows slowed down 5-10x (or whatever multiple makes sense) so they can see the playback and the active work happening'.",
+      "state": "working",
+      "asks": [
+        {
+          "id": "judge-web",
+          "summary": "Web interface for judges to activate the agents"
+        },
+        {
+          "id": "flow-animation",
+          "summary": "Animated visualisation of the agents' communication flows as results return"
+        },
+        {
+          "id": "slow-replay",
+          "summary": "Replay the agent-to-agent-to-API flows slowed down 5-10x"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "judge-web",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/9",
+          "body_sha256": "ad510571c473875f4fe76721954475ac1013735439b5fd5194189badc788d703"
+        },
+        {
+          "ask": "flow-animation",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/33",
+          "body_sha256": "2ea1e1048b09ebe2a961f9572dad826044e99365dd1fdb05c125769830cd482b"
+        },
+        {
+          "ask": "slow-replay",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/33",
+          "body_sha256": "2ea1e1048b09ebe2a961f9572dad826044e99365dd1fdb05c125769830cd482b"
+        }
+      ],
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/33",
+      "owner": "Claude Code (builder), branch claude/project-thread-px55dk",
+      "owned_paths": [
+        "planning/graph.json",
+        "planning/intake.json",
+        "docs/issues/REDD-022.md",
+        "handoff/START-HERE.md"
+      ]
     }
   ]
 }
