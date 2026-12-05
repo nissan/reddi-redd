@@ -856,6 +856,70 @@
         "planning/intake.json",
         "docs/issues/REDD-*.md"
       ]
+    },
+    {
+      "id": "2026-12-06-judge-web-app",
+      "source": "Nissan in the ReddiREDD project thread, 5 Dec 2026 19:18 AEDT: reddi-redd must have a web interface where judges activate the agents, plus an animated view of agent-to-agent-to-API flows as results return, with a slowed replay (5-10x). 6 Dec 2026 09:03 AEDT standing instruction to build autonomously; decision card answer 'Server devnet wallet, rate-limited'.",
+      "state": "working",
+      "asks": [
+        {
+          "id": "web-app",
+          "summary": "Judges confirm an asset, accept the quote and start the agents from a web page"
+        },
+        {
+          "id": "flow-view",
+          "summary": "Animated view of agent, CoinGecko and Solana hops driven by real run events, with slowed replay"
+        },
+        {
+          "id": "payer",
+          "summary": "Server devnet wallet pays judges' runs, rate-limited"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "web-app",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/9",
+          "body_sha256": "ad510571c473875f4fe76721954475ac1013735439b5fd5194189badc788d703"
+        },
+        {
+          "ask": "flow-view",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/33",
+          "body_sha256": "2204d307d62729e57d3d211cad5adeb680a1dd22413fa80d823d2757bd708141"
+        },
+        {
+          "ask": "payer",
+          "disposition": "informational",
+          "reason": "Owner decision recorded in docs/DECISIONS.md; implemented under #9."
+        }
+      ],
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/33",
+      "owner": "Claude Code (Opus 5.5), branch claude/project-thread-bu5ytk",
+      "owned_paths": [
+        "app/*",
+        "components/*",
+        "lib/*",
+        "src/events.ts",
+        "src/runner.ts",
+        "src/run.ts",
+        "src/rap/budget.ts",
+        "src/evidence/coingecko.ts",
+        "src/cli/demo.ts",
+        "test/events.test.ts",
+        "test/web.test.ts",
+        "providers/supabase/migrations/20261206090000_redd_web_runs.sql",
+        "docs/DECISIONS.md",
+        "handoff/START-HERE.md",
+        "planning/intake.json",
+        "package.json",
+        "package-lock.json",
+        "next.config.ts",
+        "tsconfig.web.json",
+        ".env.example",
+        ".gitignore",
+        "next-env.d.ts"
+      ]
     }
   ]
 }

@@ -6,6 +6,8 @@ export const NETWORK = "solana";
 export class CoinGeckoClient {
   private readonly cache = new Map<string, Promise<ApiResponse & { path: string; query: Record<string, string> }>>();
   readonly requests: string[] = [];
+  /** Told about each upstream request (cache misses only), for the run's event stream. */
+  onCall?: (path: string, status: number, ms: number) => void;
   constructor(private readonly transport: Transport) {}
 
   get(path: string, query: Record<string, string> = {}) {
@@ -13,7 +15,11 @@ export class CoinGeckoClient {
     let hit = this.cache.get(key);
     if (!hit) {
       this.requests.push(key);
-      hit = this.transport.get(path, query).then((r) => ({ ...r, path, query }));
+      const started = Date.now();
+      hit = this.transport.get(path, query).then((r) => {
+        this.onCall?.(path, r.status, Date.now() - started);
+        return { ...r, path, query };
+      });
       this.cache.set(key, hit);
     }
     return hit;

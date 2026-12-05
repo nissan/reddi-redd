@@ -1,0 +1,114 @@
+import "server-only";
+import pg from "pg";
+import type { Stamped } from "../../src/events.ts";
+
+export interface RunRow {
+  id: string;
+  createdAt: string;
+  mode: "live" | "fixture";
+  settlement: string;
+  query: string;
+  mint: string | null;
+  status: "running" | "done" | "failed";
+  briefMarkdown: string | null;
+  chargedUsdc: string;
+}
+
+export interface RunStore {
+  create(run: Omit<RunRow, "createdAt" | "briefMarkdown" | "chargedUsdc" | "status">): Promise<void>;
+  append(id: string, e: Stamped): Promise<void>;
+  finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string): Promise<void>;
+  get(id: string): Promise<RunRow | undefined>;
+  events(id: string, afterSeq: number): Promise<Stamped[]>;
+  recent(limit: number): Promise<RunRow[]>;
+  liveRunsSince(since: Date): Promise<number>;
+  running(): Promise<RunRow | undefined>;
+}
+
+class MemoryStore implements RunStore {
+  private runs = new Map<string, RunRow>();
+  private log = new Map<string, Stamped[]>();
+  async create(r: Omit<RunRow, "createdAt" | "briefMarkdown" | "chargedUsdc" | "status">) {
+    this.runs.set(r.id, { ...r, createdAt: new Date().toISOString(), status: "running", briefMarkdown: null, chargedUsdc: "0" });
+    this.log.set(r.id, []);
+  }
+  async append(id: string, e: Stamped) {
+    this.log.get(id)?.push(e);
+  }
+  async finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string) {
+    const r = this.runs.get(id);
+    if (r) Object.assign(r, { status, briefMarkdown, chargedUsdc });
+  }
+  async get(id: string) {
+    return this.runs.get(id);
+  }
+  async events(id: string, afterSeq: number) {
+    return (this.log.get(id) ?? []).filter((e) => e.seq > afterSeq);
+  }
+  async recent(limit: number) {
+    return [...this.runs.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
+  }
+  async liveRunsSince(since: Date) {
+    return [...this.runs.values()].filter((r) => r.mode === "live" && new Date(r.createdAt) >= since).length;
+  }
+  async running() {
+    return [...this.runs.values()].find((r) => r.mode === "live" && r.status === "running" && Date.now() - new Date(r.createdAt).getTime() < 5 * 60_000);
+  }
+}
+
+class PgStore implements RunStore {
+  constructor(private readonly pool: pg.Pool) {}
+  private row(r: Record<string, unknown>): RunRow {
+    return {
+      id: String(r.id),
+      createdAt: new Date(r.created_at as string).toISOString(),
+      mode: r.mode as RunRow["mode"],
+      settlement: String(r.settlement),
+      query: String(r.query),
+      mint: (r.mint as string | null) ?? null,
+      status: r.status as RunRow["status"],
+      briefMarkdown: ((r.brief as { markdown?: string } | null)?.markdown) ?? null,
+      chargedUsdc: String(r.charged_usdc),
+    };
+  }
+  async create(r: Omit<RunRow, "createdAt" | "briefMarkdown" | "chargedUsdc" | "status">) {
+    await this.pool.query("insert into redd_web.runs (id, mode, settlement, query, mint, status) values ($1, $2, $3, $4, $5, 'running')", [r.id, r.mode, r.settlement, r.query, r.mint]);
+  }
+  async append(id: string, e: Stamped) {
+    await this.pool.query("insert into redd_web.events (run_id, seq, at, event) values ($1, $2, $3, $4)", [id, e.seq, e.at, JSON.stringify(e)]);
+  }
+  async finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string) {
+    await this.pool.query("update redd_web.runs set status = $2, brief = $3, charged_usdc = $4 where id = $1", [id, status, briefMarkdown === null ? null : JSON.stringify({ markdown: briefMarkdown }), chargedUsdc]);
+  }
+  async get(id: string) {
+    const { rows } = await this.pool.query("select * from redd_web.runs where id = $1", [id]);
+    return rows[0] ? this.row(rows[0]) : undefined;
+  }
+  async events(id: string, afterSeq: number) {
+    const { rows } = await this.pool.query("select event from redd_web.events where run_id = $1 and seq > $2 order by seq", [id, afterSeq]);
+    return rows.map((r) => r.event as Stamped);
+  }
+  async recent(limit: number) {
+    const { rows } = await this.pool.query("select * from redd_web.runs order by created_at desc limit $1", [limit]);
+    return rows.map((r) => this.row(r));
+  }
+  async liveRunsSince(since: Date) {
+    const { rows } = await this.pool.query("select count(*)::int as n from redd_web.runs where mode = 'live' and created_at >= $1", [since]);
+    return Number(rows[0]?.n ?? 0);
+  }
+  async running() {
+    const { rows } = await this.pool.query("select * from redd_web.runs where mode = 'live' and status = 'running' and created_at > now() - interval '5 minutes' order by created_at desc limit 1");
+    return rows[0] ? this.row(rows[0]) : undefined;
+  }
+}
+
+const g = globalThis as unknown as { __reddStore?: RunStore };
+
+/** Postgres when REDD_DATABASE_URL is set (Supabase pooler, provider_kit_app login); otherwise in memory for local use. */
+export function store(): RunStore {
+  if (!g.__reddStore) {
+    const url = process.env.REDD_DATABASE_URL;
+    g.__reddStore = url ? new PgStore(new pg.Pool({ connectionString: url, max: 3, idleTimeoutMillis: 10_000 })) : new MemoryStore();
+  }
+  return g.__reddStore;
+}

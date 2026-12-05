@@ -6,3 +6,5 @@ node_modules/
 !.env.example
 .rap-provider/
 dist/
+.next/
+*.tsbuildinfo
