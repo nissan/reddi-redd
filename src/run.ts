@@ -59,7 +59,10 @@ export async function runBrief(
   let summary: Brief["summary"];
   if (specialists.composer) {
     const passed = sections.map((s) => ({ role: s.role, findings: s.findings.filter((f) => f.status === "ok").map(({ text, claims }) => ({ text, claims })) }));
-    const out = await specialists.composer({ asset, decisions: plan.decisions, sections: passed });
+    // A failed composer call must not cost the researcher the checked findings.
+    const out = await specialists.composer({ asset, decisions: plan.decisions, sections: passed }).catch(
+      (e: unknown) => ({ unavailable: `composer call failed (${e instanceof Error ? e.message : String(e)})` }),
+    );
     summary = "unavailable" in out
       ? { status: "withheld", text: "", openQuestions: [], reasons: [out.unavailable] }
       : checkSummary({ text: out.summary, openQuestions: out.openQuestions }, sections.flatMap((s) => s.findings));

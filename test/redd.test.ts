@@ -343,6 +343,17 @@ test("an unavailable composer leaves the findings and says why there is no summa
   assert.match(renderMarkdown(brief), /Summary withheld: composer unavailable/);
 });
 
+test("a composer call that throws still returns the checked findings", async () => {
+  const c = client();
+  const brief = await runBrief(c, await confirmed(c, LISTED), {
+    rates: DEVNET_FLOOR,
+    budgetMicro: 1_000_000,
+    specialists: { ...fixtureSpecialists, composer: async () => { throw new Error("getaddrinfo ENOTFOUND"); } },
+  });
+  assert.ok(brief.sections.every((s) => s.findings.length > 0));
+  assert.match(renderMarkdown(brief), /Summary withheld: composer call failed \(getaddrinfo ENOTFOUND\)/);
+});
+
 test("without a composer the brief has no summary section", async () => {
   const c = client();
   const brief = await runBrief(c, await confirmed(c, LISTED), { rates: DEVNET_FLOOR, budgetMicro: 1_000_000 });
