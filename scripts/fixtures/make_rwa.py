@@ -5,7 +5,7 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parents[2] / "fixtures" / "rwa"
 T = "2026-12-05T15:00:00Z"  # Saturday in New York: market closed for the weekend
-TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEFq3oVpHqWQ"
+TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
 X = "AcmeX1111111111111111111111111111111111111"     # Backed xStocks-style, multiplier 1
 ON = "AcmeUn11111111111111111111111111111111111"     # Ondo-style, multiplier 1.02
 BP = "AcmeBp11111111111111111111111111111111111"     # Backpack-style, paused

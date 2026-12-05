@@ -25,6 +25,9 @@ import { DEVNET_FLOOR } from "../tariff.ts";
 import { FixtureMintReader, RpcMintReader } from "../equity/mint.ts";
 import { equityPack } from "../equity/pack.ts";
 import { renderEquity } from "../equity/render.ts";
+import { policyFromEnv, X402Transport } from "../evidence/x402.ts";
+import { ExactSvmScheme } from "@x402/svm";
+import { createKeyPairSignerFromBytes } from "@solana/kit";
 
 let lastPayments: Brief["payments"];
 const here = dirname(fileURLToPath(import.meta.url));
@@ -44,6 +47,7 @@ const { values } = parseArgs({
     network: { type: "string", default: "devnet" },
     "max-budget": { type: "string", default: "1" },
     stock: { type: "string" },
+    x402: { type: "boolean", default: false },
     "drift-bps": { type: "string", default: "100" },
     help: { type: "boolean", short: "h", default: false },
   },
@@ -68,6 +72,10 @@ if (values.help) {
                         (fixtures: acme-corp, initech, globex; live: e.g. the id from /rwas/list).
                         Live mint accounts are read from SOLANA_RPC_URL (default mainnet-beta public RPC)
   --drift-bps <n>       after-hours drift warning threshold for --stock (default 100)
+  --x402                with --stock --live: buy x402-served CoinGecko endpoints per call in mainnet USDC
+                        from REDD_X402_KEYPAIR_PATH's wallet. Needs REDD_X402_MAX_TOTAL_USDC set by the
+                        owner; REDD_X402_MAX_PER_CALL_USDC (default 0.005), REDD_X402_MAX_CALLS (default 10),
+                        REDD_X402_KILL=1 stops all payments
   -h, --help            show this help`);
   process.exit(0);
 }
@@ -180,6 +188,7 @@ async function stockBrief(rwaId: string): Promise<void> {
       process.exit(1);
     }
     t = new HttpTransport(key, (process.env.COINGECKO_PLAN as Plan) ?? "demo");
+    if (values.x402) t = await x402Transport(t);
     reader = new RpcMintReader(process.env.SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com");
   } else {
     const manifest = JSON.parse(readFileSync(join(RWA, "index.json"), "utf8")) as { retrievedAt: string };
@@ -193,4 +202,26 @@ async function stockBrief(rwaId: string): Promise<void> {
   if (values.out) writeFileSync(values.out, values.json ? JSON.stringify(r, null, 2) : md);
   process.stdout.write(values.json ? JSON.stringify(r, null, 2) + "\n" : md);
   console.error(`CoinGecko requests this run: ${c.requests.length} (de-duplicated)`);
+  if (t instanceof X402Transport)
+    console.error(`x402: ${t.ledger.calls} paid call(s), ${(Number(t.ledger.spentMicro) / 1e6).toFixed(6)} USDC; ${t.ledger.payments.map((p) => p.transaction ?? "(no tx reported)").join(", ") || "no payments"}`);
+}
+
+async function x402Transport(fallback: Transport): Promise<X402Transport> {
+  if (!process.env.REDD_X402_MAX_TOTAL_USDC) {
+    console.error("--x402 spends mainnet USDC. Set REDD_X402_MAX_TOTAL_USDC to the owner's approved ceiling first.");
+    process.exit(1);
+  }
+  const keyPath = (process.env.REDD_X402_KEYPAIR_PATH ?? "").replace(/^~(?=\/)/, homedir());
+  if (!keyPath) {
+    console.error("--x402 needs REDD_X402_KEYPAIR_PATH (a dedicated payer wallet keypair file, never committed).");
+    process.exit(1);
+  }
+  const signer = await createKeyPairSignerFromBytes(Uint8Array.from(JSON.parse(readFileSync(keyPath, "utf8")) as number[]));
+  const policy = policyFromEnv();
+  console.error(`x402 payer ${signer.address}; ceiling ${process.env.REDD_X402_MAX_TOTAL_USDC} USDC, ${policy.maxCalls} calls max`);
+  return new X402Transport({
+    scheme: new ExactSvmScheme(signer, process.env.SOLANA_RPC_URL ? { rpcUrl: process.env.SOLANA_RPC_URL } : undefined),
+    policy,
+    fallback,
+  });
 }
