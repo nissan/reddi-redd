@@ -66,7 +66,13 @@ Feature: Watch the agents work as the brief is produced
 - [ ] **Verify** · One live devnet run recorded for #13.
 
 ## Status
-Readiness: Blocked — depends on #9 (web app) and owner confirmation of the scenarios. Owner requirement stated 5 Dec 2026: judges must activate the agents from a web interface and see an animated visualisation of the communication flows as results return.
+**Confirmed owner direction (Nissan, 5 Dec 2026 19:18–19:19 AEDT):** judges activate the agents from a web interface; an animated visualisation shows the agent-to-agent-to-API communication flows as results return; a replay slowed down "5-10x (or whatever multiple makes sense)" lets them follow the playback.
+
+**Proposed mechanics, not yet confirmed:** speeds 1/5x (default) and 1/10x, pause/step/scrubber, about 0.8 s minimum per message, compressed "specialist thinking" segments, a shared typed event stream (SSE or polling), the node set and colours, and every Gherkin scenario above.
+
+**Next action:** owner reviews the scenarios and proposed mechanics; a builder designs the event schema with #9.
+
+Readiness: Blocked (#9). Scenarios Draft until the owner reviews them.
 
 [Delivery tracker](https://github.com/nissan/reddi-redd/issues/1)
 
