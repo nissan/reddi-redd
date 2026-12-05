@@ -111,6 +111,64 @@ class IntakeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "reason"):
             intake.validate(data)
 
+    def test_a_delivery_state_is_refused_with_where_delivery_is_recorded(self):
+        # RBW #158 S1: the refusal names the allowed values and where delivery goes instead.
+        for state in ("done", "delivered", None):
+            data = fixture()
+            data["receipts"][0]["state"] = state
+            with self.subTest(state=state), self.assertRaises(ValueError) as refused:
+                intake.validate(data)
+            message = str(refused.exception)
+            self.assertIn("captured or working", message)
+            self.assertIn("records intake, not delivery", message)
+            self.assertIn("Status line and closing comment", message)
+            self.assertIn("never edit a merged receipt", message)
+
+    def test_marking_a_merged_receipt_done_is_still_a_history_rewrite(self):
+        # #158 S3: a merged receipt is never rewritten, whatever its state says.
+        old = fixture()
+        new = copy.deepcopy(old)
+        new["receipts"][0]["state"] = "captured"
+        new["receipts"].append(dict(copy.deepcopy(old["receipts"][0]), id="request-2"))
+        with self.assertRaisesRegex(ValueError, "historical receipts changed"):
+            intake.check_change(new, old, ["src/app.js"])
+
+    def test_a_records_only_change_mapped_to_the_closed_outcome_it_describes_passes(self):
+        # #158 S4/S5: a retrospective maps with disposition issue to the (closed) outcome it is about.
+        old = fixture()
+        new = copy.deepcopy(old)
+        closed = "https://github.com/nissan/reddi-decoder/issues/3"
+        body = "## Outcome\nDemo video.\nReadiness: Done\n"
+        new["receipts"].append({
+            "id": "retro", "source": "Owner asked for the deed retrospective",
+            "asks": [{"id": "retro", "summary": "Write the retrospective"}],
+            "mappings": [{"ask": "retro", "disposition": "issue", "issue": closed,
+                          "body_sha256": hashlib.sha256(body.encode()).hexdigest()}],
+            "state": "working", "owner": "test builder", "active_issue": closed,
+            "owned_paths": ["docs/evidence/deed-07-retrospective.md", "planning/intake.json"]})
+        changed = ["docs/evidence/deed-07-retrospective.md", "planning/intake.json"]
+        receipts = intake.check_change(new, old, changed)
+        fetch = lambda repo, number: {"number": 3, "html_url": closed, "body": body, "state": "closed"}
+        self.assertEqual(intake.verify_live(new["repository"], receipts, fetch), 1)
+
+    def test_a_records_only_change_mapped_another_way_names_the_expected_disposition(self):
+        # #158 S5: mapped as informational (no issue), the failure says which disposition to use.
+        old = fixture()
+        new = copy.deepcopy(old)
+        new["receipts"].append({
+            "id": "retro", "source": "Owner asked for the deed retrospective",
+            "asks": [{"id": "retro", "summary": "Write the retrospective"}],
+            "mappings": [{"ask": "retro", "disposition": "informational", "reason": "records only"}],
+            "state": "captured"})
+        with self.assertRaises(ValueError) as refused:
+            intake.check_change(new, old, ["docs/evidence/deed-07-retrospective.md"])
+        self.assertIn('disposition "issue"', str(refused.exception))
+        self.assertIn("even if that issue is closed", str(refused.exception))
+        new["receipts"][-1].update(state="working", owner="b", active_issue=URL, owned_paths=["docs/**"])
+        with self.assertRaises(ValueError) as refused:
+            intake.validate(new)
+        self.assertIn('disposition "issue"', str(refused.exception))
+
     def test_wrong_repo_pull_or_host_url_rejected(self):
         for url in (URL.replace("issues", "pull"), URL.replace("github.com", "evil.test"), URL.replace("reddi-decoder", "other"), URL + "?token=x"):
             data = fixture()
