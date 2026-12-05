@@ -474,6 +474,35 @@
         "planning/intake.json"
       ],
       "active_issue": "https://github.com/nissan/reddi-redd/issues/2"
+    },
+    {
+      "id": "2026-12-05-devnet-paid-run-findings",
+      "source": "Nissan in the ReddiREDD project thread, 5 Dec 2026: registered the 4 devnet providers and asked to continue to a paid devnet run. The paid JUP run (Budget 5GnqbiuMLo1gMX7z74pFc43GpMngmJaW71ZhiLqwjqLi) returned 200 with verified receipts, but every answer hit the 900-token cap (no findings) and the brief printed 'charged 0.000000'.",
+      "state": "working",
+      "asks": [
+        {
+          "id": "ship-both-networks",
+          "summary": "Paid devnet briefs must carry the specialists' findings and the real per-call charge"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "ship-both-networks",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/1",
+          "body_sha256": "2b11952e00c2ea8118bd4e973912c89ae80d2bf6177d03a5b3034ba4835dc446"
+        }
+      ],
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/1",
+      "owner": "Claude Code (builder), branch claude/project-thread-bu5ytk",
+      "owned_paths": [
+        "src/brief.ts",
+        "src/rap/budget.ts",
+        "src/specialists/rap.ts",
+        "test/redd.test.ts",
+        "providers/config/*.devnet.json",
+        "planning/intake.json"
+      ]
     }
   ]
 }
