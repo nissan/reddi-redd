@@ -29,6 +29,8 @@ Read [AGENTS.md](../AGENTS.md) (Codex reads it automatically; Claude starts at `
 | 5 | [#28](https://github.com/nissan/reddi-redd/issues/28) open-market run | Nissan's Mac | First window: **Monday 7 Dec 9:30 ET = Tuesday 8 Dec 1:30 am Sydney**. Run `npm run demo -- --stock tesla --live` with the CoinGecko key, commit the brief under `fixtures/rwa-live/`, close #28 with it. |
 | 6 | Mainnet set ([#16](https://github.com/nissan/reddi-redd/issues/16), [#10](https://github.com/nissan/reddi-redd/issues/10), [#12](https://github.com/nissan/reddi-redd/issues/12)) | Builder + owner | Reassess at noon Sydney on 12 Dec. Needs owner-approved wallets and limits. |
 
+**Demo and blog collateral:** record what you capture in [docs/collateral](../docs/collateral/README.md). Live runs above (packets 1, 4 and 5) are the moments to take screenshots and screen recordings.
+
 Optional follow-ups from the stock work: Ondo and Securitize Solana wrappers often have no CoinGecko price (shown as "no price", not hidden); wiring x402 into the hosted providers would need an owner decision on mainnet spend.
 
 ## Deadlines (Sydney time)
