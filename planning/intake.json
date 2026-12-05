@@ -756,6 +756,32 @@
         "handoff/START-HERE.md",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-06-composer-failure-keeps-findings",
+      "source": "Nissan in the ReddiREDD project thread, 6 Dec 2026 08:15 AEDT: 'approve and merge when ready' after the reply naming this follow-up (a thrown Composer call would lose the whole brief).",
+      "state": "working",
+      "asks": [
+        {
+          "id": "composer-throw",
+          "summary": "Keep the checked findings when the Composer call fails outright"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "composer-throw",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/8",
+          "body_sha256": "db7e213e01fa875253f4537fd1c89dcf439fbd736055b66eff82f0e8b9295655"
+        }
+      ],
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/8",
+      "owner": "Claude Code (builder), branch claude/project-thread-bu5ytk",
+      "owned_paths": [
+        "src/run.ts",
+        "test/redd.test.ts",
+        "planning/intake.json"
+      ]
     }
   ]
 }
