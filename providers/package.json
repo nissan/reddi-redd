@@ -23,5 +23,10 @@
     "@types/pg": "8.23.1",
     "@types/react": "^19.0.0",
     "typescript": "5.9.3"
+  },
+  "overrides": {
+    "rpc-websockets": {
+      "uuid": "11.1.0"
+    }
   }
 }

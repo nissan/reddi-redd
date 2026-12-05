@@ -342,6 +342,33 @@
       ]
     },
     {
+      "id": "2026-12-05-devnet-provider-runtime-fix",
+      "source": "Nissan in the ReddiREDD project thread, 5 Dec 2026 12:45 AEDT: chose 'Deploy devnet providers now'. The first devnet deploy (dpl_DyYsneuwDkMBKpETLpuQFWVgnAdp) answered 500 because provider-kit failed to load (ERR_REQUIRE_ESM from rpc-websockets requiring uuid 14).",
+      "state": "working",
+      "asks": [
+        {
+          "id": "ship-both-networks",
+          "summary": "Devnet providers must load on Vercel so the entry runs on devnet"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "ship-both-networks",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/1",
+          "body_sha256": "2b11952e00c2ea8118bd4e973912c89ae80d2bf6177d03a5b3034ba4835dc446"
+        }
+      ],
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/1",
+      "owner": "Claude Code (builder), branch claude/project-thread-bu5ytk",
+      "owned_paths": [
+        "providers/package.json",
+        "providers/package-lock.json",
+        "providers/tests/*",
+        "planning/intake.json"
+      ]
+    },
+    {
       "id": "2026-12-05-solana-mobile-app-plan",
       "source": "Nissan in the ReddiREDD project thread, 5 Dec 2026 12:42 AEDT: use the reddi-workbench flow to define issues for a simple Solana Mobile app doing what the web front end does, and confirm Bubblewrap is still acceptable for a dApp Store submission. Research found Solana Mobile replaced Bubblewrap/TWA with the solana-mobile webshell (WebView shell) in Sep 2026.",
       "state": "working",
