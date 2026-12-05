@@ -11,7 +11,7 @@ Supports H1 in #1. A judge will believe the agents act on their own, paid and gr
 As a judge, I want to start the agents from a web page and watch an animated view of who is talking to whom, with the payments and results as they return, so I can see the agent economy working instead of reading logs.
 
 ## Use case · UC-022
-Extends the #9 researcher web app (the judge's entry point); it does not replace it.
+Extends the #9 researcher web app (the judge's entry point); it does not replace it. The control that starts the agents (asset confirmation, quote acceptance, Run) belongs to #9; this outcome begins when the run starts.
 1. After the researcher confirms the asset and accepts the quote in #9, show a flow view: researcher/Budget node in the centre, one node per hired specialist (Market, Liquidity, Safety, Composer), and data-source nodes (CoinGecko, and CoinGecko over x402 where used).
 2. Animate each message as it happens, from real run events, never a scripted replay presented as live: request sent, CoinGecko evidence fetched (paid over x402 where applicable), specialist answered with token counts, charge signed and receipt verified, result composed into the brief.
 3. Each edge or node opens its evidence: the request, the signed receipt and its explorer link, the charge in USDC, the cited observation ids.
@@ -55,6 +55,31 @@ Feature: Watch the agents work as the brief is produced
     Given a replay in progress
     When the judge pauses and steps forward
     Then exactly one event advances and its evidence (request, receipt link, charge) can be opened
+
+  @SC-022-05
+  Scenario: Data API calls appear as their own hops
+    Given a run in which specialists use CoinGecko evidence, some of it paid over x402 on Solana
+    When the view animates the run
+    Then each CoinGecko call appears as an edge from the requesting agent to CoinGecko
+    And an x402-paid call shows its USDC amount and a Solana explorer link to the payment
+
+  @SC-022-06
+  Scenario: The view agrees with the brief
+    Given a finished run
+    When the view and the brief's Payments section are compared
+    Then they list the same specialists, the same charges and the same receipt signatures, with no extra or missing entries
+
+  @SC-022-07
+  Scenario: Every frame says which network it shows
+    Given a devnet settlement run that uses mainnet market data
+    When any frame of the live view or a replay is shown or captured
+    Then it labels settlement as devnet test USDC and data as Solana mainnet, and never shows a devnet charge as mainnet
+
+  @SC-022-08
+  Scenario: Stored events carry no secrets
+    Given the stored events of any run
+    When they are served for replay
+    Then they contain no Budget key, API key, RPC URL with a key, keypair or private payload, and a test fails if one is added
 ```
 
 ## Plan → Design → Build → Review → Deploy → Verify
@@ -68,11 +93,13 @@ Feature: Watch the agents work as the brief is produced
 ## Status
 **Confirmed owner direction (Nissan, 5 Dec 2026 19:18–19:19 AEDT):** judges activate the agents from a web interface; an animated visualisation shows the agent-to-agent-to-API communication flows as results return; a replay slowed down "5-10x (or whatever multiple makes sense)" lets them follow the playback.
 
-**Proposed mechanics, not yet confirmed:** speeds 1/5x (default) and 1/10x, pause/step/scrubber, about 0.8 s minimum per message, compressed "specialist thinking" segments, a shared typed event stream (SSE or polling), the node set and colours, and every Gherkin scenario above.
+**Scenarios confirmed by the owner** (Nissan, decision card, 5 Dec 2026 19:33 AEDT): SC-022-01 to SC-022-04 plus the five review additions (SC-022-05 to SC-022-08 and the #9 activation boundary).
 
-**Next action:** owner reviews the scenarios and proposed mechanics; a builder designs the event schema with #9.
+**Proposed mechanics, still open to change in design:** speeds 1/5x (default) and 1/10x, pause/step/scrubber, about 0.8 s minimum per message, compressed "specialist thinking" segments, a shared typed event stream (SSE or polling), the node set and colours.
 
-Readiness: Blocked (#9). Scenarios Draft until the owner reviews them.
+**Next action:** a builder designs the event schema with #9, then claims this issue once #9 is far enough along.
+
+Readiness: Blocked (#9).
 
 [Delivery tracker](https://github.com/nissan/reddi-redd/issues/1)
 
