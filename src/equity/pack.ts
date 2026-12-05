@@ -97,7 +97,10 @@ class Builder {
         value = JSON.stringify(read.value);
       }
     }
-    if (res.status !== 200) coverage = denial(res.status);
+    if (res.status !== 200) {
+      coverage = denial(res.status);
+      value = null;
+    }
     const observedAt = opts.observedAtPointer ? readPointer(res.body, opts.observedAtPointer).value : undefined;
     return this.push({
       mint: opts.mint ?? `rwa:${this.rwaId}`,
