@@ -1,0 +1,173 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { CoinGeckoClient } from "../src/evidence/coingecko.ts";
+import { FixtureTransport } from "../src/evidence/transport.ts";
+import { FixtureMintReader, issuerControls, RpcMintReader, redactUrl } from "../src/equity/mint.ts";
+import { equityPack } from "../src/equity/pack.ts";
+import { renderEquity } from "../src/equity/render.ts";
+import { nyseSession } from "../src/equity/session.ts";
+
+const DIR = join(import.meta.dirname, "..", "fixtures", "rwa");
+const INDEX = JSON.parse(readFileSync(join(DIR, "index.json"), "utf8")) as { retrievedAt: string; mints: Record<string, string> };
+const M = INDEX.mints;
+const SATURDAY = "2026-12-05T15:00:00Z";
+const MONDAY_OPEN = "2026-12-07T16:00:00Z"; // 11:00 ET
+
+function setup(retrievedAt = SATURDAY) {
+  const client = new CoinGeckoClient(new FixtureTransport(DIR, { retrievedAt }));
+  return { client, mints: new FixtureMintReader(DIR, true, retrievedAt) };
+}
+
+test("SC-019-01: every Solana wrapper is compared and each figure resolves to evidence", async () => {
+  const { client, mints } = setup();
+  const r = await equityPack(client, mints, "acme-corp");
+  assert.deepEqual(r.wrappers.map((w) => w.mint).sort(), [M.acme_xstock, M.acme_ondo, M.acme_backpack].sort());
+  assert.deepEqual(r.otherChains, ["ethereum"]);
+  assert.equal(r.reference?.kind, "underlying");
+  assert.equal(r.reference?.priceUsd, 198);
+  const x = r.wrappers.find((w) => w.mint === M.acme_xstock)!;
+  assert.equal(x.issuer, "Backed Finance (xStocks)");
+  assert.equal(x.priceUsd, 201.98);
+  assert.equal(x.gapBps, Math.round((201.98 / 198 - 1) * 10_000));
+  assert.equal(x.liquidityRank, 1);
+  const ids = new Set(r.pack.observations.map((o) => o.id));
+  for (const w of r.wrappers) for (const id of w.observationIds) assert.ok(ids.has(id), `${id} resolves`);
+  for (const o of r.pack.observations) {
+    if (o.derivation) for (const i of o.derivation.inputs) assert.ok(ids.has(i), `${o.id} input ${i} resolves`);
+    else assert.ok(o.source.endpoint && o.source.retrievedAt && o.source.snapshotDigest.length === 64, `${o.id} has a source`);
+  }
+  const md = renderEquity(r);
+  assert.match(md, /Synthetic fixture run/);
+  assert.match(md, /\| ACMEx /);
+  assert.match(md, /Data provided by \[CoinGecko\]/);
+});
+
+test("SC-019-02: issuer controls are explained; a paused mint and a multiplier are called out", async () => {
+  const { client, mints } = setup();
+  const r = await equityPack(client, mints, "acme-corp");
+  const x = r.wrappers.find((w) => w.mint === M.acme_xstock)!;
+  assert.equal(x.controls.program, "token-2022");
+  assert.ok(x.controls.permanentDelegate);
+  assert.equal(x.controls.pausable?.paused, false);
+  assert.equal(x.controls.transferHook?.programId, null, "inactive hook is not reported as active");
+  const delegate = r.pack.observations.find((o) => o.mint === M.acme_xstock && o.metric === "permanent_delegate")!;
+  assert.match(delegate.note!, /Expected for a regulated issuer/);
+  assert.equal(delegate.source.endpoint, "solana-rpc getAccountInfo");
+
+  const bp = r.wrappers.find((w) => w.mint === M.acme_backpack)!;
+  assert.equal(bp.controls.pausable?.paused, true);
+  assert.ok(r.warnings.some((w) => /PAUSED/.test(w)));
+
+  const on = r.wrappers.find((w) => w.mint === M.acme_ondo)!;
+  assert.equal(on.controls.scaledUi?.multiplier, 1.02);
+  assert.equal(on.perShareUsd, Math.round((206.04 / 1.02) * 1e6) / 1e6);
+  assert.equal(on.gapBps, Math.round((on.perShareUsd! / 198 - 1) * 10_000), "gap uses the per-share price");
+  assert.ok(r.warnings.some((w) => /multiplier of 1.02/.test(w)));
+
+  const md = renderEquity(r);
+  assert.ok(md.indexOf("PAUSED") < md.indexOf("## Solana wrappers"), "paused warning sits above the table");
+  assert.doesNotMatch(md.split("## Evidence")[0]!, /rug/i);
+  assert.match(md, /Closest to the reference and not paused: \*\*ACMEx\*\*/, "paused wrapper is never recommended");
+});
+
+test("SC-019-03: no underlying price falls back to the labelled tokenized aggregate", async () => {
+  const { client, mints } = setup();
+  const r = await equityPack(client, mints, "initech");
+  assert.equal(r.reference?.kind, "tokenized_aggregate");
+  assert.match(r.reference!.label, /not the share price/);
+  const und = r.pack.observations.find((o) => o.metric === "underlying_price")!;
+  assert.equal(und.value, null);
+  assert.equal(und.coverage, "missing");
+  assert.ok(r.warnings.some((w) => /not the real share price/.test(w)));
+  assert.equal(r.wrappers[0]!.gapBps, Math.round((50.25 / 50 - 1) * 10_000));
+});
+
+test("SC-019-04: an RWA with no Solana wrapper stops before any wrapper work", async () => {
+  const { client, mints } = setup();
+  const r = await equityPack(client, mints, "globex");
+  assert.equal(r.wrappers.length, 0);
+  assert.deepEqual(r.otherChains, ["ethereum"]);
+  assert.ok(r.warnings.some((w) => /no Solana token/.test(w) && /No specialist should be charged/.test(w)));
+  assert.deepEqual(client.requests, ["/rwas/globex?tokenized_market_data=true&tokens=true"]);
+});
+
+test("SC-019-04: an unknown RWA id is reported, not guessed", async () => {
+  const { client, mints } = setup();
+  const r = await equityPack(client, mints, "nope");
+  assert.equal(r.wrappers.length, 0);
+  assert.ok(r.warnings.some((w) => /HTTP 404/.test(w)));
+});
+
+test("SC-020-01: a weekend brief warns about drift since the last close", async () => {
+  const { client, mints } = setup(SATURDAY);
+  const r = await equityPack(client, mints, "acme-corp");
+  assert.equal(r.session?.state, "closed_weekend");
+  assert.equal(r.session?.lastClose, "2026-12-04T21:00:00.000Z");
+  assert.equal(r.closeReference?.priceUsd, 196);
+  const x = r.wrappers.find((w) => w.mint === M.acme_xstock)!;
+  assert.equal(x.driftSinceCloseBps, Math.round((201.98 / 196 - 1) * 10_000));
+  assert.ok(r.warnings.some((w) => /ACMEx has moved \+\d+ bps since the last close/.test(w)));
+  const drift = r.pack.observations.find((o) => o.mint === M.acme_xstock && o.metric === "drift_since_close")!;
+  assert.ok(drift.derivation?.inputs.includes(r.closeReference!.observationId));
+  assert.match(renderEquity(r), /US market: \*\*closed \(weekend\)\*\*/);
+});
+
+test("SC-020-01: the drift threshold is respected", async () => {
+  const { client, mints } = setup(SATURDAY);
+  const r = await equityPack(client, mints, "acme-corp", { driftThresholdBps: 10_000 });
+  assert.ok(!r.warnings.some((w) => /since the last close/.test(w)));
+});
+
+test("SC-020-02: an open-market brief shows no drift warning and skips the chart call", async () => {
+  const { client, mints } = setup(MONDAY_OPEN);
+  const r = await equityPack(client, mints, "acme-corp");
+  assert.equal(r.session?.state, "open");
+  assert.equal(r.closeReference, null);
+  assert.ok(!r.warnings.some((w) => /since the last close/.test(w)));
+  assert.ok(!client.requests.some((k) => k.includes("market_chart")));
+});
+
+test("SC-020-03: missing close history is reported with its coverage", async () => {
+  const { client, mints } = setup(SATURDAY);
+  const r = await equityPack(client, mints, "initech");
+  const close = r.pack.observations.find((o) => o.metric === "price_at_last_close")!;
+  assert.equal(close.value, null);
+  assert.equal(close.coverage, "unavailable_plan");
+  assert.equal(r.wrappers[0]!.driftSinceCloseBps, null);
+});
+
+test("SC-020-03: NYSE session rules (holidays, half days, daylight saving)", () => {
+  assert.equal(nyseSession(new Date("2026-12-25T16:00:00Z")).state, "closed_holiday");
+  assert.equal(nyseSession(new Date("2026-12-25T16:00:00Z")).holiday, "Christmas Day");
+  assert.equal(nyseSession(new Date("2026-12-28T14:00:00Z")).lastClose, "2026-12-24T18:00:00.000Z", "Christmas Eve closes at 13:00 ET");
+  assert.equal(nyseSession(new Date("2026-12-24T17:00:00Z")).state, "open");
+  assert.equal(nyseSession(new Date("2026-12-24T19:00:00Z")).state, "after_hours");
+  assert.equal(nyseSession(new Date("2026-07-06T13:45:00Z")).state, "open", "EDT: 09:45 ET is 13:45Z");
+  assert.equal(nyseSession(new Date("2026-07-06T13:15:00Z")).state, "pre_market");
+  assert.equal(nyseSession(new Date("2026-12-07T14:45:00Z")).state, "open", "EST: 09:45 ET is 14:45Z");
+  assert.equal(nyseSession(new Date("2026-12-07T06:00:00Z")).state, "closed_overnight");
+  assert.equal(nyseSession(new Date("2026-12-07T06:00:00Z")).lastClose, "2026-12-04T21:00:00.000Z");
+});
+
+test("mint parsing: absent account and legacy program", async () => {
+  const none = issuerControls({ mint: "x", body: { result: { value: null } }, retrievedAt: "", digest: "", synthetic: true, rpc: "fixture" });
+  assert.equal(none.parsed, false);
+  const legacy = issuerControls({ mint: "x", body: { result: { value: { owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", data: { parsed: { info: { mintAuthority: null, freezeAuthority: null } } } } } }, retrievedAt: "", digest: "", synthetic: true, rpc: "fixture" });
+  assert.equal(legacy.program, "token");
+  assert.equal(legacy.permanentDelegate, undefined);
+});
+
+test("RPC reader posts jsonParsed getAccountInfo and never records the RPC key", async () => {
+  let sent: unknown;
+  const fake = (async (_url: string, init: RequestInit) => {
+    sent = JSON.parse(String(init.body));
+    return new Response(JSON.stringify({ result: { value: null } }));
+  }) as unknown as typeof fetch;
+  const acct = await new RpcMintReader("https://rpc.example.com/?api-key=SECRET", fake).read("Mint1");
+  assert.deepEqual(sent, { jsonrpc: "2.0", id: 1, method: "getAccountInfo", params: ["Mint1", { encoding: "jsonParsed" }] });
+  assert.equal(acct.rpc, "https://rpc.example.com");
+  assert.doesNotMatch(JSON.stringify(acct), /SECRET/);
+  assert.equal(redactUrl("https://x.io/v2/KEY"), "https://x.io/…");
+});

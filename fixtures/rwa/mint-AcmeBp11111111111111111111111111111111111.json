@@ -1,0 +1,66 @@
+{
+ "jsonrpc": "2.0",
+ "id": 1,
+ "result": {
+  "context": {
+   "slot": 1
+  },
+  "value": {
+   "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEFq3oVpHqWQ",
+   "executable": false,
+   "lamports": 1,
+   "space": 600,
+   "data": {
+    "program": "spl-token-2022",
+    "parsed": {
+     "type": "mint",
+     "info": {
+      "decimals": 8,
+      "isInitialized": true,
+      "supply": "100000000000",
+      "mintAuthority": "Jssuer1111111111111111111111111111111111111",
+      "freezeAuthority": "Jssuer1111111111111111111111111111111111111",
+      "extensions": [
+       {
+        "extension": "permanentDelegate",
+        "state": {
+         "delegate": "Jssuer1111111111111111111111111111111111111"
+        }
+       },
+       {
+        "extension": "pausableConfig",
+        "state": {
+         "authority": "Jssuer1111111111111111111111111111111111111",
+         "paused": true
+        }
+       },
+       {
+        "extension": "scaledUiAmountConfig",
+        "state": {
+         "authority": "Jssuer1111111111111111111111111111111111111",
+         "multiplier": "1",
+         "newMultiplier": "1",
+         "newMultiplierEffectiveTimestamp": 0
+        }
+       },
+       {
+        "extension": "transferHook",
+        "state": {
+         "authority": "Jssuer1111111111111111111111111111111111111",
+         "programId": null
+        }
+       },
+       {
+        "extension": "metadataPointer",
+        "state": {
+         "authority": "Jssuer1111111111111111111111111111111111111",
+         "metadataAddress": null
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ }
+}

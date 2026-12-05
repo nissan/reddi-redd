@@ -1,0 +1,13 @@
+[
+ {
+  "id": "acme-corp",
+  "symbol": "acme",
+  "name": "Acme Corp",
+  "underlying_type": "rwa",
+  "current_price": 198.0,
+  "price_change_percentage_24h": 0.4,
+  "open_interest": 1000000,
+  "funding_rate": 0.01,
+  "total_volume": 5000000
+ }
+]

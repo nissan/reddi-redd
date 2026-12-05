@@ -22,6 +22,9 @@ import { FixtureTransport, HttpTransport, type Plan, type Transport } from "../e
 import { confirm, resolve } from "../mapping.ts";
 import { runBrief } from "../run.ts";
 import { DEVNET_FLOOR } from "../tariff.ts";
+import { FixtureMintReader, RpcMintReader } from "../equity/mint.ts";
+import { equityPack } from "../equity/pack.ts";
+import { renderEquity } from "../equity/render.ts";
 
 let lastPayments: Brief["payments"];
 const here = dirname(fileURLToPath(import.meta.url));
@@ -40,6 +43,8 @@ const { values } = parseArgs({
     rap: { type: "string" },
     network: { type: "string", default: "devnet" },
     "max-budget": { type: "string", default: "1" },
+    stock: { type: "string" },
+    "drift-bps": { type: "string", default: "100" },
     help: { type: "boolean", short: "h", default: false },
   },
 });
@@ -59,6 +64,10 @@ if (values.help) {
                         paying from a new RAP Budget opened by BUYER_KEYPAIR_PATH's wallet
   --network <net>       devnet (default) or mainnet, for --rap
   --max-budget <usdc>   the most the Budget may lock (default 1)
+  --stock <rwa-id>      tokenized stock brief: compare every Solana wrapper of a CoinGecko RWA
+                        (fixtures: acme-corp, initech, globex; live: e.g. the id from /rwas/list).
+                        Live mint accounts are read from SOLANA_RPC_URL (default mainnet-beta public RPC)
+  --drift-bps <n>       after-hours drift warning threshold for --stock (default 100)
   -h, --help            show this help`);
   process.exit(0);
 }
@@ -66,6 +75,11 @@ if (values.help) {
 const scripted = !values.query && !values.mint;
 const query = values.mint ?? values.query ?? "ACME";
 const select = values.select ?? (scripted ? "1" : undefined);
+
+if (values.stock) {
+  await stockBrief(values.stock);
+  process.exit(0);
+}
 
 let transport: Transport;
 if (values.live) {
@@ -153,4 +167,30 @@ async function paidBrief(origin: string, asset: ConfirmedAsset): Promise<Brief> 
       calls: session.calls.map(({ role, provider, status, inputTokens, outputTokens, cost, receiptVerified }) => ({ role, provider, status, inputTokens, outputTokens, cost, receiptVerified })),
     };
   }
+}
+
+async function stockBrief(rwaId: string): Promise<void> {
+  const RWA = join(here, "..", "..", "fixtures", "rwa");
+  let t: Transport;
+  let reader;
+  if (values.live) {
+    const key = process.env.COINGECKO_API_KEY;
+    if (!key) {
+      console.error("--live needs COINGECKO_API_KEY (see .env.example).");
+      process.exit(1);
+    }
+    t = new HttpTransport(key, (process.env.COINGECKO_PLAN as Plan) ?? "demo");
+    reader = new RpcMintReader(process.env.SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com");
+  } else {
+    const manifest = JSON.parse(readFileSync(join(RWA, "index.json"), "utf8")) as { retrievedAt: string };
+    t = new FixtureTransport(RWA);
+    reader = new FixtureMintReader(RWA, true, manifest.retrievedAt);
+  }
+  const c = new CoinGeckoClient(t);
+  console.error(values.live ? "Mode: live CoinGecko + Solana mainnet mint accounts" : "Mode: synthetic tokenized stock fixtures (no network, no keys)");
+  const r = await equityPack(c, reader, rwaId, { driftThresholdBps: Number(values["drift-bps"]) });
+  const md = renderEquity(r);
+  if (values.out) writeFileSync(values.out, values.json ? JSON.stringify(r, null, 2) : md);
+  process.stdout.write(values.json ? JSON.stringify(r, null, 2) + "\n" : md);
+  console.error(`CoinGecko requests this run: ${c.requests.length} (de-duplicated)`);
 }
