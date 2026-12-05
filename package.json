@@ -21,6 +21,10 @@
   "dependencies": {
     "@redditech/agent-protocol": "^0.4.0",
     "@redditech/x402-solana": "^0.2.2",
-    "@solana/web3.js": "^1.99.0"
+    "@solana/kit": "8.6.0",
+    "@solana/web3.js": "^1.99.0",
+    "@x402/core": "2.33.0",
+    "@x402/fetch": "2.33.0",
+    "@x402/svm": "2.33.0"
   }
 }
