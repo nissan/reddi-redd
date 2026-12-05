@@ -11,7 +11,7 @@ Draft for owner review, 5 Dec 2026. Outcome: [#23](https://github.com/nissan/red
 | Publisher wallet | A new wallet used only for publishing (Nissan, 5 Dec 2026), not the `h9is` Squads signer. Private key in 1Password; about 0.05 SOL for the App NFT mint and releases. Connect it in the portal before adding the dApp; it is then bound to every future release Address `DHWssJms8Hr18EPRDS6S2pVMtw61ZeWq2ZSYEQMDy4pi` (1Password "Solana Mobile Dev Wallet"; key verified to match, 5 Dec 2026) | Decision card, 5 Dec 2026 |
 | Package name | `tech.reddi.redd` (permanent) | [#22 decision](https://github.com/nissan/reddi-redd/issues/22#issuecomment-7429710409) |
 | App name | Reddi-REDD | |
-| Category | Finance (alternatives: Tools, AI) **[confirm]** | |
+| Category | Finance | Nissan, 5 Dec 2026 |
 | Support email | hello@reddi.tech | Nissan, 5 Dec 2026 |
 | App website | A Reddi-REDD page on the Vercel-hosted web app **[confirm final URL]** | Nissan, 5 Dec 2026 |
 | Terms | `<app host>/terms`: a short Reddi-REDD page that adopts the RAP Terms of use and adds research-not-advice, devnet and CoinGecko terms ([terms.md](terms.md)) | RAP terms v1.1 read 5 Dec 2026 |
