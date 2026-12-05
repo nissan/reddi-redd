@@ -38,7 +38,7 @@ export interface PaidCall {
   text: string;
   inputTokens: number;
   outputTokens: number;
-  /** Base units charged to the Budget for this call. */
+  /** Charged to the Budget for this call, as the provider reports it: a decimal string in the Budget's currency. */
   cost: string;
   receipt: unknown;
   receiptVerified: boolean;
