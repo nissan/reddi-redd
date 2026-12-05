@@ -144,7 +144,8 @@ class Builder {
       unit,
       value,
       coverage: "present",
-      source: { ...inputs[0]!.source, pointer: "(derived)" },
+      // A derived figure is computed here, not bought: keep the input's provenance but not its payment.
+      source: (({ payment: _p, ...rest }) => ({ ...rest, pointer: "(derived)" }))(inputs[0]!.source),
       derivation: { formula, inputs: inputs.map((o) => o.id), rounding },
       ...(note ? { note } : {}),
     });

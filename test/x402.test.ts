@@ -141,6 +141,7 @@ test("SC-021-01: a paid observation shows the payment and an explorer link in th
   const paid = r.pack.observations.filter((o) => o.source.payment);
   assert.ok(paid.length >= 3, "each wrapper price from the paid call carries the payment");
   assert.ok(paid.every((o) => o.source.payment!.transaction === TX));
+  assert.ok(paid.every((o) => !o.derivation), "derived figures do not claim a payment of their own");
   assert.equal(t.ledger.calls, 1, "one paid call covers all wrappers");
   const md = renderEquity(r);
   assert.match(md, new RegExp(`paid 0\\.005000 USDC over x402 \\(\\[tx\\]\\(https://explorer\\.solana\\.com/tx/${TX}\\)\\)`));
