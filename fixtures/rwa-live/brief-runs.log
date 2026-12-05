@@ -10,3 +10,5 @@ exit=0
 Mode: live CoinGecko + Solana mainnet mint accounts
 CoinGecko requests this run: 4 (de-duplicated)
 exit=0
+Mode: live CoinGecko + Solana mainnet mint accounts
+CoinGecko requests this run: 4 (de-duplicated)
