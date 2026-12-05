@@ -12,7 +12,7 @@ import type { BudgetSession, PaidCall } from "../rap/budget.ts";
 // Ask generously: the free devnet models reason before they answer, and the
 // reasoning counts against max_tokens. A provider clamps this to its own
 // maxOutputTokens and charges only what was used.
-const MAX_TOKENS = { market: 4000, liquidity: 4000, safety: 4000, composer: 4000 } as const;
+const MAX_TOKENS = { market: 8000, liquidity: 8000, safety: 8000, composer: 8000 } as const;
 
 export function packMessage(asset: ConfirmedAsset, pack: EvidencePack): string {
   return JSON.stringify({

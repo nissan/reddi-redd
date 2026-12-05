@@ -562,6 +562,34 @@
           "summary": "Confirm whether Bubblewrap is still an acceptable approach for dApp Store submission"
         }
       ]
+    },
+    {
+      "id": "2026-12-05-devnet-paid-run-cutoffs",
+      "source": "Nissan in the ReddiREDD project thread, 5 Dec 2026 16:48 AEDT: 'review and merge when ready' (PR 26). The rerun paid JUP brief (Budget 4XexY6tSEZx5DMBFSNP22645hV81UJeaEi1BSe46o5ya) charged real amounts with verified receipts, but Market and Safety hit the 4000-token cap and one Liquidity finding was withheld for a bare 24.",
+      "state": "working",
+      "asks": [
+        {
+          "id": "ship-both-networks",
+          "summary": "Paid devnet briefs must carry the specialists' findings and the real per-call charge"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "ship-both-networks",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/1",
+          "body_sha256": "0ee4bfafd96c262b4ec6f027781ebdfd3be3520aeb2a48ae2cc4857f3f6a0401"
+        }
+      ],
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/1",
+      "owner": "Claude Code (builder), branch claude/project-thread-bu5ytk",
+      "owned_paths": [
+        "src/claims.ts",
+        "src/specialists/rap.ts",
+        "test/redd.test.ts",
+        "providers/config/*.devnet.json",
+        "planning/intake.json"
+      ]
     }
   ]
 }

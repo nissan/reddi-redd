@@ -60,7 +60,10 @@ export function checkFindings(findings: Finding[], packs: EvidencePack[], mint: 
       else if (!closeEnough(c.value, o.value)) reasons.push(`${c.observationId} is ${o.value}, claim says ${c.value}`);
     }
     // Every number in the prose must be one of the claimed values, or an evidence ID like [M3].
-    const prose = f.text.replace(/\[[A-Z]\d+\]/g, "");
+    // Citation groups like [L1, L24] and time windows like "24-hour" or "7 days" are not figures.
+    const prose = f.text
+      .replace(/\[[A-Z]\d+(?:\s*,\s*[A-Z]?\d+)*\]/g, "")
+      .replace(/\b\d+(?:[\s-]?(?:h|hr|hrs|hours?|d|days?|weeks?))\b/gi, "");
     for (const m of prose.match(NUMBER) ?? []) {
       const n = parseWritten(m);
       if (!Number.isFinite(n)) continue;
