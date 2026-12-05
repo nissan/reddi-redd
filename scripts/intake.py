@@ -16,6 +16,12 @@ import urllib.request
 
 LEDGER = "planning/intake.json"
 REPO = r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"
+DELIVERY = ("A receipt records intake, not delivery: record what became of each ask in its issue's Status "
+            "line and closing comment, and never edit a merged receipt (append a correction instead). "
+            "See docs/CHAT-INTAKE.md, step 6.")
+RECORDS = ("A records-only change (a retrospective, journal entry or evidence page) maps its ask with "
+           "disposition \"issue\" to the outcome issue the record is about, even if that issue is closed, "
+           "and names it as active_issue. See docs/CHAT-INTAKE.md, \"Records-only changes\".")
 
 
 def require(condition, message):
@@ -67,9 +73,10 @@ def validate(data):
             else:
                 require(nonempty(m.get("reason")), rid + ": unresolved/informational ask needs a reason")
         require(sorted(mapped) == sorted(ask_ids), rid + ": each ask needs exactly one disposition; missing or duplicate mapping")
-        require(r.get("state") in ("captured", "working"), rid + ": state must be captured or working")
+        require(r.get("state") in ("captured", "working"), rid + ": state must be captured or working, not "
+                + json.dumps(r.get("state")) + ". " + DELIVERY)
         if r["state"] == "working":
-            require(r.get("active_issue") in outcomes, rid + ": active work needs a mapped, read-back issue")
+            require(r.get("active_issue") in outcomes, rid + ": active work needs a mapped, read-back issue. " + RECORDS)
             require(nonempty(r.get("owner")), rid + ": working receipt needs an owner")
             paths = r.get("owned_paths")
             require(isinstance(paths, list) and paths, rid + ": owned paths required")
@@ -90,7 +97,7 @@ def check_change(data, previous, changed):
     new = receipts[len(old):]
     require(new, "no new intake receipt for this change; capture/reconcile the current request")
     working = [r for r in new if r["state"] == "working"]
-    require(working, "change has no working receipt; pending intake cannot authorize implementation")
+    require(working, "change has no working receipt; pending intake cannot authorize implementation. " + RECORDS)
     paths = [p for r in working for p in r["owned_paths"]]
     uncovered = [p for p in changed if not any(fnmatch.fnmatchcase(p, pattern) for pattern in paths)]
     require(not uncovered, "files outside declared intake ownership: " + ", ".join(uncovered))

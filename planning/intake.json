@@ -663,6 +663,32 @@
         "providers/config/*.devnet.json",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-05-workbench-158-intake-86255cc",
+      "source": "Owner on 5 December 2026, in the Reddi Workbench project thread: \"yes\" to carrying the Workbench fixes for #150 and #158 into sibling repositories under Workbench epic #163, then chose \"Copy intake.py there too\" for reddi-crm, reddi-decoder and reddi-redd.",
+      "asks": [
+        {
+          "id": "2026-12-05-workbench-158-intake-86255cc",
+          "summary": "Refresh this repository's copy of Workbench scripts/intake.py (and tests/test_intake.py where present) from Workbench 86255cc: the intake check's refusals now say that delivery is recorded in the issue, not the receipt, and what a records-only change maps to (Workbench #158)."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "2026-12-05-workbench-158-intake-86255cc",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/1",
+          "body_sha256": "2b11952e00c2ea8118bd4e973912c89ae80d2bf6177d03a5b3034ba4835dc446"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude project-thread session for the owner (Reddi Workbench project), assigned by the owner on 5 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/1",
+      "owned_paths": [
+        "planning/intake.json",
+        "scripts/intake.py",
+        "tests/test_intake.py"
+      ]
     }
   ]
 }
