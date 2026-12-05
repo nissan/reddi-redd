@@ -1,4 +1,4 @@
-import { checkFindings, type CheckedFinding, type Finding } from "./claims.ts";
+import { checkFindings, checkSummary, type CheckedFinding, type Finding } from "./claims.ts";
 import type { CoinGeckoClient } from "./evidence/coingecko.ts";
 import type { ConfirmedAsset, EvidencePack } from "./evidence/types.ts";
 import { liquidityPack, marketPack, safetyPack } from "./packs.ts";
@@ -11,7 +11,19 @@ export interface Specialists {
   market(p: EvidencePack): Promise<Finding[]>;
   liquidity(p: EvidencePack): Promise<Finding[]>;
   safety(p: EvidencePack): Promise<Finding[]>;
+  /** Optional: writes the brief's summary from the findings that passed the checker. */
+  composer?(input: ComposerInput): Promise<ComposerOutput>;
 }
+
+/** What the composer sees: the asset, the planner's decisions and only the passed findings. */
+export interface ComposerInput {
+  asset: ConfirmedAsset;
+  decisions: string[];
+  sections: Array<{ role: string; findings: Finding[] }>;
+}
+
+/** A summary to check, or a note saying why there is none. */
+export type ComposerOutput = { summary: string; openQuestions: string[] } | { unavailable: string };
 
 export const fixtureSpecialists: Specialists = {
   market: async (p) => marketFindings(p),
@@ -44,6 +56,14 @@ export async function runBrief(
     { role: "liquidity", findings: check(await specialists.liquidity(liquidity)) },
     { role: "safety", findings: check(await specialists.safety(safety)) },
   ];
+  let summary: Brief["summary"];
+  if (specialists.composer) {
+    const passed = sections.map((s) => ({ role: s.role, findings: s.findings.filter((f) => f.status === "ok").map(({ text, claims }) => ({ text, claims })) }));
+    const out = await specialists.composer({ asset, decisions: plan.decisions, sections: passed });
+    summary = "unavailable" in out
+      ? { status: "withheld", text: "", openQuestions: [], reasons: [out.unavailable] }
+      : checkSummary({ text: out.summary, openQuestions: out.openQuestions }, sections.flatMap((s) => s.findings));
+  }
   const synthetic = packs.some((p) => p.observations.some((o) => o.source.synthetic));
-  return { asset, plan, sections, packs, synthetic };
+  return { asset, plan, sections, packs, synthetic, ...(summary ? { summary } : {}) };
 }

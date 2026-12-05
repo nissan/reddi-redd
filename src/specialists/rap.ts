@@ -6,7 +6,7 @@
  */
 import { sanitizeUpstreamText, type Finding } from "../claims.ts";
 import type { ConfirmedAsset, EvidencePack } from "../evidence/types.ts";
-import type { Specialists } from "../run.ts";
+import type { ComposerInput, ComposerOutput, Specialists } from "../run.ts";
 import type { BudgetSession, PaidCall } from "../rap/budget.ts";
 
 // Ask generously: the free devnet models reason before they answer, and the
@@ -63,6 +63,36 @@ export function parseFindings(text: string): Finding[] | undefined {
   }
 }
 
+/** The message the composer gets: its prompt's {asset, plan: {decisions}, sections}. */
+export function composerMessage(input: ComposerInput): string {
+  const { asset } = input;
+  return JSON.stringify({
+    asset: { mint: asset.mint, name: sanitizeUpstreamText(asset.name).text, symbol: sanitizeUpstreamText(asset.symbol).text },
+    plan: { decisions: input.decisions },
+    sections: input.sections,
+  });
+}
+
+/**
+ * Parse `{"summary": string, "open_questions": [string]}` from model text, with
+ * the same tolerance as parseFindings; anything else is rejected, never repaired.
+ */
+export function parseSummary(text: string): { summary: string; openQuestions: string[] } | undefined {
+  const unthought = text.replace(/<think>[\s\S]*?<\/think>/gi, "");
+  const start = unthought.indexOf("{");
+  const end = unthought.lastIndexOf("}");
+  if (start < 0 || end < start) return undefined;
+  try {
+    const obj = JSON.parse(unthought.slice(start, end + 1)) as { summary?: unknown; open_questions?: unknown };
+    if (typeof obj.summary !== "string") return undefined;
+    const qs = obj.open_questions ?? [];
+    if (!Array.isArray(qs) || !qs.every((q) => typeof q === "string")) return undefined;
+    return { summary: obj.summary.trim(), openQuestions: (qs as string[]).slice(0, 3) };
+  } catch {
+    return undefined;
+  }
+}
+
 export function rapSpecialists(session: BudgetSession, asset: ConfirmedAsset): Specialists {
   const ask = async (pack: EvidencePack): Promise<Finding[]> => {
     const body = JSON.stringify({
@@ -76,5 +106,17 @@ export function rapSpecialists(session: BudgetSession, asset: ConfirmedAsset): S
     if (!findings) return [{ text: `${pack.role} specialist returned output that was not valid findings JSON; withheld.`, claims: [] }];
     return findings;
   };
-  return { market: ask, liquidity: ask, safety: ask };
+  const composer = async (input: ComposerInput): Promise<ComposerOutput> => {
+    const body = JSON.stringify({
+      messages: [{ role: "user", content: composerMessage(input) }],
+      max_tokens: MAX_TOKENS.composer,
+      temperature: 0,
+    });
+    const call: PaidCall = await session.call("composer", body);
+    if (call.status !== 200) return { unavailable: "composer unavailable; its call was not charged" };
+    const parsed = parseSummary(completionText(call.text));
+    if (!parsed) return { unavailable: "composer returned output that was not valid summary JSON" };
+    return { summary: parsed.summary, openQuestions: parsed.openQuestions };
+  };
+  return { market: ask, liquidity: ask, safety: ask, composer };
 }

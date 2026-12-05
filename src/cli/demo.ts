@@ -148,7 +148,7 @@ async function paidBrief(origin: string, asset: ConfirmedAsset): Promise<Brief> 
   if (!rpc) throw new Error("mainnet needs SOLANA_RPC_URL");
   const payer = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(keyPath, "utf8")) as number[]));
   const base = origin.replace(/\/+$/, "");
-  const roles = ["market", "liquidity", "safety"] as const;
+  const roles = ["market", "liquidity", "safety", "composer"] as const;
   const offers = await Promise.all(roles.map((r) => discover(r, `${base}/${r}`, network)));
   log(`Providers: ${offers.map((o) => `${o.role} ${o.payee.toBase58()} (slice ${o.reservation})`).join("; ")}`);
   const maxTotal = BigInt(Math.round(Number(values["max-budget"]) * 1e6));

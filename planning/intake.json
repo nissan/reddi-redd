@@ -689,6 +689,46 @@
         "scripts/intake.py",
         "tests/test_intake.py"
       ]
+    },
+    {
+      "id": "2026-12-06-composer-paid-call",
+      "source": "Owner on 6 December 2026 (05:52 Sydney), in the ReddiREDD project thread: \"add the Composer's paid call so the brief gets a written summary, then list the providers on the devnet app\".",
+      "asks": [
+        {
+          "id": "2026-12-06-composer-paid-call",
+          "summary": "Hire the Composer as a paid RAP call from the same Budget after the three specialists, give it only findings that passed the claim checker, and add its checked written summary to the brief."
+        },
+        {
+          "id": "2026-12-06-list-devnet-providers",
+          "summary": "List the four registered REDD providers on the devnet RAP app (https://devnet.agent-protocol.reddi.tech). Operational, done from the owner's Mac with rap-provider register and RAP_APP_URL; no repository change."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "2026-12-06-composer-paid-call",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/8",
+          "body_sha256": "db7e213e01fa875253f4537fd1c89dcf439fbd736055b66eff82f0e8b9295655"
+        },
+        {
+          "ask": "2026-12-06-list-devnet-providers",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/8",
+          "body_sha256": "db7e213e01fa875253f4537fd1c89dcf439fbd736055b66eff82f0e8b9295655"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code on the owner's Mac (Remote Control session for the ReddiREDD project thread), asked by the owner on 6 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/8",
+      "owned_paths": [
+        "src/run.ts",
+        "src/specialists/rap.ts",
+        "src/claims.ts",
+        "src/brief.ts",
+        "src/cli/demo.ts",
+        "test/redd.test.ts",
+        "planning/intake.json"
+      ]
     }
   ]
 }
