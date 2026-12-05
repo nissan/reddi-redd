@@ -9,7 +9,10 @@ import type { ConfirmedAsset, EvidencePack } from "../evidence/types.ts";
 import type { Specialists } from "../run.ts";
 import type { BudgetSession, PaidCall } from "../rap/budget.ts";
 
-const MAX_TOKENS = { market: 900, liquidity: 900, safety: 900, composer: 1200 } as const;
+// Ask generously: the free devnet models reason before they answer, and the
+// reasoning counts against max_tokens. A provider clamps this to its own
+// maxOutputTokens and charges only what was used.
+const MAX_TOKENS = { market: 4000, liquidity: 4000, safety: 4000, composer: 4000 } as const;
 
 export function packMessage(asset: ConfirmedAsset, pack: EvidencePack): string {
   return JSON.stringify({
@@ -26,9 +29,17 @@ export function completionText(body: string): string {
   return typeof content === "string" ? content : "";
 }
 
-/** Parse `{"findings":[...]}` from model text, tolerating a ```json fence. */
+/**
+ * Parse `{"findings":[...]}` from model text. Tolerates a ```json fence, a
+ * <think>…</think> block and words around the object; anything else is
+ * rejected, never repaired.
+ */
 export function parseFindings(text: string): Finding[] | undefined {
-  const raw = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  const unthought = text.replace(/<think>[\s\S]*?<\/think>/gi, "");
+  const start = unthought.indexOf("{");
+  const end = unthought.lastIndexOf("}");
+  if (start < 0 || end < start) return undefined;
+  const raw = unthought.slice(start, end + 1);
   try {
     const obj = JSON.parse(raw) as { findings?: unknown };
     if (!Array.isArray(obj.findings)) return undefined;

@@ -234,3 +234,26 @@ test("paid specialist output: fenced JSON parses, prose or bad shape is rejected
   assert.equal(parseFindings('{"findings":[{"text":1}]}'), undefined);
   assert.equal(completionText(JSON.stringify({ choices: [{ message: { content: "hi" } }] })), "hi");
 });
+
+test("paid specialist output: a reasoning block and words around the JSON are tolerated", async () => {
+  const { parseFindings } = await import("../src/specialists/rap.ts");
+  const json = '{"findings":[{"text":"Price $0.4213 [M2].","claims":[{"observationId":"M2","value":0.4213,"unit":"USD"}]}]}';
+  assert.equal(parseFindings(`<think>Let me weigh {M2} first.</think>\n${json}`)?.length, 1);
+  assert.equal(parseFindings(`Here are the findings:\n${json}\nDone.`)?.length, 1);
+  // A reply cut off at the token cap stays rejected, never repaired.
+  assert.equal(parseFindings(json.slice(0, -3)), undefined);
+});
+
+test("payments: the provider's decimal cost is shown as charged, not divided again", async () => {
+  const c = client();
+  const brief = await runBrief(c, await confirmed(c, LISTED), { rates: DEVNET_FLOOR, budgetMicro: 1_000_000 });
+  brief.payments = {
+    network: "solana-devnet",
+    budget: "5GnqbiuMLo1gMX7z74pFc43GpMngmJaW71ZhiLqwjqLi",
+    openSignature: "rn3fcDTD",
+    total: "60000",
+    currency: "USDC",
+    calls: [{ role: "market", provider: "6P4skSo98NsUG5QisP6UbStKs2qf44KijEBZBfw9jt3N", status: 200, inputTokens: 618, outputTokens: 900, cost: "0.000121", receiptVerified: true }],
+  };
+  assert.match(renderMarkdown(brief), /market: 618 in \/ 900 out tokens, charged 0\.000121 USDC/);
+});

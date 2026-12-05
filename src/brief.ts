@@ -9,6 +9,7 @@ export interface Payment {
   status: number;
   inputTokens: number;
   outputTokens: number;
+  /** What the provider charged this call, as a decimal string in the Budget's currency (e.g. "0.000121"). */
   cost: string;
   receiptVerified: boolean;
 }
@@ -61,7 +62,7 @@ export function renderMarkdown(b: Brief): string {
     L.push("", "## Payments");
     L.push(`- Budget [\`${p.budget}\`](https://explorer.solana.com/address/${p.budget}${cluster}) on ${p.network}, ${(Number(p.total) / 1e6).toFixed(6)} ${p.currency} locked, opened ${tx(p.openSignature)}${p.closeSignature ? `, closed ${tx(p.closeSignature)}` : ""}`);
     for (const c of p.calls) {
-      L.push(`- ${c.role}: ${c.status === 200 ? `${c.inputTokens} in / ${c.outputTokens} out tokens, charged ${(Number(c.cost) / 1e6).toFixed(6)} ${p.currency}, receipt ${c.receiptVerified ? "verified (signed by provider, names this Budget)" : "NOT verified"}` : `failed (HTTP ${c.status}), not charged`} · provider \`${c.provider}\``);
+      L.push(`- ${c.role}: ${c.status === 200 ? `${c.inputTokens} in / ${c.outputTokens} out tokens, charged ${Number(c.cost).toFixed(6)} ${p.currency}, receipt ${c.receiptVerified ? "verified (signed by provider, names this Budget)" : "NOT verified"}` : `failed (HTTP ${c.status}), not charged`} · provider \`${c.provider}\``);
     }
   }
   L.push("", "## Evidence");
