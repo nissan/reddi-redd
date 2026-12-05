@@ -1,25 +1,17 @@
-# Terms of Service · Reddi-REDD (draft)
+# Terms of use · Reddi-REDD (draft)
 
-Draft for owner review, 5 Dec 2026. This is not legal advice. Redditech should have it checked before publication.
+Draft for owner review, 5 Dec 2026. Not legal advice. Publish at `<app host>/terms`.
 
-**Operator.** Reddi-REDD is operated by Redditech Pty Ltd, Australia ("we").
+Reddi-REDD is a Redditech app built on Reddi Agent Protocol. The [RAP Terms of use](https://app.agent-protocol.reddi.tech/terms) (version 1.1, 26 November 2026) apply to every Budget, payment, receipt and refund you make through Reddi-REDD. These extra terms cover what Reddi-REDD adds.
 
-**What the service does.** Reddi-REDD produces research briefs about Solana tokens using market data from CoinGecko and GeckoTerminal and AI specialist agents paid through the Reddi Agent Protocol (RAP) Budget you control.
+**What Reddi-REDD does.** It produces a research brief about a Solana token you confirm. It does this by hiring Market, Liquidity and Safety specialist agents through RAP and using market data from CoinGecko and GeckoTerminal.
 
-**Not advice.** Briefs are general information. They are not financial, investment, legal or tax advice and do not consider your circumstances. AI output can be wrong or incomplete. Check the cited sources before relying on any figure.
+**Research, not advice.** A brief is general information written partly by AI models. It can be wrong or incomplete and does not take your circumstances into account. It is not financial, investment, legal or tax advice. Check the cited source for any figure before relying on it.
 
-**Networks and funds.** The current release uses Solana devnet and test tokens, which have no value. If a later release uses mainnet, any payment is limited to the Budget you approve in your wallet. Blockchain transactions cannot be reversed by us.
+**Networks.** The current release runs on Solana devnet. It uses test tokens with no value and free model tiers. Live market data describes real assets, but no real funds move.
 
-**Your wallet.** You are responsible for your wallet, keys and approvals. We never ask for your seed phrase or private key.
+**Third-party data.** Market data is provided by CoinGecko and is subject to its terms. Reddi-REDD is not affiliated with or endorsed by CoinGecko or Solana Mobile.
 
-**Third-party services.** CoinGecko, GeckoTerminal, RAP, Solana RPC providers and wallet apps are run by third parties under their own terms. We are not affiliated with or endorsed by CoinGecko or Solana Mobile.
-
-**Acceptable use.** Do not use the service to break the law, attack or overload it, or bypass its limits.
-
-**Availability.** The service is provided as is, may change or stop, and has usage limits. To the extent the law allows, we exclude implied warranties and limit our liability to the amount you paid for the request in question. Nothing here limits rights you have under the Australian Consumer Law.
-
-**Contact.** **[support email]**
-
-**Changes.** We will post updated terms on this page with a new date.
+**Contact.** hello@reddi.tech. These terms are governed by the laws of New South Wales, Australia.
 
 Last updated: **[date of publication]**

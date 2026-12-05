@@ -12,10 +12,10 @@ Draft for owner review, 5 Dec 2026. Outcome: [#23](https://github.com/nissan/red
 | Package name | `tech.reddi.redd` (permanent) | [#22 decision](https://github.com/nissan/reddi-redd/issues/22#issuecomment-7429710409) |
 | App name | Reddi-REDD | |
 | Category | Finance (alternatives: Tools, AI) **[confirm]** | |
-| Support email | **[confirm]** | |
-| App website | Planned page `https://<app host>/` explaining the app **[confirm host]** | |
-| Terms | `https://<app host>/terms` from [terms.md](terms.md) | |
-| Privacy | `https://<app host>/privacy` from [privacy.md](privacy.md) | |
+| Support email | hello@reddi.tech | Nissan, 5 Dec 2026 |
+| App website | A Reddi-REDD page on the Vercel-hosted web app **[confirm final URL]** | Nissan, 5 Dec 2026 |
+| Terms | `<app host>/terms`: a short Reddi-REDD page that adopts the RAP Terms of use and adds research-not-advice, devnet and CoinGecko terms ([terms.md](terms.md)) | RAP terms v1.1 read 5 Dec 2026 |
+| Privacy | `<app host>/privacy`: adopts the RAP Privacy notice and adds Reddi-REDD's own data, CoinGecko, OpenRouter and its Supabase project ([privacy.md](privacy.md)) | RAP privacy v1.1 read 5 Dec 2026 |
 
 ## Short description (≤ 80 characters)
 Receipted due diligence on Solana tokens, paid from one capped USDC Budget.
