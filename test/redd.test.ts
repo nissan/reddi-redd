@@ -133,6 +133,25 @@ test("claim checker accepts a figure rounded to the decimals written", async () 
   assert.equal(bad!.status, "withheld");
 });
 
+test("claim checker ignores citation groups and time windows but not stray figures", async () => {
+  const c = client();
+  const asset = await confirmed(c, LISTED);
+  const packs = [await marketPack(c, asset)];
+  const price = packs[0]!.observations.find((o) => o.metric === "price")!;
+  const claim = [{ observationId: price.id, value: 0.4213, unit: "USD" }];
+  const res = checkFindings(
+    [
+      { text: `Over the 24-hour window the price was $0.4213 [${price.id}, M24].`, claims: claim },
+      { text: `In the last 24 hours, and over 7 days, price was $0.4213 [${price.id}].`, claims: claim },
+      { text: `Price $0.4213 [${price.id}] across 24 pools.`, claims: claim },
+    ],
+    packs,
+    asset.mint,
+  );
+  assert.deepEqual(res.map((r) => r.status), ["ok", "ok", "withheld"]);
+  assert.match(res[2]!.reasons.join(), /24/);
+});
+
 test("planner adds a deep Safety pass when a mint authority is live, and says why", async () => {
   const c = client();
   const brief = await runBrief(c, await confirmed(c, MINT_ONLY), { rates: DEVNET_FLOOR, budgetMicro: 1_000_000 });
