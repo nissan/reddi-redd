@@ -1,0 +1,19 @@
+{
+ "synthetic": false,
+ "note": "Live CoinGecko responses captured read-only on the owner's Mac with the Analyst key, 5 Dec 2026 05:20Z. Replayed by test/equity.test.ts.",
+ "retrievedAt": "2026-12-05T05:20:38Z",
+ "responses": {
+  "/rwas/tesla?tokenized_market_data=true&tokens=true": {
+   "file": "raw/rwa-tesla.json"
+  },
+  "/derivatives/underlyings?rwa_ids=tesla&underlying_type=rwa": {
+   "file": "raw/derivatives-underlyings-tesla.json"
+  },
+  "/onchain/simple/networks/solana/token_price/HMgreFGFGZswE8L2zF2hNeWaSunwFAV93gWiTB9tjFUv,KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo,TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S,XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB?include_total_reserve_in_usd=true": {
+   "file": "raw/onchain-solana-tesla-token-price.json"
+  },
+  "/rwas/tesla/market_chart?days=7&vs_currency=usd": {
+   "file": "raw/rwa-tesla-market-chart-7d.json"
+  }
+ }
+}

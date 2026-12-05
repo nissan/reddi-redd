@@ -63,8 +63,8 @@ files = {
     "prices-initech.json": {"data": {"id": "x", "type": "simple_token_price", "attributes": {
         "token_prices": {IN: "50.25"}, "total_reserve_in_usd": {IN: "120000"}}}},
     # Friday 4 Dec 2026 close is 21:00Z; chart points every 6 hours.
-    "chart-acme.json": {"prices": [[1796403600000 + i * 21600000, 196.0 + i * 0.5] for i in range(8)]},
-    "chart-initech.json": {"prices": [[1796403600000, 49.0]]},
+    "chart-acme.json": {"tokenized_prices": [[1796403600000 + i * 21600000, 196.0 + i * 0.5] for i in range(8)]},
+    "chart-initech.json": {"tokenized_prices": [[1796403600000, 49.0]]},
     f"mint-{X}.json": mint(AUTH, xstock_exts(AUTH, 1, False, "ACMEx")),
     f"mint-{ON}.json": mint(AUTH, xstock_exts(AUTH, 1.02, False, "ACMEon")),
     f"mint-{BP}.json": mint(AUTH, xstock_exts(AUTH, 1, True, "ACME")),

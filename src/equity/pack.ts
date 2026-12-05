@@ -28,6 +28,8 @@ export interface Wrapper {
   gapToCheapestBps: number | null;
   driftSinceCloseBps: number | null;
   liquidityRank: number | null;
+  /** True when the reserve is below the thin-liquidity floor: the price is one small pool's last trade. */
+  thin: boolean;
   controls: IssuerControls;
   observationIds: string[];
 }
@@ -59,6 +61,8 @@ export interface EquityResult {
 export interface EquityOptions {
   /** Drift, in basis points, that triggers a warning while the market is closed (issue #28). */
   driftThresholdBps?: number;
+  /** Below this total reserve (USD) a wrapper's price is flagged as unreliable and never recommended. */
+  thinReserveUsd?: number;
 }
 
 const SOLANA_KEYS = new Set(["solana"]);
@@ -179,6 +183,7 @@ function underlyingRow(body: unknown, rwaId: string): { pointer: string } | unde
 
 export async function equityPack(client: CoinGeckoClient, mints: MintReader, rwaId: string, opts: EquityOptions = {}): Promise<EquityResult> {
   const threshold = opts.driftThresholdBps ?? 100;
+  const thin = opts.thinReserveUsd ?? 10_000;
   const b = new Builder(rwaId);
   const warnings: string[] = [];
   const result = (extra: Partial<EquityResult>): EquityResult => {
@@ -320,10 +325,15 @@ export async function equityPack(client: CoinGeckoClient, mints: MintReader, rwa
       gapToCheapestBps: null,
       driftSinceCloseBps: null,
       liquidityRank: null,
+      thin: typeof reserve.value === "number" && reserve.value < thin,
       controls: c,
       observationIds: ids,
     });
   }
+
+  for (const w of wrappers)
+    if (w.thin && w.priceUsd !== null)
+      warnings.push(`${w.symbol || w.mint} has only $${Math.round(w.reserveUsd!).toLocaleString("en-US")} of reserve; its price is unreliable and it is excluded from the cheapest-wrapper comparison.`);
 
   // 5. Derived comparisons.
   const priceObs = (w: Wrapper) =>
@@ -339,7 +349,7 @@ export async function equityPack(client: CoinGeckoClient, mints: MintReader, rwa
       w.observationIds.push(d.id);
     }
   }
-  const priced = wrappers.filter((w) => w.perShareUsd !== null);
+  const priced = wrappers.filter((w) => w.perShareUsd !== null && !w.thin);
   if (priced.length > 1) {
     const cheapest = priced.reduce((a, w) => (w.perShareUsd! < a.perShareUsd! ? w : a));
     const cObs = priceObs(cheapest);
@@ -361,7 +371,10 @@ export async function equityPack(client: CoinGeckoClient, mints: MintReader, rwa
   let closeReference: EquityResult["closeReference"] = null;
   if (session.state !== "open") {
     const chart = await client.rwaChart(rwaId);
-    const series = (chart.body as { prices?: unknown })?.prices;
+    // Live /rwas/{id}/market_chart keys the series "tokenized_prices" (captured 5 Dec 2026).
+    const chartBody = chart.body as { prices?: unknown; tokenized_prices?: unknown };
+    const seriesKey = Array.isArray(chartBody?.tokenized_prices) ? "tokenized_prices" : "prices";
+    const series = chartBody?.[seriesKey];
     const closeMs = Date.parse(session.lastClose);
     let idx = -1;
     if (chart.status === 200 && Array.isArray(series)) {
@@ -371,9 +384,9 @@ export async function equityPack(client: CoinGeckoClient, mints: MintReader, rwa
       }
     }
     const closeObs = idx >= 0
-      ? b.cg(chart, `/prices/${idx}/1`, "price_at_last_close", "USD", { numeric: true,
+      ? b.cg(chart, `/${seriesKey}/${idx}/1`, "price_at_last_close", "USD", { numeric: true,
           note: `Aggregated tokenized price at the chart point nearest before the last NYSE close (${session.lastClose}).` })
-      : b.cg(chart, "/prices", "price_at_last_close", "USD", { note: chart.status === 200 ? "No chart point before the last close." : `Chart returned HTTP ${chart.status}.` });
+      : b.cg(chart, `/${seriesKey}`, "price_at_last_close", "USD", { note: chart.status === 200 ? "No chart point before the last close." : `Chart returned HTTP ${chart.status}.` });
     if (idx < 0) {
       closeObs.value = null;
       if (closeObs.coverage === "present") closeObs.coverage = "missing";

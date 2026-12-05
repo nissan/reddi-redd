@@ -41,12 +41,12 @@ export function renderEquity(r: EquityResult): string {
   if (r.wrappers.length) {
     L.push("", "## Solana wrappers", "", "| Wrapper | Issuer | Price | Gap to reference | Gap to cheapest | Since close | Liquidity (rank) | Issuer controls | Evidence |", "|---|---|---|---|---|---|---|---|---|");
     for (const w of r.wrappers) {
-      L.push(`| ${w.symbol || short(w.mint)} \`${short(w.mint)}\` | ${w.issuer ?? "unknown"} | ${usd(w.perShareUsd)} | ${sbps(w.gapBps)} | ${sbps(w.gapToCheapestBps)} | ${sbps(w.driftSinceCloseBps)} | ${usd(w.reserveUsd)}${w.liquidityRank ? ` (#${w.liquidityRank})` : ""} | ${controlsLine(w)} | ${w.observationIds.join(", ")} |`);
+      L.push(`| ${w.symbol || short(w.mint)} \`${short(w.mint)}\` | ${w.issuer ?? "unknown"} | ${usd(w.perShareUsd)} | ${sbps(w.gapBps)} | ${sbps(w.gapToCheapestBps)} | ${sbps(w.driftSinceCloseBps)} | ${usd(w.reserveUsd)}${w.liquidityRank ? ` (#${w.liquidityRank})` : ""}${w.thin ? " thin" : ""} | ${controlsLine(w)} | ${w.observationIds.join(", ")} |`);
     }
     const best = [...r.wrappers]
-      .filter((w) => w.gapBps !== null && w.reserveUsd !== null && !w.controls.pausable?.paused)
+      .filter((w) => w.gapBps !== null && w.reserveUsd !== null && !w.thin && !w.controls.pausable?.paused)
       .sort((a, c) => Math.abs(a.gapBps!) - Math.abs(c.gapBps!) || c.reserveUsd! - a.reserveUsd!)[0];
-    if (best) L.push("", `Closest to the reference and not paused: **${best.symbol || best.mint}** from ${best.issuer ?? "an unknown issuer"} (${sbps(best.gapBps)}, ${usd(best.reserveUsd)} reserve). This is a comparison of evidence, not investment advice.`);
+    if (best) L.push("", `Closest to the reference, not paused and with enough liquidity: **${best.symbol || best.mint}** from ${best.issuer ?? "an unknown issuer"} (${sbps(best.gapBps)}, ${usd(best.reserveUsd)} reserve). This is a comparison of evidence, not investment advice.`);
     L.push("", "Issuer controls such as a permanent delegate, pause switch and multiplier are standard for regulated tokenized stocks. They mean the issuer, not only the market, decides what happens to your tokens.");
   }
   L.push("", "## Evidence");

@@ -69,7 +69,7 @@ test("SC-019-02: issuer controls are explained; a paused mint and a multiplier a
   const md = renderEquity(r);
   assert.ok(md.indexOf("PAUSED") < md.indexOf("## Solana wrappers"), "paused warning sits above the table");
   assert.doesNotMatch(md.split("## Evidence")[0]!, /rug/i);
-  assert.match(md, /Closest to the reference and not paused: \*\*ACMEx\*\*/, "paused wrapper is never recommended");
+  assert.match(md, /Closest to the reference, not paused and with enough liquidity: \*\*ACMEx\*\*/, "paused wrapper is never recommended");
 });
 
 test("SC-019-03: no underlying price falls back to the labelled tokenized aggregate", async () => {
@@ -204,4 +204,31 @@ test("live: /rwas/tesla lists Solana mints under the 'solana' platform key with 
   assert.deepEqual(r.wrappers.map((w) => [w.symbol, w.issuer]), [["TSLAx", "xStocks"], ["TSLAon", "Ondo Finance"]]);
   assert.equal(r.reference?.kind, "tokenized_aggregate", "without the Analyst underlying call, the labelled aggregate is used");
   assert.ok(r.otherChains.includes("ethereum"));
+});
+
+test("live replay: Tesla on Saturday 5 Dec 2026 uses the underlying price and drift since Friday's close", async () => {
+  const at = "2026-12-05T05:20:38Z";
+  const c = new CoinGeckoClient(new FixtureTransport(LIVE));
+  const r = await equityPack(c, new FixtureMintReader(LIVE, false, at), "tesla");
+  assert.equal(r.synthetic, false);
+  assert.equal(r.reference?.kind, "underlying");
+  assert.equal(r.reference?.priceUsd, 405.3325);
+  assert.equal(r.session?.state, "closed_weekend");
+  assert.ok(r.closeReference, "close price found in tokenized_prices");
+  const x = r.wrappers.find((w) => w.mint === "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB")!;
+  assert.equal(x.symbol, "TSLAx");
+  assert.equal(x.gapBps, 110);
+  assert.notEqual(x.driftSinceCloseBps, null);
+  const on = r.wrappers.find((w) => w.mint === "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo")!;
+  assert.equal(on.priceUsd, null, "CoinGecko returned no price for TSLAon");
+  assert.equal(on.thin, true);
+});
+
+test("thin liquidity: a tiny pool's price is warned about and never the cheapest or recommended", async () => {
+  const { client, mints } = setup(MONDAY_OPEN);
+  const r = await equityPack(client, mints, "acme-corp", { thinReserveUsd: 100_000 });
+  const bp = r.wrappers.find((w) => w.mint === M.acme_backpack)!;
+  assert.equal(bp.thin, true);
+  assert.equal(bp.gapToCheapestBps, null);
+  assert.ok(r.warnings.some((w) => /\$90,000 of reserve; its price is unreliable/.test(w)));
 });
