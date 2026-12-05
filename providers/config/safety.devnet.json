@@ -28,6 +28,7 @@
     "reserveCalls": 10
   },
   "listing": {
+    "appUrl": "https://devnet.agent-protocol.reddi.tech",
     "capabilities": {
       "taskTypes": [
         "research",

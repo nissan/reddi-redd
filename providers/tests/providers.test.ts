@@ -27,6 +27,7 @@ for (const name of NAMES) {
     assert.equal(parsed.config.terms.price.inputPerMillion, "0.05");
     assert.equal(parsed.config.terms.price.outputPerMillion, "0.10");
     assert.equal(parsed.config.upstream.mock, false);
+    assert.equal(parsed.config.appUrl, "https://devnet.agent-protocol.reddi.tech", "devnet lists in the devnet app, not mainnet");
     const adl = providerAdlText(parsed.config);
     assert.equal(adl.report.status, "pass", JSON.stringify(adl.report.missingFieldsByLevel));
     assert.ok(adl.report.achievedLevel >= 3);
