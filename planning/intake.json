@@ -611,6 +611,32 @@
       ]
     },
     {
+      "id": "2026-12-05-confirm-33-scenarios",
+      "source": "Nissan in the ReddiREDD project thread, 5 Dec 2026 19:28 AEDT: 'review the scenarios'. 19:33 AEDT chose 'Confirm with the five additions' on the decision card.",
+      "state": "working",
+      "asks": [
+        {
+          "id": "review-scenarios",
+          "summary": "Review the #33 scenarios; owner confirmed them with five additions"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "review-scenarios",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/33",
+          "body_sha256": "2204d307d62729e57d3d211cad5adeb680a1dd22413fa80d823d2757bd708141"
+        }
+      ],
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/33",
+      "owner": "Claude Code (builder), branch claude/project-thread-px55dk",
+      "owned_paths": [
+        "planning/graph.json",
+        "planning/intake.json",
+        "docs/issues/REDD-022.md"
+      ]
+    },
+    {
       "id": "2026-12-05-devnet-paid-run-cutoffs",
       "source": "Nissan in the ReddiREDD project thread, 5 Dec 2026 16:48 AEDT: 'review and merge when ready' (PR 26). The rerun paid JUP brief (Budget 4XexY6tSEZx5DMBFSNP22645hV81UJeaEi1BSe46o5ya) charged real amounts with verified receipts, but Market and Safety hit the 4000-token cap and one Liquidity finding was withheld for a bare 24.",
       "state": "working",
