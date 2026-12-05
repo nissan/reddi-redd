@@ -1,0 +1,49 @@
+{
+ "id": "acme-corp",
+ "symbol": "acme",
+ "name": "Acme Corp",
+ "asset_type": "stock",
+ "tokens": [
+  {
+   "id": "acme-xstock",
+   "symbol": "ACMEx",
+   "name": "Acme xStock",
+   "platforms": {
+    "solana": "AcmeX1111111111111111111111111111111111111",
+    "ethereum": "0x00000000000000000000000000000000000000ac"
+   },
+   "issuer_details": {
+    "id": "backed",
+    "name": "Backed Finance (xStocks)"
+   }
+  },
+  {
+   "id": "acme-ondo",
+   "symbol": "ACMEon",
+   "name": "Acme (Ondo Tokenized)",
+   "platforms": {
+    "solana": "AcmeUn11111111111111111111111111111111111"
+   },
+   "issuer_details": {
+    "id": "ondo",
+    "name": "Ondo Global Markets"
+   }
+  },
+  {
+   "id": "acme-backpack",
+   "symbol": "ACME",
+   "name": "Acme (Backpack)",
+   "platforms": {
+    "solana": "AcmeBp11111111111111111111111111111111111"
+   },
+   "issuer_details": {
+    "id": "backpack",
+    "name": "Backpack Securities"
+   }
+  }
+ ],
+ "tokenized_market_data": {
+  "current_price": 200.0,
+  "last_updated": "2026-12-05T14:59:00Z"
+ }
+}

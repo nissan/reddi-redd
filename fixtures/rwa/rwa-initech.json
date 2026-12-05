@@ -1,0 +1,24 @@
+{
+ "id": "initech",
+ "symbol": "intc",
+ "name": "Initech",
+ "asset_type": "stock",
+ "tokens": [
+  {
+   "id": "initech-x",
+   "symbol": "INITx",
+   "name": "Initech xStock",
+   "platforms": {
+    "solana": "Jnitech111111111111111111111111111111111"
+   },
+   "issuer_details": {
+    "id": "backed",
+    "name": "Backed Finance (xStocks)"
+   }
+  }
+ ],
+ "tokenized_market_data": {
+  "current_price": 50.0,
+  "last_updated": "2026-12-05T14:59:00Z"
+ }
+}

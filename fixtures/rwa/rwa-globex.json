@@ -1,0 +1,24 @@
+{
+ "id": "globex",
+ "symbol": "gbx",
+ "name": "Globex",
+ "asset_type": "stock",
+ "tokens": [
+  {
+   "id": "globex-eth",
+   "symbol": "GBXe",
+   "name": "Globex (Ethereum)",
+   "platforms": {
+    "ethereum": "0x00000000000000000000000000000000000000ac"
+   },
+   "issuer_details": {
+    "id": "other",
+    "name": "other"
+   }
+  }
+ ],
+ "tokenized_market_data": {
+  "current_price": 10.0,
+  "last_updated": "2026-12-05T14:59:00Z"
+ }
+}

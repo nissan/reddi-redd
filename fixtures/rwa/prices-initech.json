@@ -1,0 +1,14 @@
+{
+ "data": {
+  "id": "x",
+  "type": "simple_token_price",
+  "attributes": {
+   "token_prices": {
+    "Jnitech111111111111111111111111111111111": "50.25"
+   },
+   "total_reserve_in_usd": {
+    "Jnitech111111111111111111111111111111111": "120000"
+   }
+  }
+ }
+}
