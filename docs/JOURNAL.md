@@ -43,3 +43,14 @@ Delivered a TypeScript workspace with a keyless `npm run demo`: CoinGecko client
 ## 5 December 2026 · tokenized stocks, x402 and model handover (Sydney)
 
 Builder: Claude Code (Opus 5.5). [PR 30](https://github.com/nissan/reddi-redd/pull/30) merged as `24cc884`: a wrapper brief for tokenized stocks on Solana (#27, closed), an after-hours drift warning (#28, open until one run in NYSE regular hours) and CoinGecko pay-per-call over x402 on Solana (#29, closed). Evidence class: live CoinGecko and mainnet data captured on the owner's Mac (`fixtures/rwa-live/`), and one mainnet x402 payment of 0.005 USDC (tx `FTZQyxARaQvE3SMqRRDXuophDGyp1eZMJ48aEVYos1maXL3aFxTNELh5CNgmP6y4VqayoEnxCsYiEaSBBmhxfW8`) under an owner-set $0.10 ceiling. Claude usage paused until 6 Dec 3 pm Sydney, so [the handoff](../handoff/START-HERE.md) was rewritten for Codex or a local model with the work queue, deadlines and owner gates. Next: review PR 26, then rerun the paid devnet brief.
+## 5 December 2026 · Solana Mobile app planned (Sydney)
+
+Owner asked for a simple Solana Mobile app doing what the web front end does, and to confirm Bubblewrap is still acceptable for a dApp Store listing. Planner: Claude Code (Opus 5.5, cloud session; reasoning tier unknown) on `claude/project-thread-ljaiqx` from `2b38313`, planning only.
+
+| Event or decision | Why it mattered | Evidence and permissible claim |
+|---|---|---|
+| Use the Solana Mobile `webshell` CLI (WebView shell), not Bubblewrap/TWA. | Solana Mobile replaced its Bubblewrap guidance on 11 Sep 2026 because browser Local Network Access restrictions break Mobile Wallet Adapter inside TWA wrappers. The shell handles wallet intents natively and needs no Digital Asset Links. | [Docs change](https://github.com/solana-mobile/solana-mobile-docs/pull/14) and [APK guide](https://docs.solanamobile.com/dapp-store/build-and-sign-an-apk). Source-derived; no APK built yet. |
+| Split the work into mobile web (#21), Android APK (#22) and dApp Store submission (#23), all outside the hackathon critical path. | Each has a different owner gate: none, application ID and keystore custody, then KYC/KYB, publisher wallet SOL and publication. | Issue contracts with draft Gherkin. Planning evidence. |
+| Flag the cross-host RAP `/budget` handoff as the first design question. | The shell opens other hosts in the system browser, so Budget creation could strand the user outside the app. | [#21](https://github.com/nissan/reddi-redd/issues/21). Unverified until a device test. |
+
+Open risks: KYC/KYB processing time is unpublished; review takes 3–4 business days, so submission is needed by 10 Dec for a listing before the cutoff; whether the store accepts a devnet-only app is undocumented; the full Publisher Policy could not be read from the cloud sandbox. Next action: owner starts KYC and chooses the application ID; #21 waits on #9.
