@@ -71,6 +71,8 @@ export interface IssuerControls {
   scaledUi?: { authority: string | null; multiplier: number; newMultiplier?: number; effectiveAt?: string };
   transferHook?: { authority: string | null; programId: string | null };
   defaultAccountState?: string;
+  /** Name and symbol from the Token-2022 tokenMetadata extension, when present. */
+  metadata?: { name: string | null; symbol: string | null; uri: string | null };
   /** Extension names present but not interpreted here. */
   other: string[];
 }
@@ -82,7 +84,7 @@ function str(v: unknown): string | null {
 }
 
 /** Parse the jsonParsed mint into the controls the brief explains. */
-export function issuerControls(acct: MintAccount): IssuerControls {
+export function issuerControls(acct: MintAccount, now: Date = new Date(acct.retrievedAt || Date.now())): IssuerControls {
   const value = (acct.body as { result?: { value?: unknown } })?.result?.value as
     | { owner?: string; data?: { parsed?: { info?: Record<string, unknown> } } }
     | null
@@ -107,19 +109,25 @@ export function issuerControls(acct: MintAccount): IssuerControls {
         out.pausable = { authority: str(s.authority), paused: s.paused === true };
         break;
       case "scaledUiAmountConfig": {
-        const m = Number(s.multiplier);
+        // The new multiplier replaces the old one once its effective time has passed.
+        let m = Number(s.multiplier);
         const nm = Number(s.newMultiplier);
         const ts = Number(s.newMultiplierEffectiveTimestamp);
+        const due = Number.isFinite(ts) && ts > 0 && ts * 1000 <= now.getTime();
+        if (due && Number.isFinite(nm) && nm > 0) m = nm;
         out.scaledUi = {
           authority: str(s.authority),
           multiplier: Number.isFinite(m) && m > 0 ? m : 1,
-          ...(Number.isFinite(nm) && nm > 0 && nm !== m ? { newMultiplier: nm } : {}),
-          ...(Number.isFinite(ts) && ts > 0 ? { effectiveAt: new Date(ts * 1000).toISOString() } : {}),
+          ...(!due && Number.isFinite(nm) && nm > 0 && nm !== m ? { newMultiplier: nm } : {}),
+          ...(!due && Number.isFinite(ts) && ts > 0 ? { effectiveAt: new Date(ts * 1000).toISOString() } : {}),
         };
         break;
       }
       case "transferHook":
         out.transferHook = { authority: str(s.authority), programId: str(s.programId) };
+        break;
+      case "tokenMetadata":
+        out.metadata = { name: str(s.name), symbol: str(s.symbol), uri: str(s.uri) };
         break;
       case "defaultAccountState":
         out.defaultAccountState = str(s.accountState) ?? undefined;

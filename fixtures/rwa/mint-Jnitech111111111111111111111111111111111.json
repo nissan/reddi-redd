@@ -22,6 +22,15 @@
       "freezeAuthority": "Jssuer1111111111111111111111111111111111111",
       "extensions": [
        {
+        "extension": "tokenMetadata",
+        "state": {
+         "name": "INITx",
+         "symbol": "INITx",
+         "uri": null,
+         "additionalMetadata": []
+        }
+       },
+       {
         "extension": "permanentDelegate",
         "state": {
          "delegate": "Jssuer1111111111111111111111111111111111111"

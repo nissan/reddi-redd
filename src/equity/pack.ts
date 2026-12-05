@@ -307,7 +307,7 @@ export async function equityPack(client: CoinGeckoClient, mints: MintReader, rwa
 
     wrappers.push({
       mint: s.mint,
-      symbol: typeof sym === "string" ? sym : "",
+      symbol: c.metadata?.symbol ?? (typeof sym === "string" ? sym.toUpperCase() : ""),
       name: typeof nm === "string" ? nm : "",
       issuer: typeof issuerObs.value === "string" ? issuerObs.value : null,
       priceUsd: typeof price.value === "number" ? price.value : null,

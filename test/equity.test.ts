@@ -171,3 +171,37 @@ test("RPC reader posts jsonParsed getAccountInfo and never records the RPC key",
   assert.doesNotMatch(JSON.stringify(acct), /SECRET/);
   assert.equal(redactUrl("https://x.io/v2/KEY"), "https://x.io/…");
 });
+
+// ---- Live captures (fixtures/rwa-live, 5 Dec 2026, read-only) ----
+const LIVE = join(import.meta.dirname, "..", "fixtures", "rwa-live");
+const liveMint = (mint: string) =>
+  issuerControls({ mint, body: JSON.parse(readFileSync(join(LIVE, `mint-${mint}.json`), "utf8")), retrievedAt: "2026-12-05T05:00:00Z", digest: "", synthetic: false, rpc: "capture" });
+
+test("live: Tesla xStock mint shows Token-2022 issuer controls", () => {
+  const c = liveMint("XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB");
+  assert.equal(c.program, "token-2022");
+  assert.equal(c.permanentDelegate, "5aMNNLQJwAEeoemTEMkv5NVjqKwvvefRYCQ5Z67HFvEq");
+  assert.deepEqual(c.pausable, { authority: "JDq14BWvqCRFNu1krb12bcRpbGtJZ1FLEakMw6FdxJNs", paused: false });
+  assert.equal(c.scaledUi?.multiplier, 1);
+  assert.equal(c.transferHook?.programId, null);
+  assert.equal(c.metadata?.symbol, "TSLAx");
+  assert.ok(c.other.includes("confidentialTransferMint"));
+});
+
+test("live: Tesla Ondo mint has no permanent delegate and a past multiplier update is applied", () => {
+  const c = liveMint("KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo");
+  assert.equal(c.permanentDelegate, undefined);
+  assert.equal(c.scaledUi?.multiplier, 1);
+  assert.equal(c.scaledUi?.newMultiplier, undefined, "effective time 1792155555 (Oct 2026) has passed");
+  assert.equal(c.metadata?.symbol, "TSLAon");
+});
+
+test("live: /rwas/tesla lists Solana mints under the 'solana' platform key with issuers", async () => {
+  const body = JSON.parse(readFileSync(join(LIVE, "rwa-tesla-excerpt.json"), "utf8"));
+  const res = { status: 200, body, retrievedAt: "2026-12-05T05:00:00Z", digest: "d", synthetic: false };
+  const fake = { get: async (path: string) => (path === "/rwas/tesla" ? res : { status: 404, body: {}, retrievedAt: res.retrievedAt, digest: "d", synthetic: false }) };
+  const r = await equityPack(new CoinGeckoClient(fake), new FixtureMintReader(LIVE, false, res.retrievedAt), "tesla");
+  assert.deepEqual(r.wrappers.map((w) => [w.symbol, w.issuer]), [["TSLAx", "xStocks"], ["TSLAon", "Ondo Finance"]]);
+  assert.equal(r.reference?.kind, "tokenized_aggregate", "without the Analyst underlying call, the labelled aggregate is used");
+  assert.ok(r.otherChains.includes("ethereum"));
+});

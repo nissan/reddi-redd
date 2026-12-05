@@ -32,8 +32,9 @@ def mint(authority, exts):
             "mintAuthority": authority, "freezeAuthority": authority, "extensions": exts}}}}}}
 
 
-def xstock_exts(auth, multiplier, paused):
+def xstock_exts(auth, multiplier, paused, symbol):
     return [
+        {"extension": "tokenMetadata", "state": {"name": symbol, "symbol": symbol, "uri": None, "additionalMetadata": []}},
         {"extension": "permanentDelegate", "state": {"delegate": auth}},
         {"extension": "pausableConfig", "state": {"authority": auth, "paused": paused}},
         {"extension": "scaledUiAmountConfig", "state": {"authority": auth, "multiplier": str(multiplier),
@@ -64,10 +65,10 @@ files = {
     # Friday 4 Dec 2026 close is 21:00Z; chart points every 6 hours.
     "chart-acme.json": {"prices": [[1796403600000 + i * 21600000, 196.0 + i * 0.5] for i in range(8)]},
     "chart-initech.json": {"prices": [[1796403600000, 49.0]]},
-    f"mint-{X}.json": mint(AUTH, xstock_exts(AUTH, 1, False)),
-    f"mint-{ON}.json": mint(AUTH, xstock_exts(AUTH, 1.02, False)),
-    f"mint-{BP}.json": mint(AUTH, xstock_exts(AUTH, 1, True)),
-    f"mint-{IN}.json": mint(AUTH, xstock_exts(AUTH, 1, False)),
+    f"mint-{X}.json": mint(AUTH, xstock_exts(AUTH, 1, False, "ACMEx")),
+    f"mint-{ON}.json": mint(AUTH, xstock_exts(AUTH, 1.02, False, "ACMEon")),
+    f"mint-{BP}.json": mint(AUTH, xstock_exts(AUTH, 1, True, "ACME")),
+    f"mint-{IN}.json": mint(AUTH, xstock_exts(AUTH, 1, False, "INITx")),
 }
 
 def key(path, q):

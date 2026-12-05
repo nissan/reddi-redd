@@ -155,3 +155,17 @@ test("SC-021-04: no key material appears in responses or ledger", async () => {
   assert.doesNotMatch(dump, /stub-signed-tx/, "the signed transaction is not recorded");
   assert.doesNotMatch(dump, /PAYMENT-SIGNATURE/i);
 });
+
+test("live terms: of CoinGecko's three options only Solana mainnet USDC is acceptable and gets signed", async () => {
+  const live = JSON.parse((await import("node:fs")).readFileSync(join(import.meta.dirname, "..", "fixtures", "rwa-live", "x402-payment-required-onchain-tslax.json"), "utf8"));
+  const verdicts = live.accepts.map((a: PaymentRequirements) => [a.network, refusal(a, policy(), fresh()) ?? "ok"]);
+  assert.deepEqual(verdicts.map((v: string[]) => v[1] === "ok"), [false, true, false]);
+  const { scheme, signed } = stubScheme();
+  const { fetchImpl } = fakeServer(live.accepts, { data: {} });
+  const t = new X402Transport({ scheme, policy: policy(), fetchImpl });
+  const r = await t.get("/onchain/simple/networks/solana/token_price/XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB", {});
+  assert.equal(r.status, 200);
+  assert.equal(signed.length, 1);
+  assert.equal(signed[0]!.network, SOLANA_MAINNET);
+  assert.equal(r.payment?.payTo, "8XhngTRitTcUJMiaDJ6azw8GRSiFPpwhnmV3HYQLHUpL");
+});
