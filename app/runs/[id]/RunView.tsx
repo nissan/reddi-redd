@@ -4,21 +4,7 @@ import { marked } from "marked";
 import type { Stamped } from "../../../src/events.ts";
 import { fold, hop, networkLabel } from "../../../lib/client/flow.ts";
 import { schedule } from "../../../lib/client/replay.ts";
-import dynamic from "next/dynamic";
-import { AnimatePresence, motion } from "motion/react";
 import { FlowView } from "../../../components/FlowView.tsx";
-
-// WebGL scene, client-only; the SVG view stands in while it loads and when 3D is off.
-const FlowScene = dynamic(() => import("../../../components/FlowScene.tsx"), { ssr: false, loading: () => null });
-
-function webglOk(): boolean {
-  try {
-    const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
-  } catch {
-    return false;
-  }
-}
 import { EventList } from "../../../components/EventList.tsx";
 
 marked.use({ renderer: { html: () => "" } });
@@ -46,11 +32,6 @@ export function RunView({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   const [replay, setReplay] = useState<{ speed: number; playing: boolean } | null>(null);
   const [speed, setSpeed] = useState(0.2);
-  const [view, setView] = useState<"3d" | "2d">("2d");
-  useEffect(() => {
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (!reduced && webglOk()) setView("3d");
-  }, []);
   const lastSeq = useRef(0);
 
   // Poll the stored event stream until the run finishes.
@@ -116,26 +97,10 @@ export function RunView({ id }: { id: string }) {
 
       <section className="stage">
         <div className="flow-wrap">
-          <div className="view-toggle" role="group" aria-label="Flow view">
-            <button className={view === "3d" ? "on" : ""} onClick={() => setView("3d")}>3D</button>
-            <button className={view === "2d" ? "on" : ""} onClick={() => setView("2d")}>2D</button>
-          </div>
-          {view === "3d" ? <FlowScene state={state} current={current} animKey={shown} /> : <FlowView state={state} current={current} animKey={shown} />}
-          <AnimatePresence>
-            {state.finished && (
-              <motion.div className={`finish-card ${state.finished.ok ? "ok" : "bad"}`} style={{ x: "-50%" }} initial={{ opacity: 0, y: 24, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 220, damping: 18 }}>
-                <b>{state.finished.ok ? "Brief ready" : "Run failed"}</b>
-                <span>{state.chargedUsdc.toFixed(6)} USDC charged{state.settlement === "solana-devnet" ? " on Solana devnet" : state.settlement === "none" ? " (synthetic, nothing paid)" : ""}</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
-          <AnimatePresence>
-            {nextBeat?.compressedFromMs && replay?.playing && (
-              <motion.div key={shown} className="thinking" style={{ x: "-50%" }} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-                specialist thinking: {(nextBeat.compressedFromMs / 1000).toFixed(1)} s real time, compressed
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <FlowView state={state} current={current} animKey={shown} />
+          {nextBeat?.compressedFromMs && replay?.playing && (
+            <div className="thinking">specialist thinking: {(nextBeat.compressedFromMs / 1000).toFixed(1)} s real time, compressed</div>
+          )}
           <div className="totals">
             <span>CoinGecko calls: {state.coingeckoCalls}</span>
             <span>Charged: {state.chargedUsdc.toFixed(6)} USDC</span>
