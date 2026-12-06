@@ -1057,6 +1057,33 @@
       ]
     },
     {
+      "id": "2026-12-06-rap-auxiliary-explainer",
+      "source": "Owner on 6 December 2026 (23:43 Sydney), in the ReddiREDD project thread: \"this is not a reddi agent protocol project so we need to include some small explanation of the flows that are securing the budget and the agents to do specialised work via RAP as auxiliary but not core to the hackathon workflow\".",
+      "asks": [
+        {
+          "id": "2026-12-06-rap-auxiliary-explainer",
+          "summary": "Add a short explanation, for judges, of how RAP secures the Budget and pays the specialist agents, framed as an auxiliary payment rail rather than the core of the CoinGecko due-diligence workflow."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "2026-12-06-rap-auxiliary-explainer",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/13",
+          "body_sha256": "45dd7c6cc1bf1aa905b317d0275d2b6ebf2479b3cd94ec858c301a5811506e71"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code on the owner's Mac (Remote Control session for the ReddiREDD project thread), asked by the owner on 6 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/13",
+      "owned_paths": [
+        "README.md",
+        "app/Home.tsx",
+        "app/globals.css",
+        "planning/intake.json"
+      ]
+    },
+    {
       "id": "2026-12-07-flow-agent-roles",
       "source": "Owner on 7 December 2026 (01:38 Sydney), in the ReddiREDD project chat: \"for our visualisations in the web app we need a way to show that the different agents of Safety, Market, Liquidity, Composer come from Reddi Agent Protocol and that our Researcher is our agent working on our behalf and hiring these agents thru RAP. We dont want to lose the value of the hackathon but need to be clear that if we find a better agent to do the other functions at any time, we can replace these without sacrificing our research agent's workflow\".",
       "asks": [

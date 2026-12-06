@@ -70,7 +70,16 @@ export function Home() {
     <main className="home">
       <section className="hero">
         <h1>Reddi-REDD</h1>
-        <p className="tag">Receipted due diligence for Solana tokens. AI specialist agents read CoinGecko evidence, get paid per token from a RAP Budget on Solana, and every number in the brief is checked against its source.</p>
+        <p className="tag">Receipted due diligence for Solana tokens. AI specialist agents read CoinGecko evidence and every number in the brief is checked against its source.</p>
+        <details className="rap-note">
+          <summary>How the specialists are paid</summary>
+          <p>
+            Payment is an optional layer, not the core of the brief. On a paid run the specialists are hired through the Reddi Agent Protocol
+            (RAP): your wallet opens a capped USDC Budget on Solana that only the four specialist wallets can draw from, a single-use key signs
+            each call, every answer comes with a receipt signed by the specialist&apos;s wallet stating its tokens and cost, and closing the Budget
+            returns what was not used. A synthetic run makes no payment at all.
+          </p>
+        </details>
       </section>
 
       <section className="card">
@@ -147,7 +156,7 @@ export function Home() {
       </section>
 
       <footer className="foot">
-        Market data from <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko</a>. Payments through the Reddi Agent Protocol on Solana. Not investment advice.
+        Market data from <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko</a>. Optional specialist payments through the Reddi Agent Protocol on Solana. Not investment advice.
       </footer>
     </main>
   );
