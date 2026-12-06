@@ -951,6 +951,35 @@
         "handoff/START-HERE.md",
         "docs/DECISIONS.md"
       ]
+    },
+    {
+      "id": "2026-12-06-flow-view-3d",
+      "source": "Owner on 6 December 2026 (23:09 Sydney), in the ReddiREDD project thread: \"the animation looks really basic, we need to make it look a little more stylish, maybe motion and 3d enabled using some of the more popular web libraries out there we can leverage\".",
+      "asks": [
+        {
+          "id": "2026-12-06-flow-view-3d",
+          "summary": "Restyle the run flow view as a 3D, motion-driven scene with popular web libraries (three.js via react-three-fiber, drei, postprocessing; Motion), still driven only by the stored run events, with the 2D view kept for reduced motion and browsers without WebGL."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "2026-12-06-flow-view-3d",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/33",
+          "body_sha256": "2204d307d62729e57d3d211cad5adeb680a1dd22413fa80d823d2757bd708141"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code on the owner's Mac (Remote Control session for the ReddiREDD project thread), asked by the owner on 6 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/33",
+      "owned_paths": [
+        "components/*",
+        "app/runs/[[]id]/RunView.tsx",
+        "app/globals.css",
+        "package.json",
+        "package-lock.json",
+        "planning/intake.json"
+      ]
     }
   ]
 }

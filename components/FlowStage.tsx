@@ -1,0 +1,60 @@
+"use client";
+/**
+ * Picks the flow view: the 3D scene where WebGL is available and the reader has
+ * not asked for reduced motion, otherwise the 2D SVG. Both draw the same state.
+ */
+import { Component, useEffect, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { useReducedMotion } from "motion/react";
+import type { FlowState, Hop } from "../lib/client/flow.ts";
+import { FlowView } from "./FlowView.tsx";
+
+type Props = { state: FlowState; current: Hop | null; animKey: number };
+
+// three.js only runs in the browser; the 2D view stands in while it loads.
+const FlowScene = dynamic(() => import("./FlowScene.tsx"), { ssr: false, loading: () => null });
+
+function webglAvailable(): boolean {
+  try {
+    const c = document.createElement("canvas");
+    return Boolean(c.getContext("webgl2") ?? c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
+/** If the 3D scene throws (a lost GL context, a driver bug), fall back to 2D for this page. */
+class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+export function FlowStage(props: Props) {
+  const reduced = useReducedMotion();
+  const [mode, setMode] = useState<"pending" | "3d" | "2d">("pending");
+  const [forced2d, setForced2d] = useState(false);
+  useEffect(() => setMode(webglAvailable() ? "3d" : "2d"), []);
+  const flat = <FlowView {...props} />;
+  const use3d = mode === "3d" && !reduced && !forced2d;
+  return (
+    <div className="flow-stage">
+      {use3d ? (
+        <Fallback fallback={flat}>
+          <FlowScene {...props} />
+        </Fallback>
+      ) : (
+        flat
+      )}
+      {mode === "3d" && !reduced && (
+        <button className="view-toggle" onClick={() => setForced2d((v) => !v)} aria-pressed={!forced2d}>
+          {forced2d ? "3D view" : "2D view"}
+        </button>
+      )}
+    </div>
+  );
+}

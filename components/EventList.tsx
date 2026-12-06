@@ -1,6 +1,7 @@
 "use client";
 import type { Stamped } from "../src/events.ts";
 import { hop } from "../lib/client/flow.ts";
+import { motion } from "motion/react";
 
 const EXPLORER = (sig: string, cluster: string) => `https://explorer.solana.com/tx/${sig}${cluster}`;
 
@@ -33,7 +34,13 @@ export function EventList({ events, shown, cluster, onPick }: { events: Stamped[
         const h = hop(e);
         const sig = e.type === "budget.opened" || e.type === "budget.closed" ? e.signature : undefined;
         return (
-          <li key={e.seq} className={`ev tone-${h?.tone ?? (e.type === "run.finished" && !e.ok ? "fail" : e.type === "findings.checked" && e.withheld ? "fail" : "info")} ${i === shown - 1 ? "ev-current" : ""}`} onClick={() => onPick(i + 1)}>
+          <motion.li
+            key={e.seq}
+            layout="position"
+            initial={{ opacity: 0, x: 16 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+            className={`ev tone-${h?.tone ?? (e.type === "run.finished" && !e.ok ? "fail" : e.type === "findings.checked" && e.withheld ? "fail" : "info")} ${i === shown - 1 ? "ev-current" : ""}`} onClick={() => onPick(i + 1)}>
             <span className="ev-time">+{((Date.parse(e.at) - t0) / 1000).toFixed(2)}s</span>
             <span className="ev-text">{describe(e)}</span>
             {sig && (
@@ -41,7 +48,7 @@ export function EventList({ events, shown, cluster, onPick }: { events: Stamped[
                 explorer
               </a>
             )}
-          </li>
+          </motion.li>
         );
       })}
     </ol>
