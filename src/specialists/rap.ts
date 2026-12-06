@@ -101,9 +101,12 @@ export function rapSpecialists(session: BudgetSession, asset: ConfirmedAsset): S
       temperature: 0,
     });
     const call: PaidCall = await session.call(pack.role, body);
-    if (call.status !== 200) return [{ text: `${pack.role} specialist unavailable; its call was not charged.`, claims: [] }];
+    if (call.status !== 200) return [{ text: "", claims: [], failure: `${pack.role} specialist unavailable (HTTP ${call.status}); its call was not charged` }];
     const findings = parseFindings(completionText(call.text));
-    if (!findings) return [{ text: `${pack.role} specialist returned output that was not valid findings JSON; withheld.`, claims: [] }];
+    if (!findings) {
+      const capped = call.outputTokens >= MAX_TOKENS[pack.role];
+      return [{ text: "", claims: [], failure: `${pack.role} specialist output was not valid findings JSON${capped ? ` (it used the whole ${MAX_TOKENS[pack.role]}-token output cap)` : ""}` }];
+    }
     return findings;
   };
   const composer = async (input: ComposerInput): Promise<ComposerOutput> => {

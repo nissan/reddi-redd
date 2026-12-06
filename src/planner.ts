@@ -11,13 +11,17 @@ export interface Plan {
   decisions: string[];
 }
 
-/** Token estimates per role; the RAP meter charges actual tokens, so these only size the quote. */
+/**
+ * Token estimates per role; the RAP meter charges actual tokens, so these only size the quote.
+ * Sized from paid devnet runs on 5-6 Dec 2026: the free devnet models reason before answering,
+ * so output dominates (market ~3.3k, liquidity ~2.7k, safety 6.4k-8k, composer ~1k).
+ */
 const ESTIMATE: Record<Step["role"], [number, number]> = {
-  market: [1500, 350],
-  liquidity: [1500, 350],
-  safety: [1500, 350],
-  safety_deep: [2500, 450],
-  composer: [2500, 600],
+  market: [700, 3500],
+  liquidity: [1500, 3000],
+  safety: [700, 6500],
+  safety_deep: [500, 1500],
+  composer: [1000, 1200],
 };
 
 function step(role: Step["role"], reason: string): Step {

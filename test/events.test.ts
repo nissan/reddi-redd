@@ -80,3 +80,16 @@ test("a composer error is redacted before it reaches the brief", async () => {
   assert.doesNotMatch(md, /topsecret/);
   assert.match(md, /api-key=\[redacted\]/);
 });
+
+test("summary checker folds unicode dashes so '24‑hour' is a time window, not a figure", async () => {
+  const { proseNumbers } = await import("../src/claims.ts");
+  assert.deepEqual(proseNumbers("a 24‑hour window, 24–hour volume, 24 hours"), []);
+  assert.deepEqual(proseNumbers("holds 64 % [S4] and 12 pools"), ["64", "12"]);
+});
+
+test("a specialist that produced no usable findings is withheld, not passed", async () => {
+  const { checkFindings } = await import("../src/claims.ts");
+  const [f] = checkFindings([{ text: "", claims: [], failure: "safety specialist output was not valid findings JSON" }], [], "m");
+  assert.equal(f!.status, "withheld");
+  assert.deepEqual(f!.reasons, ["safety specialist output was not valid findings JSON"]);
+});
