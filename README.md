@@ -1,8 +1,6 @@
 # Reddi-REDD
 
-Due diligence for Solana tokens built on CoinGecko data. A researcher confirms the exact mint, AI specialist agents analyse CoinGecko market, pool and holder evidence, and a claim checker ties every number in the brief to the CoinGecko field it came from. The specialists are paid on Solana per call through an existing payment rail (see [Payments](#payments-supporting-layer)); that rail supports the workflow but is not the subject of this entry.
-
-Live app (Solana devnet payments, live CoinGecko data): https://reddi-redd-web.vercel.app
+Receipted due diligence on Solana. A researcher confirms a mint, delegates a RAP Budget, and checks the evidence for each market figure and the signed charge for each specialist.
 
 ## Start or resume
 
@@ -43,17 +41,7 @@ Each figure becomes an observation with its endpoint, JSON pointer, retrieval ti
 
 ## How Solana is used
 
-Briefs are about Solana assets: mints and pools on Solana mainnet, found and analysed through CoinGecko's Solana on-chain endpoints. Solana is also where the specialists get paid, as described below.
-
-## Payments (supporting layer)
-
-The specialists (market, liquidity, safety, and the composer) are separate paid agents. To pay them per call without trusting each other, this project uses the Reddi Agent Protocol (RAP), a payment rail on Solana that we built before the hackathon and use here as a dependency (`@redditech/provider-kit`). It is plumbing for the CoinGecko workflow, not the hackathon work itself.
-
-1. **Budget opens.** Before any agent is hired, the researcher locks a small USDC amount in a Budget account on Solana. Only the listed specialist providers can draw from it, and only for this run.
-2. **Metered calls.** Each specialist call is charged for the model tokens actually used (no flat fee) and returns a receipt the provider signed that names this Budget. The brief marks each receipt as verified or not and shows the charge.
-3. **Budget closes.** When the brief is done the Budget closes and unspent USDC returns. The brief links the open and close transactions on Solana Explorer.
-
-On the hosted app every run is paid in devnet test USDC from a server demo wallet with a daily cap, so judges spend nothing. The synthetic mode (`npm run demo`, or "Synthetic run" in the app) runs the same CoinGecko-to-brief pipeline with no payments.
+Briefs are about Solana assets (mints and pools on Solana mainnet). Each specialist is a paid provider on Reddi Agent Protocol, paid from the researcher's delegated USDC Budget with a signed receipt per call, on devnet for judges and on mainnet for the recorded paid run. The payment integration is in progress; see the [tracker](https://github.com/nissan/reddi-redd/issues/1).
 
 ## Built during the hackathon
 

@@ -983,26 +983,16 @@
     },
     {
       "id": "2026-12-06-claim-checker-score-scale",
-      "source": "Owner on 6 December 2026 (23:42 Sydney), in the ReddiREDD project thread, replying to the recorded demo run where Safety had one finding withheld for 'number 100': \"yes do that, and continue after\". Then, at 23:43 Sydney: \"this is not a reddi agent protocol project so we need to include some small explanation of the flows that are securing the budget and the agents to do specialised work via RAP as auxiliary but not core to the hackathon workflow\".",
+      "source": "Owner on 6 December 2026 (23:42 Sydney), in the ReddiREDD project thread, replying to the recorded demo run where Safety had one finding withheld for 'number 100': \"yes do that, and continue after\".",
       "asks": [
         {
           "id": "2026-12-06-claim-checker-score-scale",
           "summary": "Stop the claim checker withholding a finding that states a cited score's scale (\"89.61 out of 100\" for a score/100 observation), while every other uncited number is still withheld."
-        },
-        {
-          "id": "2026-12-06-rap-auxiliary-explainer",
-          "summary": "Explain briefly, in the app and README, how the Budget and paid specialist calls work through RAP, framed as a supporting layer rather than the core of the CoinGecko hackathon workflow."
         }
       ],
       "mappings": [
         {
           "ask": "2026-12-06-claim-checker-score-scale",
-          "disposition": "issue",
-          "issue": "https://github.com/nissan/reddi-redd/issues/9",
-          "body_sha256": "ad510571c473875f4fe76721954475ac1013735439b5fd5194189badc788d703"
-        },
-        {
-          "ask": "2026-12-06-rap-auxiliary-explainer",
           "disposition": "issue",
           "issue": "https://github.com/nissan/reddi-redd/issues/9",
           "body_sha256": "ad510571c473875f4fe76721954475ac1013735439b5fd5194189badc788d703"
@@ -1014,10 +1004,7 @@
       "owned_paths": [
         "src/claims.ts",
         "test/events.test.ts",
-        "planning/intake.json",
-        "README.md",
-        "app/Home.tsx",
-        "app/globals.css"
+        "planning/intake.json"
       ]
     }
   ]
