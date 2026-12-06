@@ -50,6 +50,10 @@ export function FlowStage(props: Props) {
       ) : (
         flat
       )}
+      <div className="flow-legend" aria-label="Who the agents are">
+        <div><span className="legend-dot ours" /> <strong>Researcher: our agent.</strong> It runs the CoinGecko workflow and checks every figure in the brief.</div>
+        <div><span className="legend-dot rap" /> <strong>Specialists: hired through the Reddi Agent Protocol</strong> for each run. Any of them can be swapped for a better agent without changing the Researcher&apos;s workflow.</div>
+      </div>
       {mode === "3d" && !reduced && (
         <button className="view-toggle" onClick={() => setForced2d((v) => !v)} aria-pressed={!forced2d}>
           {forced2d ? "3D view" : "2D view"}

@@ -121,3 +121,21 @@ input, select { font: inherit; background: var(--panel2); color: var(--ink); bor
 .stat b { color: var(--ink); font-variant-numeric: tabular-nums; font-size: 15px; margin-right: 4px; }
 .stat-pay b { color: var(--pay); }
 @media (max-width: 600px) { .hop-chip { font-size: 10.5px; padding: 3px 8px; } }
+
+/* Who the agents are: ours (Researcher) vs hired through RAP (swappable specialists). */
+.node-card-tag { display: inline-block; margin-bottom: 4px; padding: 1px 7px; border-radius: 999px; font-size: 9.5px; font-weight: 600; letter-spacing: 0.3px; text-transform: uppercase; }
+.tag-ours { background: rgba(245, 185, 66, 0.18); color: #f5c76a; fill: #f5c76a; }
+.tag-rap { background: rgba(155, 123, 255, 0.16); color: #b9a4ff; fill: #b9a4ff; border: 1px dashed rgba(155, 123, 255, 0.55); }
+.node-card.role-ours { border: 1.5px solid rgba(245, 185, 66, 0.75); }
+.node-card.role-rap { border-style: dashed; }
+.node-tag { font-size: 9.5px; font-weight: 600; letter-spacing: 0.3px; text-transform: uppercase; text-anchor: middle; }
+.node-ours rect { stroke: #f5b942; stroke-width: 2.5; }
+.node-rap rect { stroke-dasharray: 6 3; }
+.flow-stage { position: relative; }
+.flow-legend { display: grid; gap: 4px; margin-top: 8px; padding: 8px 12px; font-size: 12px; line-height: 1.45; color: var(--mute); background: rgba(19, 26, 48, 0.55); border: 1px solid var(--line); border-radius: 10px; }
+.flow-legend strong { color: var(--ink); font-weight: 600; }
+.legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; }
+.legend-dot.ours { background: #f5b942; }
+.legend-dot.rap { border: 1.5px dashed #b9a4ff; }
+.node text.node-tag.tag-ours { fill: #f5c76a; }
+.node text.node-tag.tag-rap { fill: #b9a4ff; }

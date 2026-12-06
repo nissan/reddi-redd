@@ -1,8 +1,8 @@
 "use client";
-import { LOGO, type Hop, type NodeId, type FlowState } from "../lib/client/flow.ts";
+import { LOGO, ROLE, type Hop, type NodeId, type FlowState } from "../lib/client/flow.ts";
 
 const POS: Record<NodeId, { x: number; y: number; title: string; sub: string }> = {
-  hub: { x: 450, y: 270, title: "Researcher", sub: "orchestrator + RAP Budget" },
+  hub: { x: 450, y: 270, title: "Researcher", sub: "runs the CoinGecko workflow" },
   market: { x: 170, y: 120, title: "Market", sub: "specialist agent" },
   liquidity: { x: 170, y: 420, title: "Liquidity", sub: "specialist agent" },
   safety: { x: 730, y: 120, title: "Safety", sub: "specialist agent" },
@@ -50,7 +50,8 @@ export function FlowView({ state, current, animKey }: { state: FlowState; curren
         const p = POS[id];
         const n = state.nodes[id];
         return (
-          <g key={id} className={`node node-${n.status} ${id === "coingecko" || id === "solana" ? "node-ext" : ""}`} transform={`translate(${p.x - W / 2} ${p.y - H / 2})`}>
+          <g key={id} className={`node node-${n.status} ${id === "coingecko" || id === "solana" ? "node-ext" : ""} ${ROLE[id] ? `node-${ROLE[id]!.kind}` : ""}`} transform={`translate(${p.x - W / 2} ${p.y - H / 2})`}>
+            {ROLE[id] && <text x={W / 2} y="-7" className={`node-tag tag-${ROLE[id]!.kind}`}>{ROLE[id]!.tag}</text>}
             <rect width={W} height={H} rx="12" />
             {LOGO[id] && <image href={LOGO[id]} x={W / 2 + 11 - p.title.length * 3.8 - 22} y="9" width="18" height="18" />}
             <text x={LOGO[id] ? W / 2 + 11 : W / 2} y="22" className="node-title">{p.title}</text>

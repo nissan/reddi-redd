@@ -10,7 +10,7 @@ import { Float, Html, QuadraticBezierLine, Sparkles, Stars, Trail, useTexture } 
 import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 import { AnimatePresence, motion } from "motion/react";
 import * as THREE from "three";
-import { LOGO, type FlowState, type Hop, type NodeId, type NodeState, type Tone } from "../lib/client/flow.ts";
+import { LOGO, ROLE, type FlowState, type Hop, type NodeId, type NodeState, type Tone } from "../lib/client/flow.ts";
 
 type Vec = [number, number, number];
 
@@ -22,7 +22,7 @@ type Vec = [number, number, number];
 const Portal = createContext<RefObject<HTMLDivElement | null> | null>(null);
 
 const NODES: Record<NodeId, { pos: Vec; title: string; sub: string; kind: "hub" | "agent" | "data" | "chain" }> = {
-  hub: { pos: [0, 0, 0], title: "Researcher", sub: "orchestrator + RAP Budget", kind: "hub" },
+  hub: { pos: [0, 0, 0], title: "Researcher", sub: "runs the CoinGecko workflow", kind: "hub" },
   market: { pos: [-3.1, 1.45, -0.5], title: "Market", sub: "specialist agent", kind: "agent" },
   liquidity: { pos: [-3.1, -1.45, 0.5], title: "Liquidity", sub: "specialist agent", kind: "agent" },
   safety: { pos: [3.1, 1.45, -0.5], title: "Safety", sub: "specialist agent", kind: "agent" },
@@ -86,7 +86,8 @@ function Card({ id, node }: { id: NodeId; node: NodeState }) {
   const below = def.kind === "chain" || id === "liquidity" || id === "composer";
   return (
     <Html {...(portal ? { portal: portal as RefObject<HTMLElement> } : {})} position={[0, below ? -0.78 : def.kind === "hub" ? 1.12 : 0.78, 0]} center distanceFactor={7.5} zIndexRange={[20, 0]} style={{ pointerEvents: "none" }}>
-      <div className={`node-card status-${node.status} ${below ? "card-below" : "card-above"}`}>
+      <div className={`node-card status-${node.status} ${below ? "card-below" : "card-above"} ${ROLE[id] ? `role-${ROLE[id]!.kind}` : ""}`}>
+        {ROLE[id] && <div className={`node-card-tag tag-${ROLE[id]!.kind}`}>{ROLE[id]!.tag}</div>}
         <div className="node-card-title">{LOGO[id] && <img src={LOGO[id]} alt="" className="node-card-logo" />}{def.title}</div>
         <div className="node-card-sub">{node.lines[0] ?? def.sub}</div>
         {node.lines.slice(1, 3).map((l, i) => (

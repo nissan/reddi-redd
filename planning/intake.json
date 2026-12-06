@@ -1055,6 +1055,35 @@
         "README.md",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-07-flow-agent-roles",
+      "source": "Owner on 7 December 2026 (01:38 Sydney), in the ReddiREDD project chat: \"for our visualisations in the web app we need a way to show that the different agents of Safety, Market, Liquidity, Composer come from Reddi Agent Protocol and that our Researcher is our agent working on our behalf and hiring these agents thru RAP. We dont want to lose the value of the hackathon but need to be clear that if we find a better agent to do the other functions at any time, we can replace these without sacrificing our research agent's workflow\".",
+      "asks": [
+        {
+          "id": "2026-12-07-flow-agent-roles",
+          "summary": "In the 2D and 3D flow views, mark the Researcher as our own agent running the CoinGecko workflow, and the four specialists as hired through RAP and swappable, with a short legend saying a better agent can replace any specialist without changing the Researcher's workflow."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "2026-12-07-flow-agent-roles",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/33",
+          "body_sha256": "2204d307d62729e57d3d211cad5adeb680a1dd22413fa80d823d2757bd708141"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (cloud session for the ReddiREDD project thread), asked by the owner on 7 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/33",
+      "owned_paths": [
+        "components/FlowScene.tsx",
+        "components/FlowView.tsx",
+        "components/FlowStage.tsx",
+        "lib/client/flow.ts",
+        "app/globals.css",
+        "planning/intake.json"
+      ]
     }
   ]
 }
