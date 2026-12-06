@@ -4,13 +4,13 @@
  * drawn with three.js. Nothing here invents activity: every packet, pulse and
  * colour comes from `state` and `current`, which come from the stored events.
  */
-import { createContext, useContext, useMemo, useRef, type RefObject } from "react";
+import { Suspense, createContext, useContext, useMemo, useRef, type RefObject } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Float, Html, QuadraticBezierLine, Sparkles, Stars, Trail } from "@react-three/drei";
+import { Float, Html, QuadraticBezierLine, Sparkles, Stars, Trail, useTexture } from "@react-three/drei";
 import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 import { AnimatePresence, motion } from "motion/react";
 import * as THREE from "three";
-import type { FlowState, Hop, NodeId, NodeState, Tone } from "../lib/client/flow.ts";
+import { LOGO, type FlowState, type Hop, type NodeId, type NodeState, type Tone } from "../lib/client/flow.ts";
 
 type Vec = [number, number, number];
 
@@ -87,13 +87,26 @@ function Card({ id, node }: { id: NodeId; node: NodeState }) {
   return (
     <Html {...(portal ? { portal: portal as RefObject<HTMLElement> } : {})} position={[0, below ? -0.78 : def.kind === "hub" ? 1.12 : 0.78, 0]} center distanceFactor={7.5} zIndexRange={[20, 0]} style={{ pointerEvents: "none" }}>
       <div className={`node-card status-${node.status} ${below ? "card-below" : "card-above"}`}>
-        <div className="node-card-title">{def.title}</div>
+        <div className="node-card-title">{LOGO[id] && <img src={LOGO[id]} alt="" className="node-card-logo" />}{def.title}</div>
         <div className="node-card-sub">{node.lines[0] ?? def.sub}</div>
         {node.lines.slice(1, 3).map((l, i) => (
           <div key={i} className="node-card-line">{l}</div>
         ))}
       </div>
     </Html>
+  );
+}
+
+/** A flat brand mark facing the camera, loaded as a texture. */
+function Logo({ url, size, position, rotation }: { url: string; size: number; position: Vec; rotation?: Vec }) {
+  const tex = useTexture(url);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return (
+    <mesh position={position} rotation={rotation}>
+      <planeGeometry args={[size, size]} />
+      <meshBasicMaterial map={tex} transparent toneMapped={false} depthWrite={false} />
+    </mesh>
   );
 }
 
@@ -171,6 +184,10 @@ function DataSource({ node }: { node: NodeState }) {
           <cylinderGeometry args={[0.38, 0.38, 0.09, 64]} />
           <meshStandardMaterial ref={mat} metalness={0.8} roughness={0.25} toneMapped={false} />
         </mesh>
+        <Suspense fallback={null}>
+          <Logo url={LOGO.coingecko!} size={0.62} position={[0, 0, 0.05]} />
+          <Logo url={LOGO.coingecko!} size={0.62} position={[0, 0, -0.05]} rotation={[0, Math.PI, 0]} />
+        </Suspense>
       </group>
       <Card id="coingecko" node={node} />
     </group>
@@ -198,6 +215,9 @@ function Vault({ node }: { node: NodeState }) {
         <torusGeometry args={[0.86, 0.025, 12, 6]} />
         <meshBasicMaterial transparent toneMapped={false} />
       </mesh>
+      <Suspense fallback={null}>
+        <Logo url={LOGO.solana!} size={0.6} position={[0, 0, 0.1]} />
+      </Suspense>
       <Card id="solana" node={node} />
     </group>
   );

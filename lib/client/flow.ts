@@ -141,3 +141,6 @@ export function networkLabel(s: Pick<FlowState, "settlement" | "data">): string 
   const data = s.data === "coingecko-live" ? "Data: CoinGecko live, Solana mainnet tokens" : "Data: recorded synthetic CoinGecko fixtures";
   return `${settle} · ${data} · Inference: free models`;
 }
+
+/** Official brand marks (public/brand), shown on the CoinGecko and Solana nodes in both flow views. */
+export const LOGO: Partial<Record<NodeId, string>> = { coingecko: "/brand/coingecko-symbol.svg", solana: "/brand/solana-logomark.svg" };
