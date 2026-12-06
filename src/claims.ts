@@ -10,6 +10,8 @@ export interface Claim {
 export interface Finding {
   text: string;
   claims: Claim[];
+  /** Set when the specialist produced no usable findings (call failed, output not parseable); always withheld. */
+  failure?: string;
 }
 
 export interface CheckedFinding extends Finding {
@@ -46,7 +48,11 @@ const CITATION = /\[([A-Z]\d+(?:\s*,\s*[A-Z]?\d+)*)\]/g;
  * like "24-hour" or "7 days" are not figures.
  */
 export function proseNumbers(text: string): string[] {
-  const prose = text.replace(CITATION, "").replace(/\b\d+(?:[\s-]?(?:h|hr|hrs|hours?|d|days?|weeks?))\b/gi, "");
+  // Models write non-breaking hyphens, en dashes and narrow spaces ("24‑hour"); fold them first.
+  const prose = text
+    .replace(/[\u2010-\u2015\u2212]/g, "-")
+    .replace(/[\u00a0\u2007\u202f]/g, " ")
+    .replace(CITATION, "").replace(/\b\d+(?:[\s-]?(?:h|hr|hrs|hours?|d|days?|weeks?))\b/gi, "");
   return (prose.match(NUMBER) ?? []).filter((m) => Number.isFinite(parseWritten(m)));
 }
 
@@ -100,6 +106,7 @@ export function checkFindings(findings: Finding[], packs: EvidencePack[], mint: 
   for (const p of packs) for (const o of p.observations) obs.set(o.id, o);
   return findings.map((f) => {
     const reasons: string[] = [];
+    if (f.failure) return { ...f, status: "withheld" as const, reasons: [f.failure] };
     for (const c of f.claims) {
       const o = obs.get(c.observationId);
       if (!o) {
