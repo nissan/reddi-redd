@@ -93,3 +93,18 @@ test("a specialist that produced no usable findings is withheld, not passed", as
   assert.equal(f!.status, "withheld");
   assert.deepEqual(f!.reasons, ["safety specialist output was not valid findings JSON"]);
 });
+
+test("a cited score's scale ('out of 100' for score/100) is not an uncited figure", async () => {
+  const { checkFindings } = await import("../src/claims.ts");
+  const obs = { id: "S5", mint: "m", unit: "score/100", value: 89.6103896103896 };
+  const packs = [{ observations: [obs] }] as never;
+  const claims = [{ observationId: "S5", value: 89.61, unit: "score/100" }];
+  const [ok] = checkFindings([{ text: "The GT score is 89.61 out of 100 [S5].", claims }], packs, "m");
+  assert.equal(ok!.status, "ok", ok!.reasons.join("; "));
+  // Without a scaled claim, 100 is still a figure that needs evidence.
+  const [bad] = checkFindings([{ text: "Holders exceed 100 [S5].", claims: [] }], packs, "m");
+  assert.equal(bad!.status, "withheld");
+  // A stray 200 next to a score/100 claim is still uncited.
+  const [stray] = checkFindings([{ text: "The GT score is 89.61 of 200 [S5].", claims }], packs, "m");
+  assert.equal(stray!.status, "withheld");
+});
