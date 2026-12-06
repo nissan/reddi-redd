@@ -27,6 +27,10 @@ input, select { font: inherit; background: var(--panel2); color: var(--ink); bor
 .tag { color: var(--mute); font-size: 17px; max-width: 680px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin: 20px 0; }
 .card h2 { margin-top: 0; font-size: 18px; }
+.how summary { cursor: pointer; font-weight: 600; font-size: 16px; }
+.how h3 { font-size: 15px; margin: 18px 0 6px; }
+.how ol, .how ul { padding-left: 20px; margin: 6px 0; }
+.how li { margin: 4px 0; line-height: 1.5; }
 .mode { display: flex; gap: 8px; flex-wrap: wrap; }
 .search label, .step { display: block; font-weight: 600; margin: 16px 0 8px; }
 .row { display: flex; gap: 8px; }

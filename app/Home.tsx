@@ -70,7 +70,7 @@ export function Home() {
     <main className="home">
       <section className="hero">
         <h1>Reddi-REDD</h1>
-        <p className="tag">Receipted due diligence for Solana tokens. AI specialist agents read CoinGecko evidence, get paid per token from a RAP Budget on Solana, and every number in the brief is checked against its source.</p>
+        <p className="tag">Due diligence for Solana tokens from CoinGecko data. AI specialist agents analyse CoinGecko market, pool and holder evidence, and every number in the brief is checked against the exact CoinGecko field it came from.</p>
       </section>
 
       <section className="card">
@@ -134,6 +134,27 @@ export function Home() {
         )}
       </section>
 
+      <details className="card how">
+        <summary>How it works, and where the payments fit</summary>
+        <h3>The core: CoinGecko evidence in, checked brief out</h3>
+        <ol>
+          <li>You pick a token and confirm its exact Solana mint, found with CoinGecko on-chain search.</li>
+          <li>The planner reads a CoinGecko baseline and decides which specialists to hire. It adds a deeper Safety pass when holders are concentrated or an authority is live.</li>
+          <li>The orchestrator calls CoinGecko itself and turns each figure into a cited observation (endpoint, field, time, digest). The specialists (market, liquidity, safety) only reason over those observations.</li>
+          <li>A deterministic claim checker withholds any sentence whose numbers don&apos;t match the cited CoinGecko field. A composer writes the summary and may not add figures of its own.</li>
+        </ol>
+        <h3>Supporting layer: paying the specialists on Solana</h3>
+        <p>
+          Each specialist runs as an independent paid agent. To pay them fairly we use the Reddi Agent Protocol (RAP), our existing payment rail on Solana. It was built before this hackathon and is not what this entry is about.
+        </p>
+        <ul>
+          <li><strong>Budget:</strong> before any agent is hired, a small USDC amount is locked in a Budget account on Solana that can only pay the agents on this run.</li>
+          <li><strong>Metered calls:</strong> each specialist charges for the tokens its model actually used and returns a receipt it signed that names this Budget. The brief marks every receipt as verified or not.</li>
+          <li><strong>Close:</strong> when the brief is done the Budget closes and the unspent USDC goes back. The open and close transactions are linked so anyone can check them on Solana Explorer.</li>
+        </ul>
+        <p className="hint">On this site everything is paid in devnet test USDC from our demo wallet. The synthetic mode runs the same CoinGecko-to-brief pipeline with no payments at all.</p>
+      </details>
+
       <section className="card">
         <h2>Recent runs</h2>
         {runs.length === 0 && <p className="hint">No stored runs yet.</p>}
@@ -147,7 +168,7 @@ export function Home() {
       </section>
 
       <footer className="foot">
-        Market data from <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko</a>. Payments through the Reddi Agent Protocol on Solana. Not investment advice.
+        Market data from <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko</a>. Specialists paid on Solana through the Reddi Agent Protocol. Not investment advice.
       </footer>
     </main>
   );
