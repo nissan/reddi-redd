@@ -25,6 +25,9 @@ input, select { font: inherit; background: var(--panel2); color: var(--ink); bor
 .home { max-width: 860px; margin: 0 auto; padding: 32px 16px 64px; }
 .hero h1 { font-size: 40px; margin: 0; letter-spacing: -0.5px; }
 .tag { color: var(--mute); font-size: 17px; max-width: 680px; }
+.rap-note { color: var(--mute); font-size: 14px; max-width: 680px; margin-top: 10px; }
+.rap-note summary { cursor: pointer; color: var(--ink); }
+.rap-note p { margin: 8px 0 0; line-height: 1.5; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin: 20px 0; }
 .card h2 { margin-top: 0; font-size: 18px; }
 .mode { display: flex; gap: 8px; flex-wrap: wrap; }

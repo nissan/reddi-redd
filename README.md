@@ -1,6 +1,6 @@
 # Reddi-REDD
 
-Receipted due diligence on Solana. A researcher confirms a mint, delegates a RAP Budget, and checks the evidence for each market figure and the signed charge for each specialist.
+Receipted due diligence on Solana tokens, built on CoinGecko data. A researcher confirms a mint and gets a brief in which every market figure cites the CoinGecko response it came from and has passed a deterministic claim check. The specialist agents that write it can be paid per call through Reddi Agent Protocol (RAP); that payment rail is auxiliary, and the brief works without it.
 
 ## Start or resume
 
@@ -41,8 +41,22 @@ Each figure becomes an observation with its endpoint, JSON pointer, retrieval ti
 
 ## How Solana is used
 
-Briefs are about Solana assets (mints and pools on Solana mainnet). Each specialist is a paid provider on Reddi Agent Protocol, paid from the researcher's delegated USDC Budget with a signed receipt per call, on devnet for judges and on mainnet for the recorded paid run. The payment integration is in progress; see the [tracker](https://github.com/nissan/reddi-redd/issues/1).
+Briefs are about Solana assets: mints and pools on Solana mainnet, read through CoinGecko's on-chain endpoints. That, the CoinGecko evidence and the claim checker are the hackathon project. Paying the specialists on Solana is an optional layer on top, described next.
 
-## Built during the hackathon
+## How the specialists are paid (Reddi Agent Protocol, auxiliary)
+
+Reddi-REDD is not a Reddi Agent Protocol project. RAP is a pre-existing payment rail it uses so that hiring specialist agents is bounded and auditable. Without it, `npm run demo` runs the same pipeline (CoinGecko evidence, specialists, claim checker, brief) with no wallet, Budget or payment.
+
+When a run is paid (devnet for judges), the flow is:
+
+1. **Quote.** Each specialist (Market, Liquidity, Safety, Composer) is a model behind a RAP provider endpoint. An unpaid request returns HTTP 402 with its wallet and per-token rates, so the price is known before anything is spent.
+2. **Budget.** The researcher's wallet opens one USDC Budget: an on-chain escrow that only the four specialist wallets may draw from, with a hard total cap. A fresh, single-use spender key is generated for the run. The researcher's own key signs only the open and the close.
+3. **Calls.** Each specialist call is signed by the spender. On its first call a provider reserves a slice of the Budget; it can never charge more than that slice.
+4. **Receipts.** Every answer comes with a receipt signed by the provider's wallet. It states the tokens used, the cost and the hashes of the exact request and response, and names this Budget. Reddi-REDD checks the receipt before using the answer, and the brief's Payments section lists each charge.
+5. **Close.** The researcher closes the Budget. Anything not reserved returns to them at once; the rest returns after a short dispute window.
+
+What this secures: specialists are paid only for work they returned, at the rate they published, from a capped Budget the researcher controls, with a signed record of every charge. What it does not do: it doesn't judge the answers. That is the claim checker's job, and a withheld sentence is still paid for, because the work was done.
+
+## Built during the hackathon## Built during the hackathon
 
 This repository was created on 4 December 2026. Everything in `src/`, `fixtures/` and `test/` is new. Reddi Agent Protocol (the payment rail) is a pre-existing dependency.
