@@ -107,6 +107,7 @@ input, select { font: inherit; background: var(--panel2); color: var(--ink); bor
   user-select: none;
 }
 .node-card-title { font-weight: 700; font-size: 13px; letter-spacing: 0.2px; }
+.node-card-logo { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
 .node-card-sub, .node-card-line { color: var(--mute); overflow: hidden; text-overflow: ellipsis; }
 .node-card.status-busy { border-color: var(--info); box-shadow: 0 0 18px rgba(90, 169, 255, 0.45); }
 .node-card.status-done { border-color: rgba(60, 207, 145, 0.8); box-shadow: 0 0 14px rgba(60, 207, 145, 0.3); }

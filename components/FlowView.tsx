@@ -1,5 +1,5 @@
 "use client";
-import type { Hop, NodeId, FlowState } from "../lib/client/flow.ts";
+import { LOGO, type Hop, type NodeId, type FlowState } from "../lib/client/flow.ts";
 
 const POS: Record<NodeId, { x: number; y: number; title: string; sub: string }> = {
   hub: { x: 450, y: 270, title: "Researcher", sub: "orchestrator + RAP Budget" },
@@ -52,7 +52,8 @@ export function FlowView({ state, current, animKey }: { state: FlowState; curren
         return (
           <g key={id} className={`node node-${n.status} ${id === "coingecko" || id === "solana" ? "node-ext" : ""}`} transform={`translate(${p.x - W / 2} ${p.y - H / 2})`}>
             <rect width={W} height={H} rx="12" />
-            <text x={W / 2} y="22" className="node-title">{p.title}</text>
+            {LOGO[id] && <image href={LOGO[id]} x={W / 2 + 11 - p.title.length * 3.8 - 22} y="9" width="18" height="18" />}
+            <text x={LOGO[id] ? W / 2 + 11 : W / 2} y="22" className="node-title">{p.title}</text>
             <text x={W / 2} y="38" className="node-sub">{n.lines[0] ?? p.sub}</text>
             {n.lines.slice(1, 3).map((l, i) => (
               <text key={i} x={W / 2} y={52 + i * 13} className="node-line">{l}</text>
