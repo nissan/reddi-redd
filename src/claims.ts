@@ -40,6 +40,12 @@ export function closeEnough(written: number, source: number, writtenText?: strin
   return false;
 }
 
+/** The denominator of a scaled unit: 100 for "score/100", undefined otherwise. */
+export function scaleOf(unit: string): number | undefined {
+  const m = /\/(\d+)$/.exec(unit);
+  return m ? Number(m[1]) : undefined;
+}
+
 /** Evidence IDs cited in text: [M3], and each ID in a group like [L1, L24]. */
 const CITATION = /\[([A-Z]\d+(?:\s*,\s*[A-Z]?\d+)*)\]/g;
 
@@ -122,7 +128,10 @@ export function checkFindings(findings: Finding[], packs: EvidencePack[], mint: 
     for (const m of proseNumbers(f.text)) {
       const n = parseWritten(m);
       if (!Number.isFinite(n)) continue;
-      if (!f.claims.some((c) => closeEnough(n, c.value, m))) reasons.push(`number ${m} in text has no cited evidence`);
+      if (f.claims.some((c) => closeEnough(n, c.value, m))) continue;
+      // The scale of a cited score ("89.6 out of 100" for a score/100 observation) is part of its unit, not a new figure.
+      if (f.claims.some((c) => scaleOf(c.unit) === n)) continue;
+      reasons.push(`number ${m} in text has no cited evidence`);
     }
     return { ...f, status: reasons.length ? "withheld" : "ok", reasons };
   });

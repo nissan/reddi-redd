@@ -980,6 +980,32 @@
         "package-lock.json",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-06-claim-checker-score-scale",
+      "source": "Owner on 6 December 2026 (23:42 Sydney), in the ReddiREDD project thread, replying to the recorded demo run where Safety had one finding withheld for 'number 100': \"yes do that, and continue after\".",
+      "asks": [
+        {
+          "id": "2026-12-06-claim-checker-score-scale",
+          "summary": "Stop the claim checker withholding a finding that states a cited score's scale (\"89.61 out of 100\" for a score/100 observation), while every other uncited number is still withheld."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "2026-12-06-claim-checker-score-scale",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/9",
+          "body_sha256": "ad510571c473875f4fe76721954475ac1013735439b5fd5194189badc788d703"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (cloud session for the ReddiREDD project thread), asked by the owner on 6 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/9",
+      "owned_paths": [
+        "src/claims.ts",
+        "test/events.test.ts",
+        "planning/intake.json"
+      ]
     }
   ]
 }
