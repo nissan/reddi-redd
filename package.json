@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.web.json",
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "verify": "tsx src/cli/verify.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
