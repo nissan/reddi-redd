@@ -144,3 +144,16 @@ export function networkLabel(s: Pick<FlowState, "settlement" | "data">): string 
 
 /** Official brand marks (public/brand), shown on the CoinGecko and Solana nodes in both flow views. */
 export const LOGO: Partial<Record<NodeId, string>> = { coingecko: "/brand/coingecko-symbol.svg", solana: "/brand/solana-logomark.svg" };
+
+/**
+ * Who each agent is. The Researcher is ours: it runs the CoinGecko workflow and checks
+ * every figure. The specialists are hired per run through the Reddi Agent Protocol and
+ * can be swapped for better agents without changing the Researcher's workflow.
+ */
+export const ROLE: Partial<Record<NodeId, { tag: string; kind: "ours" | "rap" }>> = {
+  hub: { tag: "Our agent", kind: "ours" },
+  market: { tag: "Hired via RAP · swappable", kind: "rap" },
+  liquidity: { tag: "Hired via RAP · swappable", kind: "rap" },
+  safety: { tag: "Hired via RAP · swappable", kind: "rap" },
+  composer: { tag: "Hired via RAP · swappable", kind: "rap" },
+};
