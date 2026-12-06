@@ -10,10 +10,15 @@
   "scripts": {
     "demo": "tsx src/cli/demo.ts",
     "test": "tsx --test test/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.web.json",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.2.0",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0"
   },
@@ -25,6 +30,17 @@
     "@solana/web3.js": "^1.99.0",
     "@x402/core": "2.33.0",
     "@x402/fetch": "2.33.0",
-    "@x402/svm": "2.33.0"
+    "@x402/svm": "2.33.0",
+    "marked": "18.4.0",
+    "next": "16.4.6",
+    "pg": "8.23.1",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "server-only": "0.0.1"
+  },
+  "overrides": {
+    "rpc-websockets": {
+      "uuid": "11.1.0"
+    }
   }
 }

@@ -6,6 +6,7 @@
  * provider carries a spender-signed reserve the provider co-signs. Every answer
  * comes with a reddi.receipt.v2 signed by the provider, verified here.
  */
+import { digest, type AgentRole, type EventSink } from "../events.ts";
 import { createHash, createPrivateKey, randomBytes, sign as edSign } from "node:crypto";
 import { Connection, Keypair, PublicKey, Transaction, type TransactionInstruction } from "@solana/web3.js";
 import { verifyReddiReceiptV2 } from "@redditech/agent-protocol/receipt-v2";
@@ -158,9 +159,39 @@ export class BudgetSession {
   }
 
   /** One paid chat completion against a provider, reserving its slice on first use. */
+  /** Told about each paid call as it starts and ends, for the run's event stream. */
+  onEvent?: EventSink;
+
   async call(role: string, body: string): Promise<PaidCall> {
     const offer = this.offers.find((o) => o.role === role);
     if (!offer) throw new Error(`no provider for ${role}`);
+    const started = Date.now();
+    this.onEvent?.({ type: "specialist.request", role: role as AgentRole, provider: offer.payee.toBase58() });
+    try {
+      const call = await this.callOnce(offer, role, body);
+      this.onEvent?.({
+        type: "specialist.response",
+        role: role as AgentRole,
+        provider: call.provider,
+        status: call.status,
+        ms: Date.now() - started,
+        inputTokens: call.inputTokens,
+        outputTokens: call.outputTokens,
+        costUsdc: call.cost,
+        receiptVerified: call.receiptVerified,
+        ...(call.receipt ? { receiptDigest: digest(call.receipt) } : {}),
+      });
+      return call;
+    } catch (error) {
+      this.onEvent?.({
+        type: "specialist.response", role: role as AgentRole, provider: offer.payee.toBase58(), status: 0, ms: Date.now() - started,
+        inputTokens: 0, outputTokens: 0, costUsdc: "0", receiptVerified: false, error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
+  }
+
+  private async callOnce(offer: ProviderOffer, role: string, body: string): Promise<PaidCall> {
     const sequence = (this.sequences.get(role) ?? 0) + 1;
     this.sequences.set(role, sequence);
     const sign = ed25519Signer(this.spender);

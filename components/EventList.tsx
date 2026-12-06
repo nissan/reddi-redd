@@ -1,0 +1,49 @@
+"use client";
+import type { Stamped } from "../src/events.ts";
+import { hop } from "../lib/client/flow.ts";
+
+const EXPLORER = (sig: string, cluster: string) => `https://explorer.solana.com/tx/${sig}${cluster}`;
+
+export function describe(e: Stamped): string {
+  const h = hop(e);
+  if (h) return h.label;
+  switch (e.type) {
+    case "run.started":
+      return `run started (${e.mode === "live" ? "paid devnet" : "synthetic"}) for "${e.query}"`;
+    case "asset.confirmed":
+      return `confirmed ${e.name} (${e.symbol})`;
+    case "plan.quoted":
+      return `quote ${e.quoteUsdc} USDC for ${e.steps.map((s) => s.role).join(", ")}`;
+    case "findings.checked":
+      return `${e.role}: ${e.passed} finding(s) passed the claim checker${e.withheld ? `, ${e.withheld} withheld (${e.reasons.join("; ")})` : ""}`;
+    case "summary.checked":
+      return e.status === "ok" ? "composer summary passed the check" : `composer summary withheld: ${e.reasons.join("; ")}`;
+    case "run.finished":
+      return e.ok ? `brief ready, charged ${e.totalChargedUsdc} USDC` : `run failed: ${e.error ?? "unknown"}`;
+    default:
+      return (e as Stamped).type;
+  }
+}
+
+export function EventList({ events, shown, cluster, onPick }: { events: Stamped[]; shown: number; cluster: string; onPick: (i: number) => void }) {
+  const t0 = events[0] ? Date.parse(events[0].at) : 0;
+  return (
+    <ol className="events">
+      {events.slice(0, shown).map((e, i) => {
+        const h = hop(e);
+        const sig = e.type === "budget.opened" || e.type === "budget.closed" ? e.signature : undefined;
+        return (
+          <li key={e.seq} className={`ev tone-${h?.tone ?? (e.type === "run.finished" && !e.ok ? "fail" : e.type === "findings.checked" && e.withheld ? "fail" : "info")} ${i === shown - 1 ? "ev-current" : ""}`} onClick={() => onPick(i + 1)}>
+            <span className="ev-time">+{((Date.parse(e.at) - t0) / 1000).toFixed(2)}s</span>
+            <span className="ev-text">{describe(e)}</span>
+            {sig && (
+              <a href={EXPLORER(sig, cluster)} target="_blank" rel="noreferrer" onClick={(x) => x.stopPropagation()}>
+                explorer
+              </a>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

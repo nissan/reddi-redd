@@ -1,0 +1,75 @@
+"use client";
+import type { Hop, NodeId, FlowState } from "../lib/client/flow.ts";
+
+const POS: Record<NodeId, { x: number; y: number; title: string; sub: string }> = {
+  hub: { x: 450, y: 270, title: "Researcher", sub: "orchestrator + RAP Budget" },
+  market: { x: 170, y: 120, title: "Market", sub: "specialist agent" },
+  liquidity: { x: 170, y: 420, title: "Liquidity", sub: "specialist agent" },
+  safety: { x: 730, y: 120, title: "Safety", sub: "specialist agent" },
+  composer: { x: 730, y: 420, title: "Composer", sub: "writes the summary" },
+  coingecko: { x: 450, y: 70, title: "CoinGecko API", sub: "evidence source" },
+  solana: { x: 450, y: 470, title: "Solana", sub: "Budget escrow" },
+};
+
+const EDGES: Array<[NodeId, NodeId]> = [
+  ["hub", "market"],
+  ["hub", "liquidity"],
+  ["hub", "safety"],
+  ["hub", "composer"],
+  ["hub", "coingecko"],
+  ["hub", "solana"],
+];
+
+const W = 150;
+const H = 74;
+
+export function FlowView({ state, current, animKey }: { state: FlowState; current: Hop | null; animKey: number }) {
+  const active = current ? new Set([`${current.from}-${current.to}`, `${current.to}-${current.from}`]) : new Set<string>();
+  return (
+    <svg className="flow" viewBox="0 0 900 540" role="img" aria-label="Agent flow">
+      <defs>
+        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="4" result="b" />
+          <feMerge>
+            <feMergeNode in="b" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      {EDGES.map(([a, b]) => (
+        <line
+          key={`${a}-${b}`}
+          x1={POS[a].x}
+          y1={POS[a].y}
+          x2={POS[b].x}
+          y2={POS[b].y}
+          className={`edge ${active.has(`${a}-${b}`) ? `edge-active tone-${current!.tone}` : ""}`}
+        />
+      ))}
+      {(Object.keys(POS) as NodeId[]).map((id) => {
+        const p = POS[id];
+        const n = state.nodes[id];
+        return (
+          <g key={id} className={`node node-${n.status} ${id === "coingecko" || id === "solana" ? "node-ext" : ""}`} transform={`translate(${p.x - W / 2} ${p.y - H / 2})`}>
+            <rect width={W} height={H} rx="12" />
+            <text x={W / 2} y="22" className="node-title">{p.title}</text>
+            <text x={W / 2} y="38" className="node-sub">{n.lines[0] ?? p.sub}</text>
+            {n.lines.slice(1, 3).map((l, i) => (
+              <text key={i} x={W / 2} y={52 + i * 13} className="node-line">{l}</text>
+            ))}
+          </g>
+        );
+      })}
+      {current && (
+        <g key={animKey}>
+          <circle r="9" className={`packet tone-${current.tone}`} filter="url(#glow)">
+            <animateMotion dur="0.7s" fill="freeze" path={`M${POS[current.from].x},${POS[current.from].y} L${POS[current.to].x},${POS[current.to].y}`} />
+          </circle>
+          <text x={(POS[current.from].x + POS[current.to].x) / 2} y={(POS[current.from].y + POS[current.to].y) / 2 - 14} className={`hop-label tone-${current.tone}`}>
+            {current.label.length > 70 ? current.label.slice(0, 69) + "…" : current.label}
+          </text>
+        </g>
+      )}
+    </svg>
+  );
+}

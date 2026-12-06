@@ -1,0 +1,143 @@
+/**
+ * Pure mapping from run events to what the flow view draws: which hop animates for
+ * an event, and the state of every node after a prefix of the stream. The view and
+ * the replay both fold the same events, so a replay shows exactly what live showed.
+ */
+import type { Stamped } from "../../src/events.ts";
+
+export type NodeId = "hub" | "market" | "liquidity" | "safety" | "composer" | "coingecko" | "solana";
+export type Tone = "info" | "ok" | "pay" | "fail";
+
+export interface Hop {
+  from: NodeId;
+  to: NodeId;
+  label: string;
+  tone: Tone;
+}
+
+export interface NodeState {
+  status: "idle" | "busy" | "done" | "failed";
+  lines: string[];
+}
+
+const AGENTS = ["market", "liquidity", "safety", "composer"] as const;
+
+const short = (s: string, n = 6) => (s.length > 2 * n + 1 ? `${s.slice(0, n)}…${s.slice(-n)}` : s);
+
+/** The endpoint as a judge would read it, without mints or query strings. */
+export function endpointLabel(path: string): string {
+  return path.replace(/\/[1-9A-HJ-NP-Za-km-z]{32,44}/g, "/<mint>").replace(/^\/onchain\/networks\/solana\/tokens\/<mint>/, "token");
+}
+
+export function hop(e: Stamped): Hop | null {
+  switch (e.type) {
+    case "coingecko.call":
+      return { from: "hub", to: "coingecko", label: `${endpointLabel(e.endpoint)} → ${e.status}${e.role !== "planner" ? ` for ${e.role}` : ""}`, tone: e.status < 400 ? "info" : "fail" };
+    case "budget.opened":
+      return { from: "hub", to: "solana", label: `Budget opened, ${e.totalUsdc} ${e.currency} locked`, tone: "pay" };
+    case "budget.closed":
+      return { from: "solana", to: "hub", label: "Budget closed, unspent USDC returns", tone: "pay" };
+    case "specialist.request":
+      return { from: "hub", to: e.role, label: `hire ${e.role}`, tone: "info" };
+    case "specialist.response": {
+      if (e.status !== 200) return { from: e.role, to: "hub", label: `${e.role} failed${e.error ? `: ${e.error}` : ` (HTTP ${e.status})`}, not charged`, tone: "fail" };
+      const paid = e.provider !== "local-fixture";
+      return {
+        from: e.role,
+        to: "hub",
+        label: paid ? `${e.outputTokens} tokens · ${e.costUsdc} USDC · receipt ${e.receiptVerified ? "verified" : "NOT verified"}` : `${e.role} answered (synthetic, no charge)`,
+        tone: paid && !e.receiptVerified ? "fail" : paid ? "pay" : "ok",
+      };
+    }
+    default:
+      return null;
+  }
+}
+
+export function initialNodes(): Record<NodeId, NodeState> {
+  const n = (lines: string[] = []): NodeState => ({ status: "idle", lines });
+  return { hub: n(), market: n(), liquidity: n(), safety: n(), composer: n(), coingecko: n(), solana: n() };
+}
+
+export interface FlowState {
+  nodes: Record<NodeId, NodeState>;
+  chargedUsdc: number;
+  coingeckoCalls: number;
+  finished?: { ok: boolean; error?: string };
+  settlement?: string;
+  data?: string;
+  asset?: string;
+  quote?: string;
+}
+
+/** State of every node after the first `count` events. */
+export function fold(events: Stamped[], count = events.length): FlowState {
+  const s: FlowState = { nodes: initialNodes(), chargedUsdc: 0, coingeckoCalls: 0 };
+  for (const e of events.slice(0, count)) {
+    switch (e.type) {
+      case "run.started":
+        s.settlement = e.settlement;
+        s.data = e.data;
+        s.nodes.hub.status = "busy";
+        break;
+      case "asset.confirmed":
+        s.asset = `${e.name} (${e.symbol}) ${short(e.mint)}`;
+        break;
+      case "plan.quoted":
+        s.quote = e.quoteUsdc;
+        s.nodes.hub.lines = [`quote ${e.quoteUsdc} USDC`, ...e.decisions.slice(0, 1)];
+        break;
+      case "coingecko.call":
+        s.coingeckoCalls += 1;
+        s.nodes.coingecko.status = e.status < 400 ? "done" : "failed";
+        s.nodes.coingecko.lines = [`${s.coingeckoCalls} call${s.coingeckoCalls === 1 ? "" : "s"}`];
+        break;
+      case "budget.opened":
+        s.nodes.solana.status = "busy";
+        s.nodes.solana.lines = [`Budget ${short(e.budget, 4)}`, `${e.totalUsdc} ${e.currency} locked`];
+        break;
+      case "budget.closed":
+        s.nodes.solana.status = "done";
+        s.nodes.solana.lines = [...s.nodes.solana.lines.slice(0, 1), "closed"];
+        break;
+      case "specialist.request":
+        s.nodes[e.role].status = "busy";
+        s.nodes[e.role].lines = ["working…"];
+        break;
+      case "specialist.response": {
+        const paid = e.provider !== "local-fixture";
+        s.nodes[e.role].status = e.status === 200 ? "done" : "failed";
+        if (e.status === 200 && paid) s.chargedUsdc += Number(e.costUsdc);
+        s.nodes[e.role].lines =
+          e.status !== 200
+            ? ["failed, not charged"]
+            : paid
+              ? [`${e.costUsdc} USDC`, e.receiptVerified ? "receipt verified" : "receipt NOT verified", `${(e.ms / 1000).toFixed(1)} s`]
+              : ["synthetic answer", "no charge"];
+        break;
+      }
+      case "findings.checked":
+        if (e.withheld > 0) s.nodes[e.role].status = "failed";
+        s.nodes[e.role].lines = [...s.nodes[e.role].lines, `${e.passed} passed${e.withheld ? `, ${e.withheld} withheld` : ""}`];
+        break;
+      case "summary.checked":
+        s.nodes.composer.status = e.status === "ok" ? "done" : "failed";
+        s.nodes.composer.lines = [...s.nodes.composer.lines, e.status === "ok" ? "summary passed" : "summary withheld"];
+        break;
+      case "run.finished":
+        s.finished = { ok: e.ok, ...(e.error ? { error: e.error } : {}) };
+        s.nodes.hub.status = e.ok ? "done" : "failed";
+        s.nodes.hub.lines = [e.ok ? "brief ready" : "run failed", `charged ${e.totalChargedUsdc} USDC`];
+        for (const a of AGENTS) if (s.nodes[a].status === "busy") s.nodes[a].status = "failed";
+        if (s.nodes.composer.status === "idle" && s.settlement === "none") s.nodes.composer.lines = ["paid runs only"];
+        break;
+    }
+  }
+  return s;
+}
+
+export function networkLabel(s: Pick<FlowState, "settlement" | "data">): string {
+  const settle = s.settlement === "solana-devnet" ? "Settlement: Solana devnet (test USDC)" : s.settlement === "solana-mainnet-beta" ? "Settlement: Solana mainnet" : "Settlement: none (synthetic run, nothing paid)";
+  const data = s.data === "coingecko-live" ? "Data: CoinGecko live, Solana mainnet tokens" : "Data: recorded synthetic CoinGecko fixtures";
+  return `${settle} · ${data} · Inference: free models`;
+}
