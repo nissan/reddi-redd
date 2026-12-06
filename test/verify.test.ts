@@ -214,3 +214,22 @@ test("SC-024-04: the verifier reads no environment or key, and a recording holds
   assert.equal(out.budget.payer, payer.publicKey.toBase58());
   assert.deepEqual(failures(verifyRecording(out)), []);
 });
+
+const RECORDED = join(ROOT, "fixtures", "runs", "2026-12-06-jup-devnet.json");
+
+test("SC-024-01: the committed devnet recording verifies with no keys", () => {
+  const rec = JSON.parse(readFileSync(RECORDED, "utf8")) as Recording;
+  const r = verifyRecording(rec);
+  assert.deepEqual(failures(r), []);
+  assert.equal(rec.network, "solana-devnet");
+  assert.equal(r.calls.filter((c) => c.status === 200).length, 4);
+  assert.equal(formatUnits(r.totalUnits), rec.brief.payments!.calls.reduce((t, c) => t + Number(c.cost), 0).toFixed(6));
+});
+
+test("SC-024-02: an edited charge in the committed recording fails", () => {
+  const rec = JSON.parse(readFileSync(RECORDED, "utf8")) as Recording;
+  rec.brief.payments!.calls[0]!.cost = "0.000001";
+  const r = verifyRecording(rec);
+  assert.equal(r.ok, false);
+  assert.match(failures(r).join("\n"), /payment 1 \(market\) states 0\.000001/);
+});
