@@ -4,7 +4,9 @@ import { marked } from "marked";
 import type { Stamped } from "../../../src/events.ts";
 import { fold, hop, networkLabel } from "../../../lib/client/flow.ts";
 import { schedule } from "../../../lib/client/replay.ts";
-import { FlowView } from "../../../components/FlowView.tsx";
+import { FlowStage } from "../../../components/FlowStage.tsx";
+import { Counter } from "../../../components/Counter.tsx";
+import { motion } from "motion/react";
 import { EventList } from "../../../components/EventList.tsx";
 
 marked.use({ renderer: { html: () => "" } });
@@ -97,13 +99,13 @@ export function RunView({ id }: { id: string }) {
 
       <section className="stage">
         <div className="flow-wrap">
-          <FlowView state={state} current={current} animKey={shown} />
+          <FlowStage state={state} current={current} animKey={shown} />
           {nextBeat?.compressedFromMs && replay?.playing && (
             <div className="thinking">specialist thinking: {(nextBeat.compressedFromMs / 1000).toFixed(1)} s real time, compressed</div>
           )}
           <div className="totals">
-            <span>CoinGecko calls: {state.coingeckoCalls}</span>
-            <span>Charged: {state.chargedUsdc.toFixed(6)} USDC</span>
+            <span className="stat"><b><Counter value={state.coingeckoCalls} digits={0} /></b> CoinGecko calls</span>
+            <span className="stat stat-pay"><b><Counter value={state.chargedUsdc} digits={6} /></b> USDC charged</span>
             <span>
               Event {shown} of {events.length}
               {run?.status === "running" ? " (more coming)" : ""}
@@ -143,7 +145,13 @@ export function RunView({ id }: { id: string }) {
 
       {state.finished && !state.finished.ok && <p className="error">The run failed: {state.finished.error}. Anything charged is listed above; the Budget is closed.</p>}
       {run?.briefMarkdown && caughtUp && (
-        <section className="brief" dangerouslySetInnerHTML={{ __html: marked.parse(run.briefMarkdown) as string }} />
+        <motion.section
+          className="brief"
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          dangerouslySetInnerHTML={{ __html: marked.parse(run.briefMarkdown) as string }}
+        />
       )}
     </main>
   );
