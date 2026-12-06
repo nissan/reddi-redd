@@ -64,6 +64,7 @@ export function renderMarkdown(b: Brief): string {
     L.push("", `## ${s.role[0]!.toUpperCase()}${s.role.slice(1)}`);
     for (const f of s.findings) {
       if (f.status === "ok") L.push(`- ${f.text}`);
+      else if (!f.text) L.push(`- _Withheld: ${f.reasons.join("; ")}._`);
       else L.push(`- _Withheld by the claim checker: ${f.reasons.join("; ")}._`);
     }
   }

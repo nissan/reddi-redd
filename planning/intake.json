@@ -922,6 +922,37 @@
       ]
     },
     {
+      "id": "2026-12-06-web-first-paid-run-fixes",
+      "source": "Verify step of #9: first paid devnet run from the hosted judge app (run 3f139c3f, Budget AmLNW5Av7vtSKyp9vi98zunQ3ujaCKQszR1K3tsYGXFC, 6 Dec 2026) showed the summary withheld over a non-breaking hyphen in '24-hour', a safety parse failure counted as passed, and a quote 2.5x under the charge.",
+      "state": "working",
+      "asks": [
+        {
+          "id": "verify-fixes",
+          "summary": "Fix the three defects the first hosted paid run exposed"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "verify-fixes",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/9",
+          "body_sha256": "ad510571c473875f4fe76721954475ac1013735439b5fd5194189badc788d703"
+        }
+      ],
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/9",
+      "owner": "Claude Code (Opus 5.5), branch claude/project-thread-bu5ytk",
+      "owned_paths": [
+        "src/claims.ts",
+        "src/specialists/rap.ts",
+        "src/brief.ts",
+        "src/planner.ts",
+        "test/events.test.ts",
+        "planning/intake.json",
+        "handoff/START-HERE.md",
+        "docs/DECISIONS.md"
+      ]
+    },
+    {
       "id": "2026-12-06-flow-view-3d",
       "source": "Owner on 6 December 2026 (23:09 Sydney), in the ReddiREDD project thread: \"the animation looks really basic, we need to make it look a little more stylish, maybe motion and 3d enabled using some of the more popular web libraries out there we can leverage\".",
       "asks": [
