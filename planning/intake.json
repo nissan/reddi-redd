@@ -1023,6 +1023,40 @@
       ]
     },
     {
+      "id": "2026-12-06-keyless-verify",
+      "source": "Owner on 6 December 2026 (23:42 Sydney), in the ReddiREDD project thread, after PRs 45 and 46 merged: \"yes do that, and continue after\". Next smallest open outcome without a deploy: #40.",
+      "asks": [
+        {
+          "id": "2026-12-06-keyless-verify",
+          "summary": "Let a judge verify a recorded paid run's receipts and charges with one command, no keys or funds: record full signed receipts with each paid call, add npm run verify, and commit a recorded devnet run once the owner allows one paid devnet run."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "2026-12-06-keyless-verify",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/40",
+          "body_sha256": "dbb17027c75229ba8ce537dc6609889df37fa147dd82ef72c7065e5b83d9716a"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code on the owner's Mac (Remote Control session for the ReddiREDD project thread), asked by the owner on 6 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/40",
+      "owned_paths": [
+        "src/verify/*",
+        "src/cli/verify.ts",
+        "src/rap/budget.ts",
+        "src/runner.ts",
+        "src/brief.ts",
+        "src/cli/demo.ts",
+        "test/verify.test.ts",
+        "fixtures/runs/**",
+        "package.json",
+        "README.md",
+        "planning/intake.json"
+      ]
+    },
+    {
       "id": "2026-12-06-rap-auxiliary-explainer",
       "source": "Owner on 6 December 2026 (23:43 Sydney), in the ReddiREDD project thread: \"this is not a reddi agent protocol project so we need to include some small explanation of the flows that are securing the budget and the agents to do specialised work via RAP as auxiliary but not core to the hackathon workflow\".",
       "asks": [

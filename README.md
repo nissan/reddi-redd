@@ -57,6 +57,17 @@ When a run is paid (devnet for judges), the flow is:
 
 What this secures: specialists are paid only for work they returned, at the rate they published, from a capped Budget the researcher controls, with a signed record of every charge. What it does not do: it doesn't judge the answers. That is the claim checker's job, and a withheld sentence is still paid for, because the work was done.
 
-## Built during the hackathon## Built during the hackathon
+### Check a paid run's payments yourself
+
+A paid run can be recorded (`npm run demo -- ... --rap <providers> --record run.json`): the brief, each provider's published wallet and token rates, the Budget, and for every paid call the exact request and response bytes and the provider's signed receipt. The recording holds public addresses and signatures only, never a key. Anyone can check it with no keys, no funds and no `.env`: `fixtures/runs/2026-12-06-jup-devnet.json` is a real paid devnet brief on Jupiter (JUP), four specialists charged 0.001438 USDC from Budget [`9SR8Mt…8hRsq`](https://explorer.solana.com/address/9SR8MtJ2gchCFPXtuyCpVUsmrgHBETHXoziQEfB8hRsq?cluster=devnet).
+
+```bash
+npm run verify -- fixtures/runs/2026-12-06-jup-devnet.json            # signatures, hashes, charges, the brief's Payments section
+npm run verify -- fixtures/runs/2026-12-06-jup-devnet.json --online   # also: Budget open/close transactions and provider registrations, on public RPC
+```
+
+For each receipt it checks the provider's signature against its published wallet, that the receipt hashes the recorded request and response, that it names the recorded Budget and payer, that each provider's receipts form one unbroken chain, and that the charge equals the stated tokens at the provider's published rates (rounded up to a whole micro-USDC). The brief's Payments record and Markdown must state the same figures. It prints one line per receipt and a total, and exits non-zero on any failure.
+
+## Built during the hackathon
 
 This repository was created on 4 December 2026. Everything in `src/`, `fixtures/` and `test/` is new. Reddi Agent Protocol (the payment rail) is a pre-existing dependency.

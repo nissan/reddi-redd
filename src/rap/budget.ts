@@ -29,6 +29,8 @@ export interface ProviderOffer {
   programId: PublicKey;
   mint: PublicKey;
   minOpenSlotsLeft: bigint;
+  /** Published token rates from the 402 offer, decimal strings per million tokens. */
+  price: { inputPerMillion: string; outputPerMillion: string };
   raw: Record<string, unknown>;
 }
 
@@ -36,6 +38,8 @@ export interface PaidCall {
   role: string;
   provider: string;
   status: number;
+  /** The exact request body sent, kept so a recorded run can be re-checked against its receipt. */
+  request: string;
   text: string;
   inputTokens: number;
   outputTokens: number;
@@ -66,7 +70,7 @@ export async function discover(role: string, url: string, network: RapNetwork, f
     body: JSON.stringify({ messages: [{ role: "user", content: "quote" }], max_tokens: 16 }),
   });
   if (res.status !== 402) throw new Error(`${role}: expected 402 with the price, got ${res.status}`);
-  const quote = (await res.json()) as { budget?: Record<string, string>; metered?: { currency: string } };
+  const quote = (await res.json()) as { budget?: Record<string, string>; metered?: { currency: string; inputPerMillion?: string; outputPerMillion?: string } };
   const offer = quote.budget;
   if (offer?.scheme !== "budget") throw new Error(`${role}: provider takes no Budgets`);
   if (offer.network !== SOLANA_GENESIS_HASHES[network]) throw new Error(`${role}: provider is on another network`);
@@ -80,6 +84,7 @@ export async function discover(role: string, url: string, network: RapNetwork, f
     programId: new PublicKey(offer.programId!),
     mint: new PublicKey(offer.mint),
     minOpenSlotsLeft: BigInt(offer.minOpenSlotsLeft!),
+    price: { inputPerMillion: String(quote.metered.inputPerMillion ?? ""), outputPerMillion: String(quote.metered.outputPerMillion ?? "") },
     raw: offer,
   };
 }
@@ -220,7 +225,7 @@ export class BudgetSession {
     }
     const text = await res.text();
     if (res.status !== 200) {
-      const failed: PaidCall = { role, provider: offer.payee.toBase58(), status: res.status, text, inputTokens: 0, outputTokens: 0, cost: "0", receipt: null, receiptVerified: false };
+      const failed: PaidCall = { role, provider: offer.payee.toBase58(), status: res.status, request: body, text, inputTokens: 0, outputTokens: 0, cost: "0", receipt: null, receiptVerified: false };
       this.calls.push(failed);
       return failed;
     }
@@ -233,6 +238,7 @@ export class BudgetSession {
       role,
       provider: offer.payee.toBase58(),
       status: 200,
+      request: body,
       text,
       inputTokens: metered?.inputTokens ?? 0,
       outputTokens: metered?.outputTokens ?? 0,
