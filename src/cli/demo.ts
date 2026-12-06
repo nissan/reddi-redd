@@ -16,6 +16,7 @@ import { Keypair } from "@solana/web3.js";
 import { renderMarkdown, type Brief } from "../brief.ts";
 import type { ConfirmedAsset } from "../evidence/types.ts";
 import type { RapNetwork } from "../rap/budget.ts";
+import type { Recording } from "../verify/recording.ts";
 import { CoinGeckoClient } from "../evidence/coingecko.ts";
 import { FixtureTransport, HttpTransport, type Plan, type Transport } from "../evidence/transport.ts";
 import { confirm, resolve } from "../mapping.ts";
@@ -42,6 +43,7 @@ const { values } = parseArgs({
     out: { type: "string" },
     json: { type: "boolean", default: false },
     events: { type: "string" },
+    record: { type: "string" },
     rap: { type: "string" },
     network: { type: "string", default: "devnet" },
     "max-budget": { type: "string", default: "1" },
@@ -67,6 +69,8 @@ if (values.help) {
   --rap <origin>        hire the REDD providers at this origin (e.g. https://redd-providers.vercel.app),
                         paying from a new RAP Budget opened by BUYER_KEYPAIR_PATH's wallet
   --network <net>       devnet (default) or mainnet, for --rap
+  --record <file>       with --rap, write the run's recording (brief, signed receipts, exact
+                        request/response bytes, public addresses only) for npm run verify
   --max-budget <usdc>   the most the Budget may lock (default 1)
   --stock <rwa-id>      tokenized stock brief: compare every Solana wrapper of a CoinGecko RWA
                         (fixtures: acme-corp, initech, globex; live: e.g. the id from /rwas/list).
@@ -158,7 +162,8 @@ async function paidBrief(origin: string, asset: ConfirmedAsset): Promise<Brief> 
   if (!rpcUrl) throw new Error("mainnet needs SOLANA_RPC_URL");
   const payer = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(keyPath, "utf8")) as number[]));
   const maxTotal = BigInt(Math.round(Number(values["max-budget"]) * 1e6));
-  return runPaidBrief({ client, asset, origin, network, rpcUrl, payer, maxTotal, emit: events.emit, log });
+  const record = values.record ? (r: Recording) => writeFileSync(values.record!, JSON.stringify(r, null, 2) + "\n") : undefined;
+  return runPaidBrief({ client, asset, origin, network, rpcUrl, payer, maxTotal, emit: events.emit, log, record });
 }
 
 async function stockBrief(rwaId: string): Promise<void> {

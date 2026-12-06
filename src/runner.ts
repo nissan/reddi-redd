@@ -3,7 +3,7 @@
  * stream as it goes. Shared by the CLI and the web app so both tell the same story.
  */
 import { Connection, type Keypair } from "@solana/web3.js";
-import type { Brief, PaymentRecord } from "./brief.ts";
+import { renderMarkdown, type Brief, type PaymentRecord } from "./brief.ts";
 import type { CoinGeckoClient } from "./evidence/coingecko.ts";
 import type { ConfirmedAsset } from "./evidence/types.ts";
 import { roleForEndpoint, redact, usdc, type EventSink } from "./events.ts";
@@ -11,6 +11,7 @@ import { BudgetSession, discover, type RapNetwork } from "./rap/budget.ts";
 import { runBrief } from "./run.ts";
 import { rapSpecialists } from "./specialists/rap.ts";
 import { DEVNET_FLOOR } from "./tariff.ts";
+import { RECORDING_FORMAT, type Recording } from "./verify/recording.ts";
 
 export const PAID_ROLES = ["market", "liquidity", "safety", "composer"] as const;
 
@@ -43,6 +44,8 @@ export interface PaidRunInput {
   maxTotal: bigint;
   emit: EventSink;
   log?: (line: string) => void;
+  /** Given the run's recording (#40) when the brief is done: public data only, for `npm run verify`. */
+  record?: (recording: Recording) => void;
 }
 
 /** Paid run: open a RAP Budget, hire the four providers, close the Budget, attach the payment record. */
@@ -86,5 +89,32 @@ export async function runPaidBrief(input: PaidRunInput): Promise<Brief> {
     throw failure;
   }
   emit({ type: "run.finished", ok: true, totalChargedUsdc: charged });
-  return { ...brief, payments };
+  const paid: Brief = { ...brief, payments };
+  input.record?.(recordingOf(session, offers, paid));
+  return paid;
+}
+
+/** Everything `npm run verify` needs and nothing secret: no payer or spender key is read here. */
+export function recordingOf(session: BudgetSession, offers: Awaited<ReturnType<typeof discover>>[], brief: Brief): Recording {
+  const first = offers[0]!;
+  const p = brief.payments!;
+  return {
+    format: RECORDING_FORMAT,
+    recordedAt: new Date().toISOString(),
+    network: session.network,
+    programId: first.programId.toBase58(),
+    mint: first.mint.toBase58(),
+    budget: {
+      address: p.budget,
+      createdSlot: session.createdSlot.toString(),
+      payer: session.payer.publicKey.toBase58(),
+      total: p.total,
+      openSignature: p.openSignature,
+      ...(p.closeSignature ? { closeSignature: p.closeSignature } : {}),
+    },
+    providers: offers.map((o) => ({ role: o.role, url: o.url, payee: o.payee.toBase58(), currency: o.currency, ...o.price })),
+    calls: session.calls.map((c) => ({ role: c.role, status: c.status, request: c.request, response: c.text, receipt: c.receipt })),
+    brief,
+    briefMarkdown: renderMarkdown(brief),
+  };
 }
