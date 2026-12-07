@@ -12,3 +12,15 @@ CoinGecko requests this run: 4 (de-duplicated)
 exit=0
 Mode: live CoinGecko + Solana mainnet mint accounts
 CoinGecko requests this run: 4 (de-duplicated)
+=== 2026-12-07T15:00:00Z npm run -s demo -- --stock tesla --live --out fixtures/rwa-live/brief-tesla-nyse-open.md ===
+Mode: live CoinGecko + Solana mainnet mint accounts
+CoinGecko requests this run: 3 (de-duplicated)
+exit=0
+=== 2026-12-07T15:00:06Z npm run -s demo -- --stock tesla --live --json --out fixtures/rwa-live/brief-tesla-nyse-open.json ===
+Mode: live CoinGecko + Solana mainnet mint accounts
+CoinGecko requests this run: 3 (de-duplicated)
+exit=0
+=== 2026-12-07T15:00:07Z npm run -s demo -- --stock nvidia --live --out fixtures/rwa-live/brief-nvidia-nyse-open.md ===
+Mode: live CoinGecko + Solana mainnet mint accounts
+CoinGecko requests this run: 3 (de-duplicated)
+exit=0
