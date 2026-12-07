@@ -14,9 +14,21 @@ Framing: the Researcher is our agent and runs the CoinGecko workflow. The specia
 | 6 | Payments section, then the Budget on Solana Explorer (devnet) | Solana devnet · test USDC | When the brief is done, the Budget closes and unused USDC goes back. This run cost a fraction of a cent, and every charge and receipt can be checked on chain. |
 | 7 | Same run, Replay at 1/10x | Replay of the same run at one tenth speed | Here is the same run replayed at one tenth speed. Long model thinking is compressed and labelled with its real duration, so you can follow every message, payment and result. |
 | 8 | Phone width: home, then the run in the portrait 2D flow | Same web app on a phone · wallet connect is optional | The same web app works on a phone. Connecting a wallet is optional: it only shows your address, signs nothing, and the demo wallet still pays. |
+| 8b | **Record live in the booth.** Terminal in a fresh clone with no `.env`: `npm run verify -- fixtures/runs/2026-12-06-jup-devnet.json --online`; let the PASS lines and VERIFIED print | Recorded devnet run fixture · keyless check | And you don't have to trust our video. Clone the repo and run one command, with no keys and no wallet. It re-checks every receipt's signature, recomputes every charge, and confirms the Budget on chain. |
 | 9 | Tesla tokenized-stock brief in the repo (fixtures/rwa-live/brief-tesla.md) | Live CoinGecko data · Solana mainnet mint reads | The same researcher also checks tokenized stocks, comparing every Solana wrapper of a stock by peg gap, liquidity and issuer controls. Reddi-REDD: receipted due diligence, built on CoinGecko and Solana. Market data from CoinGecko. Not investment advice. |
 
 ## Booth notes
 - Scene 4 runs in real time (a live paid run can take one to three minutes). The rough cut speeds it up to fit the line; for the final cut, either keep it sped up with a "sped up" caption or trim the wait.
 - Say "devnet test USDC", never just "USDC", for the paid run.
 - End with the CoinGecko attribution and "Not investment advice".
+
+## Before you record the booth shots
+- Browser: a fresh profile or private window, signed out of GitHub and Vercel.
+- Terminal: `git clone https://github.com/nissan/reddi-redd && cd reddi-redd && npm install`, large font, empty scrollback, no `.env`.
+- Check every frame for keys, RPC URLs with keys, `op` output and private tabs. Re-record rather than blur.
+
+## If something goes wrong on camera
+- `--online` hits an RPC rate limit: run without `--online` and say "and with one flag it checks the chain too".
+- The run page looks cramped: use the 2D view toggle; it shows the same events.
+
+Log the finished video in [the collateral index](../collateral/README.md) with its evidence class, and keep the file in the project files, not in git.

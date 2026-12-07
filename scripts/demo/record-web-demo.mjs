@@ -5,6 +5,9 @@
 //   npm i --no-save playwright-core@1.57.0
 //   node scripts/demo/record-web-demo.mjs --out ~/code/reddi-redd-captures/demo
 //
+// Scenes marked "booth": true (a terminal shot) are not recorded here; record them
+// live in the booth. Their voice line is still generated.
+//
 // Flags:
 //   --base <url>     web app (default https://reddi-redd-web.vercel.app)
 //   --run <id>       reuse an existing run instead of pressing "Run the agents"
@@ -214,7 +217,7 @@ if (!FFMPEG) {
 }
 const probe = (f) => Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).toString().trim());
 const parts = [];
-for (const s of scenes) {
+for (const s of scenes.filter((x) => !x.booth)) {
   const clip = join(OUT, "clips", `${s.id}.webm`);
   const silent = join(OUT, "clips", `${s.id}.mp4`);
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", clip, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30", "-vf", `scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=0x0b0b14`, silent]);
@@ -232,7 +235,7 @@ writeFileSync(list, parts.map((p) => `file '${p}'`).join("\n"));
 execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", join(OUT, "reddi-redd-demo-roughcut.mp4")]);
 // Silent full-length version for re-recording the voice in the booth.
 const silentList = join(OUT, "concat-silent.txt");
-writeFileSync(silentList, scenes.map((s) => `file '${join(OUT, "clips", `${s.id}.mp4`)}'`).join("\n"));
+writeFileSync(silentList, scenes.filter((x) => !x.booth).map((s) => `file '${join(OUT, "clips", `${s.id}.mp4`)}'`).join("\n"));
 execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", silentList, "-c", "copy", join(OUT, "reddi-redd-demo-silent.mp4")]);
 console.log("rough cut", join(OUT, "reddi-redd-demo-roughcut.mp4"), probe(join(OUT, "reddi-redd-demo-roughcut.mp4")).toFixed(1) + "s");
 console.log("silent", join(OUT, "reddi-redd-demo-silent.mp4"), probe(join(OUT, "reddi-redd-demo-silent.mp4")).toFixed(1) + "s");
