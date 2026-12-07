@@ -2,26 +2,33 @@
 
 Receipted due diligence on Solana tokens, built on CoinGecko data. A researcher confirms a mint and gets a brief in which every market figure cites the CoinGecko response it came from and has passed a deterministic claim check. The specialist agents that write it can be paid per call through Reddi Agent Protocol (RAP); that payment rail is auxiliary, and the brief works without it.
 
-## Start or resume
+**Try it:** [reddi-redd-web.vercel.app](https://reddi-redd-web.vercel.app). Type a token name (try `JUP`), confirm the mint, accept the plan and watch the agents work. Live runs use live CoinGecko data for Solana mainnet tokens and are paid in devnet test USDC from our demo wallet, so they cost you nothing. **Demo video (≤3 min):** link added at submission.
 
-The [delivery tracker](https://github.com/nissan/reddi-redd/issues/1) links the outcome contracts. The repository handoff is being introduced under [issue 2](https://github.com/nissan/reddi-redd/issues/2). If this checkout contains only this README, use the [bootstrap branch](https://github.com/nissan/reddi-redd/tree/workbench/bootstrap-handoff) for the handoff until its pull request lands.
+AI Agents track entry for the CoinGecko Long Tail hackathon.
 
-In a checkout with the delivery kit, open `AGENTS.md` (Claude starts with `CLAUDE.md`), then `handoff/START-HERE.md`. Run `python3 -B scripts/check.py` to check the delivery records. The current deliverable is a design and handoff. Product execution evidence belongs on the corresponding outcome issues.
+| Agents at work (slowed replay available) | Checked brief | Payments and evidence | Plan and price first |
+| --- | --- | --- | --- |
+| ![Agent flow](docs/screenshots/01-agent-flow.jpg) | ![Brief](docs/screenshots/02-brief.jpg) | ![Payments and evidence](docs/screenshots/03-payments-evidence.jpg) | ![Plan and quote](docs/screenshots/04-plan-quote.jpg) |
 
-## Run the demo
+Screenshots: paid devnet run on Jupiter (JUP), 6 Dec 2026, live CoinGecko data. Every `[M2]`-style tag in the brief links a sentence to the CoinGecko response it came from.
 
-Node 20 or newer. No keys are needed for the fixture demo.
+## Run it
+
+Node 20 or newer. No keys are needed for the fixture demo or the local web app's synthetic mode.
 
 ```bash
 npm install
-npm run demo                               # synthetic fixtures: search "ACME", confirm candidate 1, print a cited brief
+npm run dev                                # web app on http://localhost:3000 (synthetic mode without keys)
+npm run demo                               # CLI: search "ACME", confirm candidate 1, print a cited brief (synthetic)
 npm run demo -- --query ACME               # lists two "ACME" mints and stops: you must confirm one
 npm run demo -- --query ACME --select 2    # the mint-only token with a live mint authority (planner adds a deep Safety pass)
 npm run demo -- --query nothingburger      # no match: asks for a mint, hires nobody
+npm run demo -- --stock acme-corp          # tokenized stock brief: every Solana wrapper vs the share (synthetic)
+npm run verify -- fixtures/runs/2026-12-06-jup-devnet.json   # check a real paid run's receipts, no keys needed
 npm test
 ```
 
-With a CoinGecko key, copy `.env.example` to `.env`, set `COINGECKO_API_KEY` and `COINGECKO_PLAN`, and add `--live` with a real `--query` or `--mint`.
+With a CoinGecko key, copy `.env.example` to `.env`, set `COINGECKO_API_KEY` and `COINGECKO_PLAN`, and add `--live` with a real `--query`, `--mint` or `--stock` (for example `--stock tesla`). The web app's live paid mode needs the variables listed at the end of `.env.example`.
 
 Fixture runs are labelled **synthetic** in every citation. They prove the pipeline, not any market fact.
 
@@ -36,12 +43,23 @@ The orchestrator, not the specialists, calls CoinGecko, so every figure can be c
 | Listed-coin join (optional) | `/coins/solana/contract/{mint}`, `/coins/markets` |
 | Safety baseline | `/onchain/networks/solana/tokens/{mint}/info` |
 | Deep Safety pass (Analyst) | `/onchain/networks/solana/tokens/{mint}/top_holders` |
+| Tokenized stock: the RWA and its Solana wrappers | `/rwas/{id}` (with `tokens`, `tokenized_market_data`), `/rwas/{id}/market_chart` |
+| Tokenized stock: the real share price | `/derivatives/underlyings` (`underlying_type=rwa`) |
+| Tokenized stock: each wrapper's on-chain price and reserve | `/onchain/simple/networks/solana/token_price/{mints}` |
 
 Each figure becomes an observation with its endpoint, JSON pointer, retrieval time and response digest. A deterministic claim checker withholds any sentence whose numbers don't match the cited observation's value, unit and mint. Missing, explicitly null and plan-restricted fields are reported as such and never inferred.
 
+The tokenized stock brief (`--stock`) compares every Solana wrapper of a stock that CoinGecko lists (for Tesla: xStocks, Ondo and others) on peg gap to the real share, pool reserve and issuer controls. With `--x402` it buys the x402-served endpoints per call in mainnet USDC instead of using the API key, and each paid figure cites its settlement transaction ([recorded Tesla run](fixtures/rwa-live/brief-tesla-x402.md)).
+
+Attribution: the web app footer and every brief name CoinGecko as the data source.
+
 ## How Solana is used
 
-Briefs are about Solana assets: mints and pools on Solana mainnet, read through CoinGecko's on-chain endpoints. That, the CoinGecko evidence and the claim checker are the hackathon project. Paying the specialists on Solana is an optional layer on top, described next.
+- **The subject.** Every brief is about a Solana asset: a mint and its pools on Solana mainnet, read through CoinGecko's on-chain endpoints. That, the CoinGecko evidence and the claim checker are the hackathon project.
+- **Mint accounts.** For tokenized stocks the brief reads each wrapper's mint over Solana RPC and explains its Token-2022 issuer controls (permanent delegate, pause switch, scaled UI amount multiplier), which naive safety checks misread as rug signals. A paused wrapper is flagged as unable to settle.
+- **Paying for data on Solana.** With `--x402`, CoinGecko data is bought per call in USDC on Solana mainnet under a fixed ceiling, call cap and kill switch; the settlement transaction is recorded in the evidence.
+- **Paying the specialists (optional, devnet for judges).** One USDC Budget on Solana pays the four specialist agents, with signed receipts anyone can check. See the next section.
+- **Wallet connect.** On Android Chrome the web app can connect a wallet through Mobile Wallet Adapter (Wallet Standard on desktop) and shows its devnet address. It signs nothing; runs stay paid by the demo wallet.
 
 ## How the specialists are paid (Reddi Agent Protocol, auxiliary)
 
@@ -70,4 +88,10 @@ For each receipt it checks the provider's signature against its published wallet
 
 ## Built during the hackathon
 
-This repository was created on 4 December 2026. Everything in `src/`, `fixtures/` and `test/` is new. Reddi Agent Protocol (the payment rail) is a pre-existing dependency.
+This repository was created on 4 December 2026. Everything in `app/`, `components/`, `lib/`, `src/`, `providers/`, `fixtures/` and `test/` is new: the CoinGecko evidence packs and claim checker, the four specialist providers, the tokenized stock brief, x402 data payments, the keyless run verifier and the judge web app with its animated flow and slowed replay. Reddi Agent Protocol (the payment rail) is a pre-existing dependency.
+
+## Delivery
+
+Work is planned and tracked as GitHub issues ([tracker #1](https://github.com/nissan/reddi-redd/issues/1)), with decisions in [docs/DECISIONS.md](docs/DECISIONS.md) and the contract in [AGENTS.md](AGENTS.md). Agents resuming work start at `handoff/START-HERE.md` and check the delivery records with `python3 -B scripts/check.py`.
+
+Market data provided by [CoinGecko](https://www.coingecko.com/en/api). Not investment advice.
