@@ -1175,6 +1175,35 @@
       ]
     },
     {
+      "id": "2026-12-07-submission-readme",
+      "source": "Owner on 7 December 2026 (20:39 Sydney) answered \"yes\" to checking every Superteam Earn submission field against what we have and closing the gaps; small gaps (README sections, attribution) fixed via PRs, no submission.",
+      "asks": [
+        {
+          "id": "2026-12-07-submission-readme",
+          "summary": "Bring the README up to the AI Agents listing: live app link and video placeholder at the top, 2-4 screenshots, web app and tokenized stock run steps, tokenized stock and x402 endpoints in How CoinGecko API is used, a fuller How Solana is used, a current Built during the hackathon section and visible CoinGecko attribution."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "2026-12-07-submission-readme",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/13",
+          "body_sha256": "45dd7c6cc1bf1aa905b317d0275d2b6ebf2479b3cd94ec858c301a5811506e71"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (cloud session for the ReddiREDD project thread \"Check submission forms against our collateral\"), asked by the owner on 7 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/13",
+      "owned_paths": [
+        "README.md",
+        "docs/screenshots/01-agent-flow.jpg",
+        "docs/screenshots/02-brief.jpg",
+        "docs/screenshots/03-payments-evidence.jpg",
+        "docs/screenshots/04-plan-quote.jpg",
+        "planning/intake.json"
+      ]
+    },
+    {
       "id": "2026-12-07-demo-video-kit",
       "source": "Owner on 7 December 2026 (19:46 Sydney): \"did we do a demo script and video for us to record over in video booth so we can have this to add to our submission?\"; then chose \"Fresh devnet run (recommended)\" on the card asking whether the video uses a fresh paid devnet run.",
       "asks": [
