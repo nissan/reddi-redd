@@ -38,9 +38,19 @@ export function FlowStage(props: Props) {
   const reduced = useReducedMotion();
   const [mode, setMode] = useState<"pending" | "3d" | "2d">("pending");
   const [forced2d, setForced2d] = useState(false);
-  useEffect(() => setMode(webglAvailable() ? "3d" : "2d"), []);
-  const flat = <FlowView {...props} />;
-  const use3d = mode === "3d" && !reduced && !forced2d;
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    // Phones get the portrait 2D layout by default; the 3D scene is too small to read there.
+    const mq = window.matchMedia("(max-width: 640px)");
+    const sync = () => setNarrow(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    setMode(webglAvailable() ? "3d" : "2d");
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  const [forced3d, setForced3d] = useState(false);
+  const flat = <FlowView {...props} compact={narrow} />;
+  const use3d = mode === "3d" && !reduced && (narrow ? forced3d : !forced2d);
   return (
     <div className="flow-stage">
       {use3d ? (
@@ -55,8 +65,8 @@ export function FlowStage(props: Props) {
         <div><span className="legend-dot rap" /> <strong>Specialists: hired through the Reddi Agent Protocol</strong> for each run. Any of them can be swapped for a better agent without changing the Researcher&apos;s workflow.</div>
       </div>
       {mode === "3d" && !reduced && (
-        <button className="view-toggle" onClick={() => setForced2d((v) => !v)} aria-pressed={!forced2d}>
-          {forced2d ? "3D view" : "2D view"}
+        <button className="view-toggle" onClick={() => (narrow ? setForced3d((v) => !v) : setForced2d((v) => !v))} aria-pressed={use3d}>
+          {use3d ? "2D view" : "3D view"}
         </button>
       )}
     </div>

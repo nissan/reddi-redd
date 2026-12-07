@@ -1,4 +1,5 @@
 "use client";
+import { WalletConnect } from "../components/WalletConnect.tsx";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -81,6 +82,8 @@ export function Home() {
           </p>
         </details>
       </section>
+
+      <WalletConnect />
 
       <section className="card">
         <div className="mode">

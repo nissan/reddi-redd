@@ -142,3 +142,25 @@ input, select { font: inherit; background: var(--panel2); color: var(--ink); bor
 .legend-dot.rap { border: 1.5px dashed #b9a4ff; }
 .node text.node-tag.tag-ours { fill: #f5c76a; }
 .node text.node-tag.tag-rap { fill: #b9a4ff; }
+
+/* Phones (issue 21): stack the run header, and keep labels readable at 360 px. */
+@media (max-width: 640px) {
+  .run-head { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .run-head h1 { font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+  .flow-compact .node-title { font-size: 15px; }
+  .flow-compact .node-sub, .flow-compact .node-line { font-size: 11.5px; }
+  .flow-compact .hop-label { font-size: 13px; }
+  .flow-legend { font-size: 12.5px; }
+  .home h1 { font-size: 34px; }
+  .card { padding: 16px; }
+  .mono, code { overflow-wrap: anywhere; }
+}
+
+/* Optional wallet connect (issue 21). */
+.wallet { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 12px 0 0; }
+.wallet .hint, .wallet .error { flex-basis: 100%; margin: 2px 0 0; }
+.wallet-btn { padding: 6px 12px; }
+.wallet-addr { padding: 4px 10px; border-radius: 999px; background: rgba(60, 207, 145, 0.14); color: var(--ok); }
+.wallet-net { font-size: 12.5px; color: #f5c76a; }
+.wallet-list { display: grid; gap: 6px; flex-basis: 100%; }
+.wallet-list button { display: flex; align-items: center; gap: 8px; text-align: left; }
