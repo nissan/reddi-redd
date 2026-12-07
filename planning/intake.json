@@ -1111,6 +1111,40 @@
         "app/globals.css",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-07-web-phone-ready",
+      "source": "Owner on 7 December 2026 (18:29 Sydney): Reddi-REDD stays a web app only, \"we will have just the web app which can be mobile enabled\", handed to the web app thread; then chose \"Also add wallet connect\" on the card asking how far phone support should go (Phantom/Solflare connect via Mobile Wallet Adapter that shows the address; runs stay paid by the demo wallet).",
+      "asks": [
+        {
+          "id": "2026-12-07-web-phone-ready",
+          "summary": "Make the hosted web app usable on phones: every screen at 360 px without horizontal scroll, a portrait flow layout, a web app manifest and icon, optional wallet connect through Mobile Wallet Adapter on Android Chrome (Wallet Standard on desktop) showing the devnet address, clear decline and wrong-network messages, and an iOS explanation."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "2026-12-07-web-phone-ready",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/21",
+          "body_sha256": "89d21bf9067cb7c87da170b35dd930bf838b89818f6318deadc0c38e08eb13ad"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (cloud session for the ReddiREDD project thread), asked by the owner on 7 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/21",
+      "owned_paths": [
+        "components/WalletConnect.tsx",
+        "components/FlowView.tsx",
+        "components/FlowStage.tsx",
+        "app/Home.tsx",
+        "app/manifest.ts",
+        "app/globals.css",
+        "public/icon.svg",
+        "package.json",
+        "package-lock.json",
+        "docs/DECISIONS.md",
+        "planning/intake.json"
+      ]
     }
   ]
 }
