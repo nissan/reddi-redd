@@ -1147,6 +1147,34 @@
       ]
     },
     {
+      "id": "2026-12-07-nyse-open-run",
+      "source": "Nissan in the ReddiREDD project thread, 7 Dec 2026 18:06 AEDT: 'can you schedule and run 1. as that time I will be asleep and we want to know the outcome' (item 1 = the #28 live brief during NYSE regular hours). 18:07 AEDT chose 'Stage key in a private file now' on the decision card. The job ran unattended on his Mac at 2026-12-07T15:00Z (10:00 ET).",
+      "state": "working",
+      "asks": [
+        {
+          "id": "nyse-open-run",
+          "summary": "Schedule and run the #28 tokenized stock brief during NYSE regular hours and report the outcome"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "nyse-open-run",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/28",
+          "body_sha256": "e0e978d0b9765e7174f8136568b96bd8fdbc366a9344e94f06b10f31f1419a12"
+        }
+      ],
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/28",
+      "owner": "Claude Code (builder), branch claude/project-thread-px55dk",
+      "owned_paths": [
+        "planning/intake.json",
+        "fixtures/rwa-live/brief-tesla-nyse-open.md",
+        "fixtures/rwa-live/brief-tesla-nyse-open.json",
+        "fixtures/rwa-live/brief-nvidia-nyse-open.md",
+        "fixtures/rwa-live/brief-runs.log"
+      ]
+    },
+    {
       "id": "2026-12-07-demo-video-kit",
       "source": "Owner on 7 December 2026 (19:46 Sydney): \"did we do a demo script and video for us to record over in video booth so we can have this to add to our submission?\"; then chose \"Fresh devnet run (recommended)\" on the card asking whether the video uses a fresh paid devnet run.",
       "asks": [
