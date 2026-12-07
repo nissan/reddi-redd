@@ -57,7 +57,7 @@ for (const s of scenes) {
 console.log("voice seconds", voiceSec);
 
 // 2. Browser. Headless Chrome records video without a cursor, so draw one.
-const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
+const browser = await chromium.launch({ channel: "chrome", headless: true, args: [`--window-size=${W},${H}`, "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
 const cursorAndCaption = `
   addEventListener('DOMContentLoaded', () => {
     const c = document.createElement('div');
@@ -118,6 +118,7 @@ async function homeToQuote(page, upTo) {
   if (await live.isEnabled()) await clickSlow(page, live);
   const q = page.locator("#q");
   await clickSlow(page, q);
+  await q.fill(""); // the field starts with "JUP" prefilled
   await q.pressSequentially("JUP", { delay: 160 });
   await clickSlow(page, page.locator("form.search button[type=submit]"));
   const cand = page.locator("button.cand", { hasText: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN" });
@@ -152,6 +153,7 @@ writeFileSync(join(OUT, "run-id.txt"), runId + "\n");
 
 const openFinished = async (page) => {
   await page.goto(`${BASE}/runs/${runId}`, { waitUntil: "networkidle" });
+  await page.locator("input.scrub:not([disabled])").waitFor({ timeout: 60000 }); // disabled until the run has loaded
   await page.locator("input.scrub").focus();
   await page.keyboard.press("End");
   await page.locator("section.brief").waitFor({ timeout: 30000 });
@@ -184,6 +186,7 @@ await scene("s6-pay", null, async (page) => {
 
 await scene("s7-replay", null, async (page) => {
   await page.goto(`${BASE}/runs/${runId}`, { waitUntil: "networkidle" });
+  await page.locator("input.scrub:not([disabled])").waitFor({ timeout: 60000 }); // disabled until the run has loaded
   await page.locator("input.scrub").focus();
   await page.keyboard.press("End");
   await sleep(500);
