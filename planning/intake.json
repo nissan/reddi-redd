@@ -1145,6 +1145,32 @@
         "docs/DECISIONS.md",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-07-demo-video-script",
+      "source": "Owner on 7 December 2026 (19:46 Sydney), in the ReddiREDD project thread: \"did we do a demo script and video for us to record over in video booth so we can have this to add to our submission?\"",
+      "asks": [
+        {
+          "id": "2026-12-07-demo-video-script",
+          "summary": "Write a shot-by-shot script, at most 3 minutes, for the owner to record over for the submission video; the recording itself is the owner's."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "2026-12-07-demo-video-script",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/13",
+          "body_sha256": "45dd7c6cc1bf1aa905b317d0275d2b6ebf2479b3cd94ec858c301a5811506e71"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code on the owner's Mac (Remote Control session for the ReddiREDD project thread), asked by the owner on 7 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/13",
+      "owned_paths": [
+        "docs/collateral/DEMO-SCRIPT.md",
+        "docs/collateral/README.md",
+        "planning/intake.json"
+      ]
     }
   ]
 }

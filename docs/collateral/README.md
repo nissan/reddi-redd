@@ -16,6 +16,10 @@ Keep everything that could go into the ≤3 min demo video, the 2–4 submission
 
 **Not captured yet:** no screenshots, screen recordings or terminal casts exist.
 
+## Demo video
+
+The shot-by-shot script for the ≤3 min submission video is in [DEMO-SCRIPT.md](DEMO-SCRIPT.md). No recording exists yet.
+
 ## Capture next
 
 1. Terminal recording (asciinema or screen capture) of `npm run demo -- --stock tesla --live` during NYSE hours (closes #28 too).
