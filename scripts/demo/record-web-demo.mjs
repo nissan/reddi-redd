@@ -1,0 +1,238 @@
+// Records the Reddi-REDD web demo as one silent clip per scene, plus a draft
+// voiceover per scene (macOS `say`) and a rough cut with the voice laid over.
+//
+// Run on a Mac with Google Chrome installed:
+//   npm i --no-save playwright-core@1.57.0
+//   node scripts/demo/record-web-demo.mjs --out ~/code/reddi-redd-captures/demo
+//
+// Flags:
+//   --base <url>     web app (default https://reddi-redd-web.vercel.app)
+//   --run <id>       reuse an existing run instead of pressing "Run the agents"
+//   --no-voice       skip `say` and the rough cut
+//
+// A fresh paid run spends devnet test USDC from the app's demo wallet (about
+// 0.002). The owner approved one such run for the video on 7 Dec 2026.
+// The recorder never types secrets and only visits the public web app,
+// Solana Explorer (devnet) and the public GitHub repository.
+
+import { chromium } from "playwright-core";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from "node:fs";
+import { join, resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import os from "node:os";
+
+const args = process.argv.slice(2);
+const flag = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
+const BASE = flag("--base", "https://reddi-redd-web.vercel.app");
+const OUT = resolve(flag("--out", join(os.homedir(), "code/reddi-redd-captures/demo")).replace(/^~/, os.homedir()));
+const REUSE = flag("--run", null);
+const VOICE = !args.includes("--no-voice");
+const here = dirname(fileURLToPath(import.meta.url));
+const scenes = JSON.parse(readFileSync(join(here, "scenes.json"), "utf8"));
+const W = 1440, H = 900;
+mkdirSync(join(OUT, "clips"), { recursive: true });
+mkdirSync(join(OUT, "voice"), { recursive: true });
+mkdirSync(join(OUT, "raw"), { recursive: true });
+
+const has = (bin) => { try { execFileSync("which", [bin], { stdio: "ignore" }); return true; } catch { return false; } };
+const FFMPEG = has("ffmpeg");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// 1. Voice first, so each scene can hold for at least its line.
+const voiceSec = {};
+for (const s of scenes) {
+  voiceSec[s.id] = s.voice.split(/\s+/).length / 2.6; // estimate if no `say`
+  if (!VOICE || !has("say")) continue;
+  const f = join(OUT, "voice", `${s.id}.aiff`);
+  execFileSync("say", ["-r", "175", "-o", f, s.voice]);
+  if (has("afinfo")) {
+    const m = /estimated duration: ([\d.]+)/.exec(execFileSync("afinfo", [f]).toString());
+    if (m) voiceSec[s.id] = Number(m[1]);
+  }
+}
+console.log("voice seconds", voiceSec);
+
+// 2. Browser. Headless Chrome records video without a cursor, so draw one.
+const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
+const cursorAndCaption = `
+  addEventListener('DOMContentLoaded', () => {
+    const c = document.createElement('div');
+    c.id = '__cur';
+    c.style.cssText = 'position:fixed;z-index:99999;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.85);border:2px solid #9945FF;box-shadow:0 0 12px #14F195;pointer-events:none;transform:translate(-50%,-50%);left:-40px;top:-40px;transition:left .05s linear, top .05s linear';
+    document.body.appendChild(c);
+    addEventListener('mousemove', (e) => { c.style.left = e.clientX + 'px'; c.style.top = e.clientY + 'px'; }, true);
+    addEventListener('mousedown', () => { c.style.transform = 'translate(-50%,-50%) scale(.7)'; }, true);
+    addEventListener('mouseup', () => { c.style.transform = 'translate(-50%,-50%)'; }, true);
+    const cap = document.createElement('div');
+    cap.id = '__cap';
+    cap.style.cssText = 'position:fixed;z-index:99998;left:16px;bottom:16px;padding:6px 12px;border-radius:8px;background:rgba(10,10,20,.78);color:#fff;font:600 14px system-ui;letter-spacing:.2px;pointer-events:none;max-width:80vw';
+    cap.textContent = window.__caption || '';
+    document.body.appendChild(cap);
+  });`;
+
+async function scene(id, opts, body) {
+  const s = scenes.find((x) => x.id === id);
+  const ctx = await browser.newContext({ viewport: opts?.viewport ?? { width: W, height: H }, deviceScaleFactor: 1, isMobile: !!opts?.isMobile, hasTouch: !!opts?.isMobile, userAgent: opts?.userAgent, recordVideo: { dir: join(OUT, "raw"), size: opts?.viewport ?? { width: W, height: H } } });
+  await ctx.addInitScript(`window.__caption = ${JSON.stringify(s.caption)};` + cursorAndCaption);
+  const page = await ctx.newPage();
+  const t0 = Date.now();
+  const out = await body(page);
+  const hold = voiceSec[id] * 1000 + 1200 - (Date.now() - t0);
+  if (hold > 0) await sleep(hold);
+  const v = page.video();
+  await ctx.close();
+  const dest = join(OUT, "clips", `${id}.webm`);
+  renameSync(await v.path(), dest);
+  console.log("clip", dest, ((Date.now() - t0) / 1000).toFixed(1) + "s");
+  return out;
+}
+
+async function glide(page, locator) {
+  const b = await locator.boundingBox();
+  if (!b) return;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 25 });
+  await sleep(250);
+}
+async function clickSlow(page, locator) { await glide(page, locator); await locator.click(); }
+async function scrollTo(page, locator) {
+  await locator.evaluate((el) => el.scrollIntoView({ behavior: "smooth", block: "start" }));
+  await sleep(1200);
+}
+
+// Scenes 1-4 share one page in reality (home -> quote -> run), but are cut as
+// separate clips so each can be paced to its line. Scenes 2-4 replay the
+// same steps up to the point each scene starts.
+async function homeToQuote(page, upTo) {
+  await page.goto(BASE, { waitUntil: "networkidle" });
+  await page.mouse.move(W / 2, H / 3);
+  if (upTo === "home") {
+    await sleep(3000);
+    await clickSlow(page, page.locator("summary", { hasText: "How the specialists are paid" }));
+    return;
+  }
+  const live = page.locator("button", { hasText: "Paid run on Solana devnet" });
+  if (await live.isEnabled()) await clickSlow(page, live);
+  const q = page.locator("#q");
+  await clickSlow(page, q);
+  await q.pressSequentially("JUP", { delay: 160 });
+  await clickSlow(page, page.locator("form.search button[type=submit]"));
+  const cand = page.locator("button.cand", { hasText: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN" });
+  await cand.waitFor({ timeout: 30000 });
+  if (upTo === "find") { await glide(page, cand); return; }
+  await clickSlow(page, cand);
+  await page.locator(".quote").waitFor({ timeout: 60000 });
+  await scrollTo(page, page.locator(".quote"));
+  if (upTo === "quote") { await glide(page, page.locator(".quote button.go")); return; }
+}
+
+await scene("s1-home", null, (p) => homeToQuote(p, "home"));
+await scene("s2-find", null, (p) => homeToQuote(p, "find"));
+await scene("s3-quote", null, (p) => homeToQuote(p, "quote"));
+
+let runId = REUSE;
+await scene("s4-run", null, async (page) => {
+  if (runId) {
+    await page.goto(`${BASE}/runs/${runId}`, { waitUntil: "networkidle" });
+  } else {
+    await homeToQuote(page, "quote");
+    await clickSlow(page, page.locator(".quote button.go"));
+    await page.waitForURL(/\/runs\//, { timeout: 60000 });
+    runId = page.url().split("/runs/")[1].split(/[?#]/)[0];
+    console.log("run id", runId);
+  }
+  await page.mouse.move(W - 200, H - 120, { steps: 10 });
+  await page.locator("section.brief").waitFor({ timeout: 8 * 60000 });
+  await sleep(1500);
+});
+writeFileSync(join(OUT, "run-id.txt"), runId + "\n");
+
+const openFinished = async (page) => {
+  await page.goto(`${BASE}/runs/${runId}`, { waitUntil: "networkidle" });
+  await page.locator("input.scrub").focus();
+  await page.keyboard.press("End");
+  await page.locator("section.brief").waitFor({ timeout: 30000 });
+  await sleep(800);
+};
+
+await scene("s5-brief", null, async (page) => {
+  await openFinished(page);
+  const brief = page.locator("section.brief");
+  await scrollTo(page, brief.locator("h2", { hasText: "Market" }));
+  await glide(page, brief.locator("h2", { hasText: "Market" }).locator("xpath=following-sibling::ul[1]/li[1]"));
+  await sleep(2500);
+  await scrollTo(page, brief.locator("h2", { hasText: "Evidence" }));
+  await glide(page, brief.locator("h2", { hasText: "Evidence" }).locator("xpath=following-sibling::ul[1]/li[2]"));
+});
+
+await scene("s6-pay", null, async (page) => {
+  await openFinished(page);
+  const brief = page.locator("section.brief");
+  await scrollTo(page, brief.locator("h2", { hasText: "Payments" }));
+  const budget = brief.locator("h2", { hasText: "Payments" }).locator("xpath=following-sibling::ul[1]//a").first();
+  await glide(page, budget);
+  await sleep(1500);
+  const href = await budget.getAttribute("href");
+  if (href?.startsWith("https://explorer.solana.com/")) {
+    await page.goto(href, { waitUntil: "domcontentloaded" });
+    await sleep(6000);
+  }
+});
+
+await scene("s7-replay", null, async (page) => {
+  await page.goto(`${BASE}/runs/${runId}`, { waitUntil: "networkidle" });
+  await page.locator("input.scrub").focus();
+  await page.keyboard.press("End");
+  await sleep(500);
+  await page.locator("select[aria-label='Replay speed']").selectOption({ label: "1/10x" });
+  await clickSlow(page, page.locator(".controls button", { hasText: "Replay" }));
+  await page.mouse.move(W - 200, H - 120, { steps: 10 });
+});
+
+await scene("s8-phone", { viewport: { width: 390, height: 844 }, isMobile: true, userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36" }, async (page) => {
+  await page.goto(BASE, { waitUntil: "networkidle" });
+  await sleep(2500);
+  await page.mouse.wheel(0, 500);
+  await sleep(2000);
+  await page.goto(`${BASE}/runs/${runId}`, { waitUntil: "networkidle" });
+});
+
+await scene("s9-close", null, async (page) => {
+  await page.goto("https://github.com/nissan/reddi-redd/blob/main/fixtures/rwa-live/brief-tesla.md", { waitUntil: "domcontentloaded" });
+  await sleep(2500);
+  await page.mouse.wheel(0, 450);
+  await sleep(3000);
+  await page.mouse.wheel(0, 450);
+});
+
+await browser.close();
+
+// 3. Rough cut: each clip padded or sped up to its line, voice laid over, then joined.
+if (!FFMPEG) {
+  console.log("ffmpeg not found: silent clips and voice files are ready; no rough cut made.");
+  process.exit(0);
+}
+const probe = (f) => Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).toString().trim());
+const parts = [];
+for (const s of scenes) {
+  const clip = join(OUT, "clips", `${s.id}.webm`);
+  const silent = join(OUT, "clips", `${s.id}.mp4`);
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", clip, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30", "-vf", `scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=0x0b0b14`, silent]);
+  const voice = join(OUT, "voice", `${s.id}.aiff`);
+  if (!existsSync(voice)) continue;
+  const v = probe(silent), a = probe(voice) + 0.8;
+  const speed = v > a + 2 ? v / a : 1; // long live run: speed up to fit the line
+  const part = join(OUT, "clips", `${s.id}.voiced.mp4`);
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", silent, "-i", voice, "-filter_complex", `[0:v]setpts=PTS/${speed.toFixed(3)},tpad=stop_mode=clone:stop_duration=2[v];[1:a]apad[a]`, "-map", "[v]", "-map", "[a]", "-t", a.toFixed(2), "-r", "30", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ar", "48000", part]);
+  if (speed > 1) console.log(`${s.id}: sped up ${speed.toFixed(1)}x in the rough cut (silent clip keeps real time)`);
+  parts.push(part);
+}
+const list = join(OUT, "concat.txt");
+writeFileSync(list, parts.map((p) => `file '${p}'`).join("\n"));
+execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", join(OUT, "reddi-redd-demo-roughcut.mp4")]);
+// Silent full-length version for re-recording the voice in the booth.
+const silentList = join(OUT, "concat-silent.txt");
+writeFileSync(silentList, scenes.map((s) => `file '${join(OUT, "clips", `${s.id}.mp4`)}'`).join("\n"));
+execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", silentList, "-c", "copy", join(OUT, "reddi-redd-demo-silent.mp4")]);
+console.log("rough cut", join(OUT, "reddi-redd-demo-roughcut.mp4"), probe(join(OUT, "reddi-redd-demo-roughcut.mp4")).toFixed(1) + "s");
+console.log("silent", join(OUT, "reddi-redd-demo-silent.mp4"), probe(join(OUT, "reddi-redd-demo-silent.mp4")).toFixed(1) + "s");

@@ -1145,6 +1145,35 @@
         "docs/DECISIONS.md",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-07-demo-video-kit",
+      "source": "Owner on 7 December 2026 (19:46 Sydney): \"did we do a demo script and video for us to record over in video booth so we can have this to add to our submission?\"; then chose \"Fresh devnet run (recommended)\" on the card asking whether the video uses a fresh paid devnet run.",
+      "asks": [
+        {
+          "id": "2026-12-07-demo-video-kit",
+          "summary": "Produce a booth-ready demo kit for the submission video: an updated scene-by-scene script (RAP as auxiliary, our Researcher vs swappable RAP specialists, phone view), a silent screen recording of the hosted web app with one fresh paid devnet run, a generated draft voiceover and a rough cut under 3 minutes."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "2026-12-07-demo-video-kit",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/13",
+          "body_sha256": "45dd7c6cc1bf1aa905b317d0275d2b6ebf2479b3cd94ec858c301a5811506e71"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (cloud session for the ReddiREDD project thread), asked by the owner on 7 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/13",
+      "owned_paths": [
+        "scripts/demo/record-web-demo.mjs",
+        "scripts/demo/scenes.json",
+        "docs/demo/DEMO-SCRIPT.md",
+        "docs/collateral/README.md",
+        "docs/DECISIONS.md",
+        "planning/intake.json"
+      ]
     }
   ]
 }
