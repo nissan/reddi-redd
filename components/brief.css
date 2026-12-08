@@ -1,0 +1,72 @@
+/* Finished brief: answers, sentence audit, receipts (#58, #42). Kept apart from globals.css so parallel work on the run view doesn't collide. */
+.brief2 { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 22px 20px; margin-top: 16px; overflow-wrap: anywhere; }
+.brief2 h2 { font-size: 24px; margin: 0; }
+.brief2 h3 { font-size: 17px; margin: 22px 0 8px; }
+.brief2 h4 { font-size: 14px; margin: 14px 0 6px; color: var(--mute); }
+.brief2 .muted { color: var(--mute); }
+.brief2 .small { font-size: 13px; }
+.brief2-head p { margin: 4px 0; }
+.brief2 .synthetic { background: rgba(245, 185, 66, 0.12); border: 1px solid rgba(245, 185, 66, 0.4); border-radius: 8px; padding: 6px 10px; font-size: 14px; }
+.brief2 .cost { font-size: 14px; color: var(--mute); }
+.brief2 .cost b { color: var(--ink); }
+.amber { color: var(--pay); }
+
+.answers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+@media (max-width: 900px) { .answers { grid-template-columns: minmax(0, 1fr); } }
+.answer { background: var(--panel2); border: 1px solid var(--line); border-top: 4px solid var(--mute); border-radius: 12px; padding: 12px 14px; }
+.answer-clear { border-top-color: var(--ok); }
+.answer-caution { border-top-color: var(--pay); }
+.answer-unknown { border-top-color: var(--mute); }
+.answer-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.answer h3 { margin: 0; font-size: 15px; }
+.answer .headline { font-size: 16px; font-weight: 600; margin: 8px 0; }
+.answer ul { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--mute); }
+.answer li { margin: 3px 0; }
+.answer li.flag { color: var(--ink); }
+.status { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; padding: 2px 8px; border-radius: 999px; }
+.status-clear { background: rgba(60, 207, 145, 0.18); color: var(--ok); }
+.status-caution { background: rgba(245, 185, 66, 0.18); color: var(--pay); }
+.status-unknown { background: rgba(147, 160, 194, 0.18); color: var(--mute); }
+
+.cite { font-size: 11.5px; padding: 0 6px; margin: 0 1px; border-radius: 6px; line-height: 1.6; background: rgba(90, 169, 255, 0.14); border: 1px solid rgba(90, 169, 255, 0.35); color: var(--info); vertical-align: baseline; }
+.cite-value { font-size: 13px; color: var(--ink); }
+.cite-value b { font-weight: 600; }
+.cite-value span { color: var(--info); font-size: 10.5px; }
+
+.sentences { list-style: none; padding: 0; margin: 0; }
+.sentence { padding: 7px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+.sentence:hover { background: var(--panel2); }
+.sentence.picked { background: var(--panel2); border-color: var(--info); }
+.sentence.withheld .sentence-text { text-decoration: line-through; text-decoration-color: var(--pay); color: var(--mute); }
+.sentence .why { display: block; color: var(--pay); font-size: 13px; margin-top: 2px; }
+.withheld-box { color: var(--pay); border: 1px solid rgba(245, 185, 66, 0.4); border-radius: 8px; padding: 8px 10px; }
+
+.payments .charge { border-top: 1px solid var(--line); padding: 8px 0; }
+.charge-head { display: flex; gap: 12px; flex-wrap: wrap; align-items: baseline; font-size: 14px; }
+.charge-head b { text-transform: capitalize; min-width: 72px; }
+.verify { margin-top: 6px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.verify button { padding: 4px 10px; font-size: 13px; }
+.verified { color: var(--ok); }
+.unverified { color: var(--fail); }
+
+.fold { margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 14px; }
+.fold summary { cursor: pointer; }
+.fold ul { margin: 8px 0 0; padding-left: 18px; }
+.fold .evidence { list-style: none; padding: 0; }
+.fold .evidence li { margin: 4px 0; }
+.attrib { font-size: 13px; color: var(--mute); margin-top: 14px; }
+
+.audit { position: fixed; right: 16px; top: 16px; bottom: 16px; width: min(440px, calc(100vw - 32px)); overflow-y: auto; z-index: 50; background: var(--panel); border: 1px solid var(--info); border-radius: 14px; padding: 14px 16px; box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55); font-size: 14px; }
+@media (max-width: 700px) { .audit { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 72vh; } }
+.audit-head { display: flex; justify-content: space-between; align-items: center; }
+.audit-head button { padding: 2px 10px; font-size: 18px; }
+.audit-sentence { background: var(--panel2); border-radius: 8px; padding: 8px 10px; }
+.audit-sentence.withheld { text-decoration: line-through; text-decoration-color: var(--pay); }
+.claims { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; }
+.claims th, .claims td { text-align: left; border-bottom: 1px solid var(--line); padding: 4px; }
+.obs { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 10px 0; }
+.obs-head { display: flex; gap: 8px; align-items: baseline; }
+.obs-value { margin-left: auto; font-weight: 700; }
+.obs dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 10px; margin: 6px 0 0; font-size: 13px; }
+.obs dt { color: var(--mute); }
+.obs dd { margin: 0; }

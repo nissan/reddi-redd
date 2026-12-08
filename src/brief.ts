@@ -12,6 +12,19 @@ export interface Payment {
   /** What the provider charged this call, as a decimal string in the Budget's currency (e.g. "0.000121"). */
   cost: string;
   receiptVerified: boolean;
+  /**
+   * The provider-signed receipt as canonical bytes plus its ed25519 signature, so a
+   * reader can verify it in the browser against the provider's key (#42).
+   */
+  receipt?: SignedReceipt;
+}
+
+export interface SignedReceipt {
+  canonical: string;
+  /** Base64 ed25519 signature over the UTF-8 canonical bytes. */
+  signature: string;
+  /** The provider's published key (its payee wallet), base58. */
+  providerId: string;
 }
 
 export interface PaymentRecord {
