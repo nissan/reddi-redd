@@ -11,6 +11,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const run = await store().get(id);
   if (!run) return NextResponse.json({ error: "no such run" }, { status: 404 });
   // The structured brief goes out as its reading view (#58, #42); the raw Brief stays on the server.
-  const { brief, ...rest } = run;
+  // The machine-readable brief has its own endpoint (/api/brief/[id]); don't send it on every poll.
+  const { brief, briefJson: _json, ...rest } = run;
   return NextResponse.json({ run: { ...rest, view: brief ? buildView(brief) : null }, events: await store().events(id, after) });
 }

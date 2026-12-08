@@ -1,0 +1,35 @@
+import { after, NextResponse } from "next/server";
+import { agentBrief, findToken } from "../../../lib/server/agent.ts";
+import { handleMcp } from "../../../src/mcp.ts";
+
+export const runtime = "nodejs";
+export const maxDuration = 300;
+
+/** Remote MCP server (Streamable HTTP, stateless, JSON responses) wrapping the agent API. See docs/API.md. */
+export async function POST(req: Request) {
+  const msg = await req.json().catch(() => undefined);
+  if (msg === undefined) return NextResponse.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }, { status: 400 });
+  const origin = new URL(req.url).origin;
+  const res = await handleMcp(
+    msg,
+    {
+      async findToken({ query, mode }) {
+        const r = await findToken(mode === "live" || mode === undefined ? "live" : "fixture", query);
+        return { body: r.body, isError: r.status !== 200 };
+      },
+      async brief({ mint, mode, max_usdc }) {
+        const r = await agentBrief({ mint, mode, max_usdc, wait_seconds: 240 }, origin);
+        if (r.pending) after(r.pending);
+        return { body: r.body, isError: r.status >= 400 };
+      },
+    },
+    { name: "reddi-redd", version: "0.1.0" },
+  );
+  if (res === null) return new NextResponse(null, { status: 202 });
+  return NextResponse.json(res);
+}
+
+/** No server-initiated stream: this server answers each POST with JSON. */
+export async function GET() {
+  return new NextResponse(null, { status: 405, headers: { allow: "POST" } });
+}
