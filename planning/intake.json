@@ -1424,6 +1424,32 @@
       ]
     },
     {
+      "id": "2026-12-08-mit-licence",
+      "source": "Nissan on 8 Dec 2026 (19:15 Sydney) chose \"Yes, MIT\" on the thread's decision card asking whether to add an MIT licence file to reddi-redd.",
+      "asks": [
+        {
+          "id": "mit-licence",
+          "summary": "Add the standard MIT LICENSE file, matching package.json"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "mit-licence",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/62",
+          "body_sha256": "b0c5b9edad265cb9d9cf81a91055d034ca8fd6a20173ac3b0e621f6b764ca69e"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD thread 'Make hosted Reddi-REDD runs reliable'), asked by the owner on 8 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/62",
+      "owned_paths": [
+        "LICENSE",
+        "README.md",
+        "planning/intake.json"
+      ]
+    },
+    {
       "id": "2026-12-08-readable-brief-and-audit",
       "source": "Owner on 8 December 2026 (18:52 Sydney), in the project chat: deliver every gap and improvement from the judge's-eye review through the Workbench flow (plan, design, build, review, deploy, verify), in separate threads as needed. The coordinator assigned this thread #58 (readable brief) and #42 (sentence audit).",
       "asks": [
