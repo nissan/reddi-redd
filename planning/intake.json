@@ -1793,6 +1793,35 @@
         "planning/intake.json",
         "docs/issues/REDD-03*.md"
       ]
+    },
+    {
+      "id": "2026-12-09-brief-lab-layout",
+      "source": "Owner on 9 December 2026 (10:38 Sydney) chose, on a decision card, to apply the research lab's result card, figure tiles and step table to the Reddi-REDD brief before judging.",
+      "asks": [
+        {
+          "id": "brief-lab-layout",
+          "summary": "Open the brief with a result card (evidence label, total cost, checker result), three figure tiles and a payments step table; keyboard-accessible sentences; visual only."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "brief-lab-layout",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/79",
+          "body_sha256": "bf08e91e3098b0eb831ccde80f8b77f9902635f4327a8ae981c94d46d8d101de"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 79",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/79",
+      "owned_paths": [
+        "components/BriefView.tsx",
+        "components/brief.css",
+        "app/globals.css",
+        "planning/graph.json",
+        "planning/intake.json",
+        "docs/issues/REDD-036.md"
+      ]
     }
   ]
 }
