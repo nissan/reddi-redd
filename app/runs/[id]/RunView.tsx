@@ -147,7 +147,7 @@ export function RunView({ id }: { id: string }) {
         </aside>
       </section>
 
-      {state.finished && !state.finished.ok && <p className="error">The run failed: {state.finished.error}. Anything charged is listed above; the Budget is closed.</p>}
+      {state.finished && !state.finished.ok && <p className="error">The run failed: {state.finished.error}. {state.kind === "stock" ? "Nothing was paid." : "Anything charged is listed above; the Budget is closed."}</p>}
       {run?.view && caughtUp && (
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
           <BriefView view={run.view} />

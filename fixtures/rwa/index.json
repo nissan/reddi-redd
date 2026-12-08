@@ -9,6 +9,9 @@
   "initech_xstock": "Jnitech111111111111111111111111111111111"
  },
  "responses": {
+  "/rwas/list": {
+   "file": "rwas-list.json"
+  },
   "/rwas/acme-corp?tokenized_market_data=true&tokens=true": {
    "file": "rwa-acme-corp.json"
   },

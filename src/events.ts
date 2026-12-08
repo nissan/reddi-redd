@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 export type Settlement = "solana-devnet" | "solana-mainnet-beta" | "none";
 
 export type RunEvent =
-  | { type: "run.started"; mode: "live" | "fixture"; settlement: Settlement; data: "coingecko-live" | "coingecko-fixture"; query: string }
+  | { type: "run.started"; mode: "live" | "fixture"; settlement: Settlement; data: "coingecko-live" | "coingecko-fixture"; query: string; kind?: "token" | "stock" }
   | { type: "asset.confirmed"; mint: string; name: string; symbol: string }
   | { type: "plan.quoted"; steps: Array<{ role: string; reason: string }>; quoteUsdc: string; decisions: string[] }
   | { type: "budget.opened"; budget: string; signature: string; totalUsdc: string; currency: string }
@@ -32,7 +32,25 @@ export type RunEvent =
   | { type: "findings.checked"; role: AgentRole; passed: number; withheld: number; reasons: string[]; failed?: boolean }
   | { type: "summary.checked"; status: "ok" | "withheld"; reasons: string[]; failed?: boolean }
   | { type: "budget.closed"; signature: string }
+  /** Stock comparison (issue #57): one mint account read from Solana mainnet, no payment. */
+  | { type: "mint.read"; mint: string; found: boolean; ms: number }
+  | { type: "wrappers.compared"; rwaId: string; name: string; symbol: string; wrappers: WrapperRow[]; closest: string | null; passed: number; withheld: number; reasons: string[] }
   | { type: "run.finished"; ok: boolean; error?: string; totalChargedUsdc: string };
+
+/** One Solana wrapper of a tokenized stock as the run view shows it; null means CoinGecko had no figure. */
+export interface WrapperRow {
+  symbol: string;
+  mint: string;
+  issuer: string | null;
+  priceUsd: number | null;
+  gapBps: number | null;
+  reserveUsd: number | null;
+  rank: number | null;
+  thin: boolean;
+  paused: boolean;
+  controls: string;
+  evidence: string[];
+}
 
 export type AgentRole = "market" | "liquidity" | "safety" | "composer";
 export type Role = AgentRole | "planner";

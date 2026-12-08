@@ -26,7 +26,8 @@ export interface RunStore {
   get(id: string): Promise<RunRow | undefined>;
   events(id: string, afterSeq: number): Promise<Stamped[]>;
   recent(limit: number): Promise<RunRow[]>;
-  liveRunsSince(since: Date): Promise<number>;
+  /** Live runs since a time: "paid" runs settle on Solana; "free" ones (stock comparisons) settle nothing. */
+  liveRunsSince(since: Date, kind?: "paid" | "free"): Promise<number>;
   running(): Promise<RunRow | undefined>;
   /** Mark live runs still "running" past STALE_MINUTES as failed (the host killed them); returns their ids. */
   expireStale(): Promise<string[]>;
@@ -64,11 +65,11 @@ class MemoryStore implements RunStore {
   async recent(limit: number) {
     return [...this.runs.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
   }
-  async liveRunsSince(since: Date) {
-    return [...this.runs.values()].filter((r) => r.mode === "live" && new Date(r.createdAt) >= since).length;
+  async liveRunsSince(since: Date, kind: "paid" | "free" = "paid") {
+    return [...this.runs.values()].filter((r) => r.mode === "live" && (r.settlement === "none") === (kind === "free") && new Date(r.createdAt) >= since).length;
   }
   async running() {
-    return [...this.runs.values()].find((r) => r.mode === "live" && r.status === "running" && Date.now() - new Date(r.createdAt).getTime() < LOCK_MINUTES * 60_000);
+    return [...this.runs.values()].find((r) => r.mode === "live" && r.settlement !== "none" && r.status === "running" && Date.now() - new Date(r.createdAt).getTime() < LOCK_MINUTES * 60_000);
   }
   async expireStale() {
     const stale = [...this.runs.values()].filter((r) => r.mode === "live" && r.status === "running" && Date.now() - new Date(r.createdAt).getTime() >= STALE_MINUTES * 60_000);
@@ -127,12 +128,13 @@ class PgStore implements RunStore {
     const { rows } = await this.pool.query("select * from redd_web.runs order by created_at desc limit $1", [limit]);
     return rows.map((r) => this.row(r));
   }
-  async liveRunsSince(since: Date) {
-    const { rows } = await this.pool.query("select count(*)::int as n from redd_web.runs where mode = 'live' and created_at >= $1", [since]);
+  async liveRunsSince(since: Date, kind: "paid" | "free" = "paid") {
+    const settled = kind === "free" ? "settlement = 'none'" : "settlement <> 'none'";
+    const { rows } = await this.pool.query(`select count(*)::int as n from redd_web.runs where mode = 'live' and ${settled} and created_at >= $1`, [since]);
     return Number(rows[0]?.n ?? 0);
   }
   async running() {
-    const { rows } = await this.pool.query("select * from redd_web.runs where mode = 'live' and status = 'running' and created_at > now() - make_interval(mins => $1) order by created_at desc limit 1", [LOCK_MINUTES]);
+    const { rows } = await this.pool.query("select * from redd_web.runs where mode = 'live' and settlement <> 'none' and status = 'running' and created_at > now() - make_interval(mins => $1) order by created_at desc limit 1", [LOCK_MINUTES]);
     return rows[0] ? this.row(rows[0]) : undefined;
   }
   async expireStale() {
