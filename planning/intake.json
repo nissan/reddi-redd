@@ -17,7 +17,7 @@
         },
         {
           "id": "3",
-          "summary": "[REDD-002] Establish the judge’s API access and real free-call allowance"
+          "summary": "[REDD-002] Establish the judge\u2019s API access and real free-call allowance"
         },
         {
           "id": "4",
@@ -1597,6 +1597,80 @@
         "lib/examples.ts",
         "test/web.test.ts",
         "planning/intake.json"
+      ]
+    },
+    {
+      "id": "2026-12-08-run-time-budget",
+      "source": "Nissan on 8 Dec 2026 (23:31 Sydney): \"do evals on our free models to establish if they are relaible enough\". The eval (22 runs, 91 model calls) found the models reliable but 2 of 10 fresh hosted runs killed at Vercel's 300 s function limit while a retry was in flight (NVDAx 11c9972f, SPYx aeb434f8), left showing as running.",
+      "asks": [
+        {
+          "id": "run-time-budget",
+          "summary": "Give hosted runs time for a retry (maxDuration 800 on run routes, lock spans it) and close runs the host killed as failed instead of leaving them running"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "run-time-budget",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/59",
+          "body_sha256": "e98e5f06084f4cab812323d3e125805f79c0eab892bb9f87f5125c73aadd3435"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD thread 'Make hosted Reddi-REDD runs reliable'), asked by the owner on 8 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/59",
+      "owned_paths": [
+        "app/api/runs/route.ts",
+        "app/api/runs/[[]id]/route.ts",
+        "app/api/brief/route.ts",
+        "app/api/mcp/route.ts",
+        "lib/server/store.ts",
+        "lib/server/runs.ts",
+        "test/stale-runs.test.ts",
+        "planning/intake.json"
+      ]
+    },
+    {
+      "id": "2026-12-08-stock-wrappers-web",
+      "source": "Owner on 8 December 2026 (via the project coordinator): deliver every gap from the judge review through the workbench flow; this thread was asked to take issue #57 through plan, design, build, review, deploy and verify.",
+      "asks": [
+        {
+          "id": "2026-12-08-stock-wrappers-web",
+          "summary": "Offer the tokenized stock wrapper comparison from the web app home page: a stock name or ticker on CoinGecko's RWA list starts a stored, cited, claim-checked comparison of its Solana wrappers; unpriced wrappers say so; unknown stocks fall back to token search."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "2026-12-08-stock-wrappers-web",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/57",
+          "body_sha256": "522bf488f34320e7ba77faffe108f6286efb55d5851a88eeafe42545950f4228"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (cloud session for the ReddiREDD project thread), asked by the owner on 8 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/57",
+      "owned_paths": [
+        "src/equity/lookup.ts",
+        "src/equity/web.ts",
+        "src/equity/render.ts",
+        "src/events.ts",
+        "lib/server/runs.ts",
+        "lib/server/store.ts",
+        "lib/server/config.ts",
+        "lib/client/flow.ts",
+        "components/EventList.tsx",
+        "app/Home.tsx",
+        "app/globals.css",
+        "next.config.ts",
+        "scripts/fixtures/make_rwa.py",
+        "test/equity.test.ts",
+        "test/web.test.ts",
+        "docs/DECISIONS.md",
+        "planning/intake.json",
+        "app/api/runs/route.ts",
+        "app/runs/*/RunView.tsx",
+        "fixtures/rwa/*"
       ]
     },
     {

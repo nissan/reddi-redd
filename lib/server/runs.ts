@@ -6,7 +6,9 @@ import { RpcMintReader, type MintReader } from "../../src/equity/mint.ts";
 import { EventLog, redact } from "../../src/events.ts";
 import { confirm, resolve } from "../../src/mapping.ts";
 import { runLocalBrief, runPaidBrief, watchCoinGecko } from "../../src/runner.ts";
-import { buyer, coingecko, liveConfig, type Mode } from "./config.ts";
+import { findStock } from "../../src/equity/lookup.ts";
+import { runStockComparison } from "../../src/equity/web.ts";
+import { buyer, coingecko, coingeckoRwa, liveConfig, mintReader, type Mode } from "./config.ts";
 import { store } from "./store.ts";
 
 export class RunRefused extends Error {
@@ -20,6 +22,7 @@ export async function admit(mode: Mode, query: string, mint: string): Promise<{ 
   const cfg = liveConfig();
   if (mode === "live") {
     if (!cfg.ready) throw new RunRefused(`Live runs are not configured on this deployment (missing ${cfg.missing.join(", ")}). Try a synthetic run.`, 503);
+    await store().expireStale().catch(() => []);
     const running = await store().running();
     if (running) throw new RunRefused("A paid devnet run is in progress. Watch it, then start yours.", 409, running.id);
     const used = await store().liveRunsSince(new Date(Date.now() - 24 * 3600_000));
@@ -79,12 +82,62 @@ function mainnetMints(): MintReader {
   return new RpcMintReader(process.env.REDD_MAINNET_RPC_URL || "https://api.mainnet-beta.solana.com", (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(8000) }));
 }
 
-/** Candidates for a name or mint, for the judge to confirm. */
+/**
+ * Admit a tokenized stock comparison (issue #57). It hires no specialist and pays
+ * nothing, so it never counts against the paid-run cap; it has its own daily cap.
+ */
+export async function admitStock(mode: Mode, query: string, rwaId: string): Promise<{ id: string; execute: () => Promise<void> }> {
+  const cfg = liveConfig();
+  if (mode === "live") {
+    if (!cfg.stockReady) throw new RunRefused("Live stock comparisons are not configured on this deployment. Try a synthetic run.", 503);
+    const used = await store().liveRunsSince(new Date(Date.now() - 24 * 3600_000), "free");
+    if (used >= cfg.stockDailyCap) throw new RunRefused(`Today's ${cfg.stockDailyCap} live stock comparisons are used. Replay a stored run.`, 429);
+  }
+  const id = randomUUID();
+  await store().create({ id, mode, settlement: "none", query, mint: `rwa:${rwaId}` });
+  return { id, execute: () => executeStock(id, mode, query, rwaId) };
+}
+
+async function executeStock(id: string, mode: Mode, query: string, rwaId: string): Promise<void> {
+  const log = new EventLog();
+  let chain = Promise.resolve();
+  log.on((e) => {
+    chain = chain.then(() => store().append(id, e)).catch(() => {});
+  });
+  log.emit({ type: "run.started", mode, settlement: "none", data: mode === "live" ? "coingecko-live" : "coingecko-fixture", query, kind: "stock" });
+  let markdown: string | null = null;
+  let status: "done" | "failed" = "failed";
+  try {
+    const client = coingeckoRwa(mode);
+    watchCoinGecko(client, log.emit);
+    const run = await runStockComparison(client, mintReader(mode), rwaId, log.emit);
+    markdown = run.markdown;
+    const ok = run.result.wrappers.length > 0;
+    log.emit({ type: "run.finished", ok, ...(ok ? {} : { error: run.result.warnings[0] ?? "no Solana wrapper to compare" }), totalChargedUsdc: "0.000000" });
+    status = ok ? "done" : "failed";
+  } catch (error) {
+    log.emit({ type: "run.finished", ok: false, error: redact(error instanceof Error ? error.message : String(error)), totalChargedUsdc: "0.000000" });
+  }
+  await chain;
+  await store().finish(id, status, markdown, "0");
+}
+
+/** A tokenized stock matching the query on CoinGecko's RWA list, if any. A lookup failure is not a match. */
+async function stockFor(mode: Mode, query: string) {
+  try {
+    return await findStock(coingeckoRwa(mode), query);
+  } catch {
+    return null;
+  }
+}
+
+/** Candidates for a name or mint, for the judge to confirm, plus a tokenized stock offer when one matches. */
 export async function candidates(mode: Mode, query: string) {
-  const r = await resolve(coingecko(mode), query);
-  if (r.kind !== "candidates") return { needsMint: true as const, reason: r.reason };
+  const [r, stock] = await Promise.all([resolve(coingecko(mode), query), stockFor(mode, query)]);
+  if (r.kind !== "candidates") return { needsMint: true as const, reason: r.reason, stock };
   return {
     needsMint: false as const,
+    stock,
     candidates: r.candidates.map((c) => ({
       mint: c.mint,
       name: c.name,

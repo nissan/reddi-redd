@@ -27,13 +27,15 @@ const short = (s: string, n = 6) => (s.length > 2 * n + 1 ? `${s.slice(0, n)}…
 
 /** The endpoint as a judge would read it, without mints or query strings. */
 export function endpointLabel(path: string): string {
-  return path.replace(/\/[1-9A-HJ-NP-Za-km-z]{32,44}/g, "/<mint>").replace(/^\/onchain\/networks\/solana\/tokens\/<mint>/, "token");
+  return path.replace(/\/[1-9A-HJ-NP-Za-km-z]{32,44}(?:,[1-9A-HJ-NP-Za-km-z]{32,44})*/g, (m) => (m.includes(",") ? "/<mints>" : "/<mint>")).replace(/^\/onchain\/networks\/solana\/tokens\/<mint>/, "token");
 }
 
 export function hop(e: Stamped): Hop | null {
   switch (e.type) {
     case "coingecko.call":
       return { from: "hub", to: "coingecko", label: `${endpointLabel(e.endpoint)} → ${e.status}${e.role !== "planner" ? ` for ${e.role}` : ""}`, tone: e.status < 400 ? "info" : "fail" };
+    case "mint.read":
+      return { from: "hub", to: "solana", label: `mint account ${short(e.mint, 4)} ${e.found ? "read" : "not found"} (mainnet)`, tone: e.found ? "info" : "fail" };
     case "budget.opened":
       return { from: "hub", to: "solana", label: `Budget opened, ${e.totalUsdc} ${e.currency} locked`, tone: "pay" };
     case "budget.closed":
@@ -69,6 +71,9 @@ export interface FlowState {
   data?: string;
   asset?: string;
   quote?: string;
+  /** "stock" for a tokenized stock comparison (issue #57): no specialist is hired. */
+  kind?: "token" | "stock";
+  mintReads?: number;
 }
 
 /** State of every node after the first `count` events. */
@@ -79,7 +84,21 @@ export function fold(events: Stamped[], count = events.length): FlowState {
       case "run.started":
         s.settlement = e.settlement;
         s.data = e.data;
+        s.kind = e.kind ?? "token";
         s.nodes.hub.status = "busy";
+        if (s.kind === "stock") {
+          s.asset = `Tokenized stock: ${e.query}`;
+          for (const a of AGENTS) s.nodes[a].lines = ["not hired for a stock comparison"];
+        }
+        break;
+      case "mint.read":
+        s.mintReads = (s.mintReads ?? 0) + 1;
+        s.nodes.solana.status = e.found ? "done" : "failed";
+        s.nodes.solana.lines = [`${s.mintReads} mint account${s.mintReads === 1 ? "" : "s"} read`, "mainnet, no payment"];
+        break;
+      case "wrappers.compared":
+        s.asset = `${e.name}${e.symbol ? ` (${e.symbol})` : ""}: ${e.wrappers.length} Solana wrapper${e.wrappers.length === 1 ? "" : "s"}`;
+        s.nodes.hub.lines = [`${e.passed} wrapper line(s) checked${e.withheld ? `, ${e.withheld} withheld` : ""}`, e.closest ? `closest: ${e.closest}` : "no closest wrapper"];
         break;
       case "asset.confirmed":
         s.asset = `${e.name} (${e.symbol}) ${short(e.mint)}`;
@@ -139,7 +158,7 @@ export function fold(events: Stamped[], count = events.length): FlowState {
       case "run.finished":
         s.finished = { ok: e.ok, ...(e.error ? { error: e.error } : {}) };
         s.nodes.hub.status = e.ok ? "done" : "failed";
-        s.nodes.hub.lines = [e.ok ? "brief ready" : "run failed", `charged ${e.totalChargedUsdc} USDC`];
+        s.nodes.hub.lines = [e.ok ? (s.kind === "stock" ? "comparison ready" : "brief ready") : "run failed", s.kind === "stock" ? "nothing paid" : `charged ${e.totalChargedUsdc} USDC`];
         for (const a of AGENTS) if (s.nodes[a].status === "busy") s.nodes[a].status = "failed";
         if (s.nodes.composer.status === "idle" && s.settlement === "none") s.nodes.composer.lines = ["paid runs only"];
         break;
@@ -157,7 +176,11 @@ export function specialistFailed(e: { passed: number; reasons: string[]; failed?
   return e.passed === 0 && e.reasons.some((r) => /specialist (unavailable|output was not valid)|call failed/.test(r));
 }
 
-export function networkLabel(s: Pick<FlowState, "settlement" | "data">): string {
+export function networkLabel(s: Pick<FlowState, "settlement" | "data" | "kind">): string {
+  if (s.kind === "stock")
+    return s.data === "coingecko-live"
+      ? "Tokenized stock comparison · Data: CoinGecko live RWA data, mint accounts read from Solana mainnet · No agents hired, nothing paid"
+      : "Tokenized stock comparison · Data: recorded synthetic CoinGecko RWA fixtures and mint accounts · No agents hired, nothing paid";
   const settle = s.settlement === "solana-devnet" ? "Settlement: Solana devnet (test USDC)" : s.settlement === "solana-mainnet-beta" ? "Settlement: Solana mainnet" : "Settlement: none (synthetic run, nothing paid)";
   const data = s.data === "coingecko-live" ? "Data: CoinGecko live, Solana mainnet tokens" : "Data: recorded synthetic CoinGecko fixtures";
   return `${settle} · ${data} · Inference: free models`;

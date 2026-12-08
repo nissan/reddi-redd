@@ -57,6 +57,10 @@ files = {
                                "current_price": 198.0, "price_change_percentage_24h": 0.4, "open_interest": 1000000,
                                "funding_rate": 0.01, "total_volume": 5000000}],
     "underlyings-empty.json": [],
+    # Shape assumed for /rwas/list (id, symbol, name per row); the lookup also accepts {data: [...]}.
+    "rwas-list.json": [{"id": "acme-corp", "symbol": "acme", "name": "Acme Corp"},
+                       {"id": "initech", "symbol": "intc", "name": "Initech"},
+                       {"id": "globex", "symbol": "gbx", "name": "Globex"}],
     "prices-acme.json": {"data": {"id": "x", "type": "simple_token_price", "attributes": {
         "token_prices": {X: "201.98", ON: "206.04", BP: "199.5"},
         "total_reserve_in_usd": {X: "2500000", ON: "400000", BP: "90000"}}}},
@@ -79,6 +83,7 @@ RQ = {"tokenized_market_data": "true", "tokens": "true"}
 CH = {"days": "7", "vs_currency": "usd"}
 PR = {"include_total_reserve_in_usd": "true"}
 responses = {
+    key("/rwas/list", {}): {"file": "rwas-list.json"},
     key("/rwas/acme-corp", RQ): {"file": "rwa-acme-corp.json"},
     key("/rwas/initech", RQ): {"file": "rwa-initech.json"},
     key("/rwas/globex", RQ): {"file": "rwa-globex.json"},

@@ -4,7 +4,8 @@ import { liveConfig } from "../../../lib/server/config.ts";
 
 export const runtime = "nodejs";
 // A paid run takes one to three minutes; callers may wait up to 240 s, then poll.
-export const maxDuration = 300;
+// 800 s is the Vercel Pro ceiling with Fluid compute: a run with a retry can pass 300 s (#59).
+export const maxDuration = 800;
 
 /** Agent API (issue #60): POST a mint, get the checked brief as JSON. See docs/API.md. */
 export async function POST(req: Request) {

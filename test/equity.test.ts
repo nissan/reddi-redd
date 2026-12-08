@@ -232,3 +232,83 @@ test("thin liquidity: a tiny pool's price is warned about and never the cheapest
   assert.equal(bp.gapToCheapestBps, null);
   assert.ok(r.warnings.some((w) => /\$90,000 of reserve; its price is unreliable/.test(w)));
 });
+
+// ---- Web stock comparison (issue #57) ----
+import { findStock } from "../src/equity/lookup.ts";
+import { runStockComparison, watchMints, wrapperFindings } from "../src/equity/web.ts";
+import { NO_PRICE } from "../src/equity/render.ts";
+import { EventLog, type Stamped } from "../src/events.ts";
+
+test("SC-026-01: a stock name or ticker on CoinGecko's RWA list offers the comparison", async () => {
+  const { client } = setup();
+  assert.deepEqual(await findStock(client, "Acme Corp"), { rwaId: "acme-corp", name: "Acme Corp", symbol: "ACME" });
+  assert.equal((await findStock(client, "acme"))?.rwaId, "acme-corp", "ticker");
+  assert.equal((await findStock(client, "  INITECH "))?.rwaId, "initech", "case and spaces");
+  assert.equal(await findStock(client, M.acme_xstock!), null, "a mint address is a token search, not a stock");
+});
+
+test("SC-026-01: 'Tesla' offers the comparison when the RWA list is unavailable, via the RWA id", async () => {
+  const body = JSON.parse(readFileSync(join(LIVE, "rwa-tesla-excerpt.json"), "utf8"));
+  const ok = (b: unknown) => ({ status: 200, body: b, retrievedAt: "t", digest: "d", synthetic: false });
+  const fake = { get: async (path: string) => (path === "/rwas/tesla" ? ok(body) : { status: 404, body: {}, retrievedAt: "t", digest: "d", synthetic: false }) };
+  const m = await findStock(new CoinGeckoClient(fake), "Tesla");
+  assert.equal(m?.rwaId, "tesla");
+  assert.match(m!.name, /Tesla/);
+  const list = { get: async (path: string) => (path === "/rwas/list" ? ok({ data: [{ id: "tesla", symbol: "tsla", name: "Tesla" }, { id: "nvidia", symbol: "nvda", name: "NVIDIA" }] }) : ok({})) };
+  assert.equal((await findStock(new CoinGeckoClient(list), "NVDA"))?.rwaId, "nvidia", "enveloped list and ticker");
+});
+
+test("SC-026-04: an unknown stock is not matched, so the search stays a token search", async () => {
+  const { client } = setup();
+  assert.equal(await findStock(client, "Hooli"), null);
+  assert.equal(await findStock(client, "JUP"), null);
+  assert.equal(await findStock(client, "a"), null, "too short to match a stock");
+});
+
+test("SC-026-02: each wrapper has price, gap, reserve and controls, every figure cited and checked", async () => {
+  const { client, mints } = setup(MONDAY_OPEN);
+  const log = new EventLog();
+  const run = await runStockComparison(client, mints, "acme-corp", log.emit);
+  const reads = log.events.filter((e) => e.type === "mint.read");
+  assert.equal(reads.length, 3, "one mint account read per wrapper");
+  const cmp = log.events.find((e) => e.type === "wrappers.compared") as Extract<Stamped, { type: "wrappers.compared" }>;
+  assert.equal(cmp.wrappers.length, 3);
+  assert.equal(cmp.withheld, 0, cmp.reasons.join("; "));
+  for (const w of cmp.wrappers) {
+    assert.equal(typeof w.priceUsd, "number");
+    assert.equal(typeof w.gapBps, "number");
+    assert.equal(typeof w.reserveUsd, "number");
+    assert.ok(w.controls.length > 0);
+    assert.ok(w.evidence.length >= 3);
+  }
+  assert.ok(run.checked.every((c) => c.status === "ok" && c.claims.length === 3));
+  assert.match(run.markdown, /Data provided by \[CoinGecko\]/, "CoinGecko attribution");
+});
+
+test("SC-026-02: a figure that does not match its evidence is withheld from the view", async () => {
+  const { client, mints } = setup(MONDAY_OPEN);
+  const r = await equityPack(client, mints, "acme-corp");
+  const f = wrapperFindings(r)[0]!;
+  f.claims[0]!.value += 50;
+  const { checkFindings } = await import("../src/claims.ts");
+  const [c] = checkFindings([f], [r.pack as never], r.wrappers[0]!.mint);
+  assert.equal(c!.status, "withheld");
+});
+
+test("SC-026-03: a wrapper without a price reads 'no CoinGecko price' and is not the closest", async () => {
+  const at = "2026-12-05T05:20:38Z";
+  const log = new EventLog();
+  const run = await runStockComparison(new CoinGeckoClient(new FixtureTransport(LIVE)), new FixtureMintReader(LIVE, false, at), "tesla", log.emit);
+  const cmp = log.events.find((e) => e.type === "wrappers.compared") as Extract<Stamped, { type: "wrappers.compared" }>;
+  const on = cmp.wrappers.find((w) => w.symbol === "TSLAon")!;
+  assert.equal(on.priceUsd, null, "never zero");
+  assert.notEqual(cmp.closest, "TSLAon");
+  assert.match(run.markdown, new RegExp(`TSLAon.*\\| ${NO_PRICE} \\|`));
+  assert.doesNotMatch(run.markdown, /\| \$0 \|/);
+});
+
+test("watchMints reports a missing mint account as not found", async () => {
+  const log = new EventLog();
+  await watchMints(new FixtureMintReader(DIR, true, SATURDAY), log.emit).read("Missing1111111111111111111111111111111111");
+  assert.deepEqual((log.events[0] as Extract<Stamped, { type: "mint.read" }>).found, false);
+});

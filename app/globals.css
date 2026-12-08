@@ -39,6 +39,8 @@ input, select { font: inherit; background: var(--panel2); color: var(--ink); bor
 .cand { display: grid; text-align: left; gap: 2px; }
 .cand.picked { border-color: var(--accent); }
 .quote ul { margin: 6px 0; }
+.stock { border: 1px solid var(--accent); border-radius: 10px; padding: 4px 14px 14px; margin: 12px 0; }
+.stock p { line-height: 1.5; }
 .decision { color: var(--pay); margin: 4px 0; }
 .busy { color: var(--info); }
 .runs { padding-left: 18px; }
