@@ -52,8 +52,12 @@ export function RunView({ id }: { id: string }) {
         if (stop) return;
         setRun(body.run);
         if (body.events?.length) {
+          const first = lastSeq.current === 0;
           lastSeq.current = body.events.at(-1)!.seq;
           setEvents((prev) => [...prev, ...body.events!]);
+          // A run that had already finished when the page opened shows its brief at once;
+          // the flow can still be replayed with the controls.
+          if (first && body.run.status !== "running") setShown(body.events.length);
         }
         if (body.run.status === "running") timer = setTimeout(tick, 1000);
       } catch (e) {

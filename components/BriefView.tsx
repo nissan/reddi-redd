@@ -11,6 +11,7 @@ import { useState } from "react";
 import type { BriefView as View, ViewCharge, ViewObservation, ViewSentence } from "../src/view.ts";
 import type { AnswerStatus } from "../src/answers.ts";
 import { verifyReceipt, type ReceiptCheck } from "../lib/client/receipt.ts";
+import { proseParts } from "../lib/client/prose.ts";
 import "./brief.css";
 
 type Pick =
@@ -30,41 +31,32 @@ function sourceName(o: ViewObservation): string {
   return "CoinGecko API";
 }
 
-/** A citation chip. With `value`, it reads as the figure itself ("$696.1M"), for prose that only cites. */
-function Chip({ o, id, value, onPick }: { o?: ViewObservation; id: string; value?: boolean; onPick: (p: Pick) => void }) {
+/** A citation chip. With `value`, it reads as the figure itself ("$696.1M"), for prose that cites in place of a number. */
+function Chip({ o, id, value, onPick }: { o?: ViewObservation; id: string; value?: string | null; onPick: (p: Pick) => void }) {
   const title = o ? `${id}: ${o.exact} · ${sourceName(o)} ${o.endpoint}` : `${id}: no such observation`;
   return (
     <button type="button" className={`cite${value ? " cite-value" : ""}`} title={title} onClick={(e) => { e.stopPropagation(); onPick({ kind: "observation", id }); }}>
-      {value && o ? <><b>{o.readable}</b> <span>{id}</span></> : id}
+      {value ? <><b>{value}</b> <span>{id}</span></> : id}
     </button>
   );
 }
 
-/** Prose with [M3]-style citations turned into chips. */
-function Prose({ text, view, valueChips, onPick }: { text: string; view: View; valueChips?: boolean; onPick: (p: Pick) => void }) {
-  const parts: React.ReactNode[] = [];
-  let at = 0;
-  let k = 0;
-  for (const m of text.matchAll(/\[([A-Z]\d+(?:\s*,\s*[A-Z]?\d+)*)\]/g)) {
-    parts.push(text.slice(at, m.index));
-    let letter = "";
-    for (const raw of m[1]!.split(",")) {
-      const t = raw.trim();
-      const id = /^[A-Z]/.test(t) ? t : `${letter}${t}`;
-      letter = id[0]!;
-      parts.push(<Chip key={k++} id={id} o={view.observations[id]} value={valueChips} onPick={onPick} />);
-    }
-    at = m.index! + m[0].length;
-  }
-  parts.push(text.slice(at));
-  return <>{parts}</>;
+/** Prose with [M3]-style citations turned into chips (see lib/client/prose.ts for when a chip carries its figure). */
+function Prose({ text, view, onPick }: { text: string; view: View; onPick: (p: Pick) => void }) {
+  return (
+    <>
+      {proseParts(text, (id) => view.observations[id]?.readable).map((p, k) =>
+        "text" in p ? <span key={k}>{p.text}</span> : <Chip key={k} id={p.id} o={view.observations[p.id]} value={p.value} onPick={onPick} />,
+      )}
+    </>
+  );
 }
 
-function Sentence({ s, role, view, valueChips, onPick, picked }: { s: ViewSentence; role: string; view: View; valueChips?: boolean; onPick: (p: Pick) => void; picked: boolean }) {
+function Sentence({ s, role, view, onPick, picked }: { s: ViewSentence; role: string; view: View; onPick: (p: Pick) => void; picked: boolean }) {
   const withheld = s.status !== "ok";
   return (
     <li className={`sentence${withheld ? " withheld" : ""}${picked ? " picked" : ""}`} onClick={() => onPick({ kind: "sentence", role, sentence: s })}>
-      {s.text ? <span className="sentence-text"><Prose text={s.text} view={view} valueChips={valueChips} onPick={onPick} /></span> : <span className="sentence-text">(no usable output)</span>}
+      {s.text ? <span className="sentence-text"><Prose text={s.text} view={view} onPick={onPick} /></span> : <span className="sentence-text">(no usable output)</span>}
       {withheld && <span className="why">Checker withheld this: {s.reasons.join("; ")}</span>}
     </li>
   );
@@ -202,11 +194,11 @@ export function BriefView({ view }: { view: View }) {
           <h3>In short</h3>
           {view.summary.status === "ok" ? (
             <>
-              <ul className="sentences">{view.summary.sentences.map((s, i) => <Sentence key={i} s={s} role="composer" view={view} valueChips onPick={setPick} picked={isPicked(s)} />)}</ul>
+              <ul className="sentences">{view.summary.sentences.map((s, i) => <Sentence key={i} s={s} role="composer" view={view} onPick={setPick} picked={isPicked(s)} />)}</ul>
               {view.summary.openQuestions.length > 0 && (
                 <>
                   <h4>Check next</h4>
-                  <ul className="sentences">{view.summary.openQuestions.map((s, i) => <Sentence key={i} s={s} role="composer" view={view} valueChips onPick={setPick} picked={isPicked(s)} />)}</ul>
+                  <ul className="sentences">{view.summary.openQuestions.map((s, i) => <Sentence key={i} s={s} role="composer" view={view} onPick={setPick} picked={isPicked(s)} />)}</ul>
                 </>
               )}
             </>

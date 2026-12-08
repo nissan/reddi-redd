@@ -1674,6 +1674,34 @@
       ]
     },
     {
+      "id": "2026-12-09-brief-live-run-fixes",
+      "source": "Owner on 9 December 2026 (00:32 Sydney), in this thread: run the live verification on the Mac. The production JUP run 5ea45bc1 showed doubled units after summary chips, Market sentences with bare citation ids, and a finished run hiding its brief behind the event playback.",
+      "asks": [
+        {
+          "id": "2026-12-09-brief-chip-figures",
+          "summary": "Show a chip's readable figure wherever the prose cites in place of a number, drop the unit the model wrote after it, do not repeat one value across a citation group, and show a finished run's brief as soon as its page opens."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "2026-12-09-brief-chip-figures",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/58",
+          "body_sha256": "5e9d481759ccd51f5f302fc64f8a1290f95df70ac010ef5779a9601287a417fd"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread 'Make the Reddi-REDD brief readable'), asked by the owner on 9 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/58",
+      "owned_paths": [
+        "lib/client/prose.ts",
+        "components/BriefView.tsx",
+        "app/runs/[[]id]/RunView.tsx",
+        "test/brief.test.ts",
+        "planning/intake.json"
+      ]
+    },
+    {
       "id": "2026-12-08-wallet-check",
       "source": "Owner on 8 December 2026 (18:52 Sydney): deliver every gap and improvement from the judge's-eye review through the workbench flow; the coordinator assigned issue 61 (check the tokens a connected wallet holds) to this builder thread after issue 60.",
       "asks": [
