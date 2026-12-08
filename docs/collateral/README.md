@@ -16,6 +16,13 @@ Keep everything that could go into the ≤3 min demo video, the 2–4 submission
 
 **Not captured yet:** no screenshots, screen recordings or terminal casts exist.
 
+## Demo video kit (7 Dec 2026)
+
+| What | Evidence class | Where |
+|---|---|---|
+| Scene-by-scene script with voiceover lines and captions | Mixed, captioned per scene | [docs/demo/DEMO-SCRIPT.md](../demo/DEMO-SCRIPT.md) |
+| Recorder for silent clips, draft voiceover and rough cut | Fresh paid devnet run + live CoinGecko | `scripts/demo/record-web-demo.mjs`; output on the owner's MacBook in `~/code/reddi-redd-captures/demo/` (video stays out of git) |
+
 ## Capture next
 
 1. Terminal recording (asciinema or screen capture) of `npm run demo -- --stock tesla --live` during NYSE hours (closes #28 too).
