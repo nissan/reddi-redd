@@ -2,7 +2,7 @@
 // voiceover per scene (macOS `say`) and a rough cut with the voice laid over.
 //
 // Run on a Mac with Google Chrome installed:
-//   npm i --no-save playwright-core@1.57.0
+//   npm i --no-save playwright-core@1.57.0 marked@18.4.0
 //   node scripts/demo/record-web-demo.mjs --out ~/code/reddi-redd-captures/demo
 //
 // Scenes marked "booth": true (a terminal shot) are not recorded here; record them
@@ -12,6 +12,9 @@
 //   --base <url>     web app (default https://reddi-redd-web.vercel.app)
 //   --run <id>       reuse an existing run instead of pressing "Run the agents"
 //   --no-voice       skip `say` and the rough cut
+//   --only <ids>     comma-separated scene ids to re-record (needs --run)
+//   --brief <path>   tokenized-stock brief markdown for the closing scene
+//                    (default fixtures/rwa-live/brief-tesla-nyse-open.md)
 //
 // A fresh paid run spends devnet test USDC from the app's demo wallet (about
 // 0.002). The owner approved one such run for the video on 7 Dec 2026.
@@ -31,6 +34,8 @@ const BASE = flag("--base", "https://reddi-redd-web.vercel.app");
 const OUT = resolve(flag("--out", join(os.homedir(), "code/reddi-redd-captures/demo")).replace(/^~/, os.homedir()));
 const REUSE = flag("--run", null);
 const VOICE = !args.includes("--no-voice");
+const ONLY = flag("--only", null)?.split(",") ?? null; // re-record just these scenes; others reuse existing clips
+const BRIEF = resolve(flag("--brief", join(dirname(fileURLToPath(import.meta.url)), "../../fixtures/rwa-live/brief-tesla-nyse-open.md")).replace(/^~/, os.homedir()));
 const here = dirname(fileURLToPath(import.meta.url));
 const scenes = JSON.parse(readFileSync(join(here, "scenes.json"), "utf8"));
 const W = 1440, H = 900;
@@ -58,6 +63,7 @@ console.log("voice seconds", voiceSec);
 
 // 2. Browser. Headless Chrome records video without a cursor, so draw one.
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: [`--window-size=${W},${H}`, "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
+const phoneBrowser = await chromium.launch({ channel: "chrome", headless: true, args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
 const cursorAndCaption = `
   addEventListener('DOMContentLoaded', () => {
     const c = document.createElement('div');
@@ -75,8 +81,9 @@ const cursorAndCaption = `
   });`;
 
 async function scene(id, opts, body) {
+  if (ONLY && !ONLY.includes(id)) { console.log("skip", id); return; }
   const s = scenes.find((x) => x.id === id);
-  const ctx = await browser.newContext({ viewport: opts?.viewport ?? { width: W, height: H }, deviceScaleFactor: 1, isMobile: !!opts?.isMobile, hasTouch: !!opts?.isMobile, userAgent: opts?.userAgent, recordVideo: { dir: join(OUT, "raw"), size: opts?.viewport ?? { width: W, height: H } } });
+  const ctx = await (opts?.isMobile ? phoneBrowser : browser).newContext({ viewport: opts?.viewport ?? { width: W, height: H }, deviceScaleFactor: 1, isMobile: !!opts?.isMobile, hasTouch: !!opts?.isMobile, userAgent: opts?.userAgent, recordVideo: { dir: join(OUT, "raw"), size: opts?.viewport ?? { width: W, height: H } } });
   await ctx.addInitScript(`window.__caption = ${JSON.stringify(s.caption)};` + cursorAndCaption);
   const page = await ctx.newPage();
   const t0 = Date.now();
@@ -174,10 +181,11 @@ await scene("s6-pay", null, async (page) => {
   await openFinished(page);
   const brief = page.locator("section.brief");
   await scrollTo(page, brief.locator("h2", { hasText: "Payments" }));
-  const budget = brief.locator("h2", { hasText: "Payments" }).locator("xpath=following-sibling::ul[1]//a").first();
-  await glide(page, budget);
+  // The Budget account is deleted when it closes, so show the close transaction instead.
+  const closeTx = brief.locator("h2", { hasText: "Payments" }).locator("xpath=following-sibling::ul[1]/li[1]//a[contains(@href,'/tx/')]").last();
+  await glide(page, closeTx);
   await sleep(1500);
-  const href = await budget.getAttribute("href");
+  const href = await closeTx.getAttribute("href");
   if (href?.startsWith("https://explorer.solana.com/")) {
     await page.goto(href, { waitUntil: "domcontentloaded" });
     await sleep(6000);
@@ -204,14 +212,24 @@ await scene("s8-phone", { viewport: { width: 390, height: 844 }, isMobile: true,
 });
 
 await scene("s9-close", null, async (page) => {
-  await page.goto("https://github.com/nissan/reddi-redd/blob/main/fixtures/rwa-live/brief-tesla.md", { waitUntil: "domcontentloaded" });
-  await sleep(2500);
-  await page.mouse.wheel(0, 450);
-  await sleep(3000);
-  await page.mouse.wheel(0, 450);
+  const md = readFileSync(BRIEF, "utf8");
+  const { marked } = await import("marked"); // npm i --no-save marked@18.4.0 next to the recorder
+  const body = marked.parse(md);
+  await page.setContent(`<!doctype html><meta charset="utf-8"><title>Tokenized stock brief</title>
+<style>body{margin:0;background:#0b0b14;color:#e8e8f0;font:16px/1.5 system-ui}article{max-width:1240px;margin:0 auto;padding:40px 48px 120px}
+h1{font-size:30px;margin:0 0 12px}h2{font-size:22px;margin:28px 0 10px;color:#14F195}table{border-collapse:collapse;font-size:13px;width:100%}
+th,td{border:1px solid #2a2a40;padding:6px 8px;text-align:left;vertical-align:top}th{background:#16162a}code{color:#c9b6ff}
+li{font-size:12px;color:#aab;margin:2px 0;overflow-wrap:anywhere}strong{color:#fff}.src{font-size:12px;color:#889;margin-bottom:16px}</style>
+<article><div class="src">fixtures/rwa-live/${BRIEF.split("/").pop()} · generated by the Reddi-REDD researcher from live CoinGecko data and Solana mainnet mint reads</div>${body}</article>`, { waitUntil: "load" });
+  await page.mouse.move(W / 2, H / 2);
+  await sleep(4000);
+  await page.mouse.wheel(0, 380);
+  await sleep(3500);
+  await page.mouse.wheel(0, 380);
 });
 
 await browser.close();
+await phoneBrowser.close();
 
 // 3. Rough cut: each clip padded or sped up to its line, voice laid over, then joined.
 if (!FFMPEG) {
