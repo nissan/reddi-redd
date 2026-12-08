@@ -1,0 +1,17 @@
+[
+ {
+  "id": "acme-corp",
+  "symbol": "acme",
+  "name": "Acme Corp"
+ },
+ {
+  "id": "initech",
+  "symbol": "intc",
+  "name": "Initech"
+ },
+ {
+  "id": "globex",
+  "symbol": "gbx",
+  "name": "Globex"
+ }
+]

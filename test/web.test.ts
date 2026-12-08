@@ -56,6 +56,28 @@ test("synthetic runs are labelled as nothing paid", () => {
   assert.equal(endpointLabel("/onchain/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/pools"), "token/pools");
 });
 
+test("stock comparison runs draw mint reads to Solana and say nothing is paid (issue #57)", () => {
+  const events = [
+    ev(0, { type: "run.started", mode: "live", settlement: "none", data: "coingecko-live", query: "Tesla", kind: "stock" }),
+    ev(10, { type: "coingecko.call", role: "planner", endpoint: "/rwas/tesla", status: 200, ms: 90 }),
+    ev(20, { type: "mint.read", mint: "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB", found: true, ms: 80 }),
+    ev(30, { type: "wrappers.compared", rwaId: "tesla", name: "Tesla", symbol: "TSLA", wrappers: [], closest: "TSLAx", passed: 2, withheld: 0, reasons: [] }),
+    ev(40, { type: "run.finished", ok: true, totalChargedUsdc: "0.000000" }),
+  ];
+  const s = fold(events);
+  assert.equal(s.kind, "stock");
+  assert.equal(s.nodes.solana.status, "done");
+  assert.match(s.nodes.solana.lines[0]!, /1 mint account read/);
+  assert.equal(s.nodes.market.status, "idle", "no specialist hired");
+  assert.match(s.nodes.hub.lines.join(" "), /nothing paid/);
+  assert.match(networkLabel(s), /Solana mainnet.*nothing paid/);
+  assert.deepEqual(hop(events[2]!), { from: "hub", to: "solana", label: "mint account XsDo…HzoB read (mainnet)", tone: "info" });
+});
+
+test("an endpoint with several mints reads as one placeholder", () => {
+  assert.equal(endpointLabel("/onchain/simple/networks/solana/token_price/XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB,KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo"), "/onchain/simple/networks/solana/token_price/<mints>");
+});
+
 test("SC-028-03: a checker catch is amber, a specialist with no usable answer is red", () => {
   const base = [
     ev(0, { type: "run.started", mode: "live", settlement: "solana-devnet", data: "coingecko-live", query: "JUP" }),

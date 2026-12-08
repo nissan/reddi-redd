@@ -1631,6 +1631,49 @@
       ]
     },
     {
+      "id": "2026-12-08-stock-wrappers-web",
+      "source": "Owner on 8 December 2026 (via the project coordinator): deliver every gap from the judge review through the workbench flow; this thread was asked to take issue #57 through plan, design, build, review, deploy and verify.",
+      "asks": [
+        {
+          "id": "2026-12-08-stock-wrappers-web",
+          "summary": "Offer the tokenized stock wrapper comparison from the web app home page: a stock name or ticker on CoinGecko's RWA list starts a stored, cited, claim-checked comparison of its Solana wrappers; unpriced wrappers say so; unknown stocks fall back to token search."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "2026-12-08-stock-wrappers-web",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/57",
+          "body_sha256": "522bf488f34320e7ba77faffe108f6286efb55d5851a88eeafe42545950f4228"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (cloud session for the ReddiREDD project thread), asked by the owner on 8 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/57",
+      "owned_paths": [
+        "src/equity/lookup.ts",
+        "src/equity/web.ts",
+        "src/equity/render.ts",
+        "src/events.ts",
+        "lib/server/runs.ts",
+        "lib/server/store.ts",
+        "lib/server/config.ts",
+        "lib/client/flow.ts",
+        "components/EventList.tsx",
+        "app/Home.tsx",
+        "app/globals.css",
+        "next.config.ts",
+        "scripts/fixtures/make_rwa.py",
+        "test/equity.test.ts",
+        "test/web.test.ts",
+        "docs/DECISIONS.md",
+        "planning/intake.json",
+        "app/api/runs/route.ts",
+        "app/runs/*/RunView.tsx",
+        "fixtures/rwa/*"
+      ]
+    },
+    {
       "id": "2026-12-09-brief-live-run-fixes",
       "source": "Owner on 9 December 2026 (00:32 Sydney), in this thread: run the live verification on the Mac. The production JUP run 5ea45bc1 showed doubled units after summary chips, Market sentences with bare citation ids, and a finished run hiding its brief behind the event playback.",
       "asks": [
