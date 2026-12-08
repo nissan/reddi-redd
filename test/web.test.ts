@@ -119,5 +119,12 @@ test("SC-028-02: the gallery shows complete briefs, pinned first, one per token"
   assert.deepEqual(ex.map((e) => e.id), [id(1), id(3), id(6)]);
   assert.equal(ex[0]!.pinned, true);
   assert.equal(ex[0]!.teaser, "Healthy pools and no authorities.");
+  // A summary the checker caught is still a complete brief, ranked after clean ones; a failed composer is not.
+  const caught = md("Jito", "- No mint authority [S1].").replace("Healthy pools [L1] and no authorities [S1].", "- _Summary withheld: number 10 is not allowed in the summary; cite the finding's [ID] instead._");
+  const failedComposer = caught.replace("number 10 is not allowed in the summary; cite the finding's [ID] instead", "composer unavailable (HTTP 502; failed calls are not charged), on the first try and on one retry");
+  assert.equal(complete(caught), true);
+  assert.equal(complete(failedComposer), false);
+  const ranked = pickExamples([row(8, { createdAt: new Date(Date.UTC(2026, 11, 20)).toISOString(), briefMarkdown: caught }), row(9, { briefMarkdown: failedComposer }), row(1, {})], []);
+  assert.deepEqual(ranked.map((e) => e.id), [id(1), id(8)]);
   assert.deepEqual(pinnedIds(` ${id(1)} , nope,${id(3)}`), [id(1), id(3)]);
 });

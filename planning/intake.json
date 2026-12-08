@@ -17,7 +17,7 @@
         },
         {
           "id": "3",
-          "summary": "[REDD-002] Establish the judge’s API access and real free-call allowance"
+          "summary": "[REDD-002] Establish the judge\u2019s API access and real free-call allowance"
         },
         {
           "id": "4",
@@ -1570,6 +1570,32 @@
         "docs/JOURNAL.md",
         "docs/screenshots/05-*.jpg",
         "docs/screenshots/06-*.jpg",
+        "planning/intake.json"
+      ]
+    },
+    {
+      "id": "2026-12-08-gallery-checker-catches",
+      "source": "Nissan on 8 Dec 2026 (23:17 Sydney): \"please continue\" in the reliable-runs thread; the remaining #59 step was to admit briefs whose summary the checker caught to the gallery once #58 (PR 67) shows them in amber.",
+      "asks": [
+        {
+          "id": "gallery-caught",
+          "summary": "Let the examples gallery include briefs whose summary the checker withheld, ranked after clean briefs; keep failed composers out"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "gallery-caught",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/59",
+          "body_sha256": "e98e5f06084f4cab812323d3e125805f79c0eab892bb9f87f5125c73aadd3435"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD thread 'Make hosted Reddi-REDD runs reliable'), asked by the owner on 8 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/59",
+      "owned_paths": [
+        "lib/examples.ts",
+        "test/web.test.ts",
         "planning/intake.json"
       ]
     },
