@@ -12,7 +12,7 @@ As the builder of an agent or an app, I want one validated catalog of due-dilige
 
 ## Use case · UC-032
 1. The package lives in a new private repository, `nissan/reddi-ui`, published under the `@redditech` npm scope (Nissan's decision, 9 Dec), because GapWatch must not depend on Reddi-REDD code at runtime. The builder creates the repository when this build starts; publishing to npm is Nissan's action.
-2. The catalog defines each component's data with a Zod schema and a one-line description: `DueDiligenceBrief`, `AnswerTriad`, `VerdictCard`, `SentenceAudit`, `CitationChip`, `ObservationPanel`, `WrapperComparisonTable`, `GapGauge`, `HolderConcentration`, `ReceiptCard`, `Timeline`.
+2. The catalog defines each component's data with a Zod schema and a one-line description: `DueDiligenceBrief`, `AnswerTriad`, `VerdictCard`, `SentenceAudit`, `CitationChip`, `ObservationPanel`, `WrapperComparisonTable`, `GapGauge`, `HolderConcentration`, `ReceiptCard`, `Timeline`, plus three layout patterns from nissan/reddi-arbitrage-lab's web app (PR 14): `ResultHero` (one signed figure, unit, status line, small chart), `FigureTiles` (labelled monospace figures) and `StepTable` (step and amount, right-aligned).
 3. Pure helpers that are already tested move in unchanged: number formatting, answer status rules, GapWatch's `barGeometry` and `toneOf`.
 4. Figures are never free text: a component that shows a number binds it to an observation ID, and validation fails when the ID is missing.
 5. The package has no React, DOM or React Native dependency, so a server, an agent and both apps can import it.
