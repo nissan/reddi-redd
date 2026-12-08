@@ -11,13 +11,15 @@ export interface RunRow {
   mint: string | null;
   status: "running" | "done" | "failed";
   briefMarkdown: string | null;
+  /** The machine-readable brief (src/agent.ts BriefJson) for runs finished after issue #60. */
+  briefJson: unknown | null;
   chargedUsdc: string;
 }
 
 export interface RunStore {
-  create(run: Omit<RunRow, "createdAt" | "briefMarkdown" | "chargedUsdc" | "status">): Promise<void>;
+  create(run: Omit<RunRow, "createdAt" | "briefMarkdown" | "briefJson" | "chargedUsdc" | "status">): Promise<void>;
   append(id: string, e: Stamped): Promise<void>;
-  finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string): Promise<void>;
+  finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string, briefJson?: unknown): Promise<void>;
   get(id: string): Promise<RunRow | undefined>;
   events(id: string, afterSeq: number): Promise<Stamped[]>;
   recent(limit: number): Promise<RunRow[]>;
@@ -29,16 +31,16 @@ export interface RunStore {
 class MemoryStore implements RunStore {
   private runs = new Map<string, RunRow>();
   private log = new Map<string, Stamped[]>();
-  async create(r: Omit<RunRow, "createdAt" | "briefMarkdown" | "chargedUsdc" | "status">) {
-    this.runs.set(r.id, { ...r, createdAt: new Date().toISOString(), status: "running", briefMarkdown: null, chargedUsdc: "0" });
+  async create(r: Omit<RunRow, "createdAt" | "briefMarkdown" | "briefJson" | "chargedUsdc" | "status">) {
+    this.runs.set(r.id, { ...r, createdAt: new Date().toISOString(), status: "running", briefMarkdown: null, briefJson: null, chargedUsdc: "0" });
     this.log.set(r.id, []);
   }
   async append(id: string, e: Stamped) {
     this.log.get(id)?.push(e);
   }
-  async finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string) {
+  async finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string, briefJson?: unknown) {
     const r = this.runs.get(id);
-    if (r) Object.assign(r, { status, briefMarkdown, chargedUsdc });
+    if (r) Object.assign(r, { status, briefMarkdown, briefJson: briefJson ?? null, chargedUsdc });
   }
   async get(id: string) {
     return this.runs.get(id);
@@ -69,17 +71,20 @@ class PgStore implements RunStore {
       mint: (r.mint as string | null) ?? null,
       status: r.status as RunRow["status"],
       briefMarkdown: ((r.brief as { markdown?: string } | null)?.markdown) ?? null,
+      briefJson: ((r.brief as { json?: unknown } | null)?.json) ?? null,
       chargedUsdc: String(r.charged_usdc),
     };
   }
-  async create(r: Omit<RunRow, "createdAt" | "briefMarkdown" | "chargedUsdc" | "status">) {
+  async create(r: Omit<RunRow, "createdAt" | "briefMarkdown" | "briefJson" | "chargedUsdc" | "status">) {
     await this.pool.query("insert into redd_web.runs (id, mode, settlement, query, mint, status) values ($1, $2, $3, $4, $5, 'running')", [r.id, r.mode, r.settlement, r.query, r.mint]);
   }
   async append(id: string, e: Stamped) {
     await this.pool.query("insert into redd_web.events (run_id, seq, at, event) values ($1, $2, $3, $4)", [id, e.seq, e.at, JSON.stringify(e)]);
   }
-  async finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string) {
-    await this.pool.query("update redd_web.runs set status = $2, brief = $3, charged_usdc = $4 where id = $1", [id, status, briefMarkdown === null ? null : JSON.stringify({ markdown: briefMarkdown }), chargedUsdc]);
+  async finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string, briefJson?: unknown) {
+    // The brief column is jsonb: the markdown, plus the machine-readable brief since issue #60 (no migration needed).
+    const brief = briefMarkdown === null ? null : JSON.stringify(briefJson === undefined ? { markdown: briefMarkdown } : { markdown: briefMarkdown, json: briefJson });
+    await this.pool.query("update redd_web.runs set status = $2, brief = $3, charged_usdc = $4 where id = $1", [id, status, brief, chargedUsdc]);
   }
   async get(id: string) {
     const { rows } = await this.pool.query("select * from redd_web.runs where id = $1", [id]);

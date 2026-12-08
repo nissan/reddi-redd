@@ -28,6 +28,8 @@ export function liveConfig() {
     stockDailyCap: Number(env.REDD_DAILY_STOCK_CAP ?? "100"),
     stockReady: Boolean(env.COINGECKO_API_KEY),
     maxBudgetMicro: BigInt(Math.round(Number(env.REDD_MAX_BUDGET_USDC ?? "0.1") * 1e6)),
+    /** The most a run may quote and still start with no person accepting it (one-link runs, the agent API and MCP). */
+    autoMaxUsdc: Number(env.REDD_AUTO_MAX_USDC ?? "0.01"),
   };
 }
 
