@@ -108,3 +108,7 @@ This repository was created on 4 December 2026. Everything in `app/`, `component
 Work is planned and tracked as GitHub issues ([tracker #1](https://github.com/nissan/reddi-redd/issues/1)), with decisions in [docs/DECISIONS.md](docs/DECISIONS.md) and the contract in [AGENTS.md](AGENTS.md). Agents resuming work start at `handoff/START-HERE.md` and check the delivery records with `python3 -B scripts/check.py`.
 
 Market data provided by [CoinGecko](https://www.coingecko.com/en/api). Not investment advice.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
