@@ -28,8 +28,9 @@ export type RunEvent =
       receiptDigest?: string;
       error?: string;
     }
-  | { type: "findings.checked"; role: AgentRole; passed: number; withheld: number; reasons: string[] }
-  | { type: "summary.checked"; status: "ok" | "withheld"; reasons: string[] }
+  /** failed: the specialist gave no usable answer at all (as opposed to the checker withholding a sentence). */
+  | { type: "findings.checked"; role: AgentRole; passed: number; withheld: number; reasons: string[]; failed?: boolean }
+  | { type: "summary.checked"; status: "ok" | "withheld"; reasons: string[]; failed?: boolean }
   | { type: "budget.closed"; signature: string }
   | { type: "run.finished"; ok: boolean; error?: string; totalChargedUsdc: string };
 

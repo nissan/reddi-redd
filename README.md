@@ -1,8 +1,11 @@
 # Reddi-REDD
 
-Receipted due diligence on Solana tokens, built on CoinGecko data. A researcher confirms a mint and gets a brief in which every market figure cites the CoinGecko response it came from and has passed a deterministic claim check. The specialist agents that write it can be paid per call through Reddi Agent Protocol (RAP); that payment rail is auxiliary, and the brief works without it.
+**The research agent that refuses to state a number it can't prove, for tokens and tokenized stocks on Solana.**
 
-**Try it:** [reddi-redd-web.vercel.app](https://reddi-redd-web.vercel.app). Type a token name (try `JUP`), confirm the mint, accept the plan and watch the agents work. Live runs use live CoinGecko data for Solana mainnet tokens and are paid in devnet test USDC from our demo wallet, so they cost you nothing. **Demo video (≤3 min):** link added at submission.
+Confirm a mint and get a brief in which every figure cites the CoinGecko response it came from and has passed a deterministic claim check; any number the checker cannot match is withheld, and the brief says so. The specialist agents that write it can be paid per call through Reddi Agent Protocol (RAP); that payment rail is auxiliary, and the brief works without it.
+
+- **Live app:** [reddi-redd-web.vercel.app](https://reddi-redd-web.vercel.app). Open a finished brief from the gallery in one tap, or type a token (try `JUP`), confirm the mint, accept the plan and watch the agents work. Live runs use live CoinGecko data for Solana mainnet tokens and are paid in devnet test USDC from our demo wallet, so they cost you nothing.
+- **Demo video (≤3 min):** link added at submission.
 
 AI Agents track entry for the CoinGecko Long Tail hackathon.
 

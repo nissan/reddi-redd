@@ -1257,6 +1257,171 @@
         "docs/demo/DEMO-SCRIPT.md",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-08-judge-review-improvements",
+      "source": "Nissan on 8 Dec 2026 (18:52 Sydney), in the review thread: for all the gaps identified and improvements suggested in the judge's-eye review, use the reddi-workbench flow to file the issues needed to scope and plan them, then go through plan, design, build, review, deploy, verify to deliver each, in separate threads as needed; at the end redo the demo scripts and recorded videos to integrate them into the submission story.",
+      "asks": [
+        {
+          "id": "plan-and-track",
+          "summary": "File, scope and plan every gap and improvement from the 8 Dec judge's-eye review through the workbench flow, then deliver each via Plan to Verify in separate threads"
+        },
+        {
+          "id": "wrapper-web",
+          "summary": "Bring the tokenized-stock wrapper comparison into the web app"
+        },
+        {
+          "id": "readable-brief",
+          "summary": "Brief opens with three answers, readable figures and checked numbers in the summary"
+        },
+        {
+          "id": "reliable-runs",
+          "summary": "Retry invalid specialist output, examples gallery, amber checker catches, busy state, judging-week health"
+        },
+        {
+          "id": "unattended",
+          "summary": "One-link unattended run and an agent-callable brief endpoint or MCP tool"
+        },
+        {
+          "id": "wallet-check",
+          "summary": "Check the tokens a connected wallet holds"
+        },
+        {
+          "id": "first-impressions",
+          "summary": "Repository metadata, licence, meta description, README top, close delivered issues, pitch line"
+        },
+        {
+          "id": "audit-view",
+          "summary": "Citation tags open their CoinGecko observation; audit sentence by sentence"
+        },
+        {
+          "id": "x402-sell",
+          "summary": "Sell the wrapper brief to other agents over x402"
+        },
+        {
+          "id": "demo-redo",
+          "summary": "Redo the demo script and recorded video to carry the new features in the submission story"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "plan-and-track",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/1",
+          "body_sha256": "fd26395c887ca22fdb5ea0b7734d7fad5a29eef0180cb612fcb41c08280b54b9"
+        },
+        {
+          "ask": "wrapper-web",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/57",
+          "body_sha256": "522bf488f34320e7ba77faffe108f6286efb55d5851a88eeafe42545950f4228"
+        },
+        {
+          "ask": "readable-brief",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/58",
+          "body_sha256": "5e9d481759ccd51f5f302fc64f8a1290f95df70ac010ef5779a9601287a417fd"
+        },
+        {
+          "ask": "reliable-runs",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/59",
+          "body_sha256": "e98e5f06084f4cab812323d3e125805f79c0eab892bb9f87f5125c73aadd3435"
+        },
+        {
+          "ask": "unattended",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/60",
+          "body_sha256": "8c6fea7489c47293812dd7c791bdf0d99f34dca2fd93e301689c996979ba7b10"
+        },
+        {
+          "ask": "wallet-check",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/61",
+          "body_sha256": "c6d81bd851cfc4c015bcfec0034fb7729510ccf673cdbb582f03a163f653c464"
+        },
+        {
+          "ask": "first-impressions",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/62",
+          "body_sha256": "b0c5b9edad265cb9d9cf81a91055d034ca8fd6a20173ac3b0e621f6b764ca69e"
+        },
+        {
+          "ask": "audit-view",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/42",
+          "body_sha256": "cc2eb3af4d7451632af06c85d9445883298b9ae5d52d435c61fe614676624d69"
+        },
+        {
+          "ask": "x402-sell",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/41",
+          "body_sha256": "230e7348d4ee13c28369c505506a5c246959f23e5f8a681a5eb98908500fc65b"
+        },
+        {
+          "ask": "demo-redo",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/13",
+          "body_sha256": "45dd7c6cc1bf1aa905b317d0275d2b6ebf2479b3cd94ec858c301a5811506e71"
+        }
+      ],
+      "state": "working",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/1",
+      "owner": "Claude Code (cloud session, Claude Fable 5.2) on claude/project-thread-25987x, planning only",
+      "owned_paths": [
+        "planning/graph.json",
+        "planning/intake.json",
+        "docs/issues/*"
+      ]
+    },
+    {
+      "id": "2026-12-08-reliable-runs-first-impressions",
+      "source": "Coordinator thread brief on 8 Dec 2026 (18:57 Sydney) carrying Nissan's 18:52 Sydney instruction to deliver every gap and improvement from the judge's-eye review through plan, design, build, review, deploy and verify; this thread builds #59 (reliable hosted runs) and #62 (first impressions).",
+      "asks": [
+        {
+          "id": "reliable-runs",
+          "summary": "Retry invalid specialist output once, examples gallery, amber checker catches, busy-run state, neutral first paint, ten-token hosted test"
+        },
+        {
+          "id": "first-impressions",
+          "summary": "Meta description and README top lead with the CoinGecko-checked pitch; propose repository settings and licence; close delivered issues with evidence"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "reliable-runs",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/59",
+          "body_sha256": "e98e5f06084f4cab812323d3e125805f79c0eab892bb9f87f5125c73aadd3435"
+        },
+        {
+          "ask": "first-impressions",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/62",
+          "body_sha256": "b0c5b9edad265cb9d9cf81a91055d034ca8fd6a20173ac3b0e621f6b764ca69e"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD thread 'Make hosted Reddi-REDD runs reliable'), asked by the owner on 8 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/59",
+      "owned_paths": [
+        "src/specialists/rap.ts",
+        "src/run.ts",
+        "src/events.ts",
+        "lib/client/flow.ts",
+        "lib/examples.ts",
+        "components/FlowScene.tsx",
+        "components/EventList.tsx",
+        "app/Home.tsx",
+        "app/globals.css",
+        "app/layout.tsx",
+        "app/api/runs/route.ts",
+        "test/web.test.ts",
+        "test/redd.test.ts",
+        "README.md",
+        ".env.example",
+        "planning/intake.json"
+      ]
     }
   ]
 }
