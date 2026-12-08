@@ -1,7 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { briefJson } from "../../src/agent.ts";
-import { renderMarkdown } from "../../src/brief.ts";
+import { renderMarkdown, type Brief } from "../../src/brief.ts";
+import { RpcMintReader, type MintReader } from "../../src/equity/mint.ts";
 import { EventLog, redact } from "../../src/events.ts";
 import { confirm, resolve } from "../../src/mapping.ts";
 import { runLocalBrief, runPaidBrief, watchCoinGecko } from "../../src/runner.ts";
@@ -41,6 +42,7 @@ async function execute(id: string, mode: Mode, query: string, mint: string): Pro
   log.emit({ type: "run.started", mode, settlement: mode === "live" ? cfg.network : "none", data: mode === "live" ? "coingecko-live" : "coingecko-fixture", query });
   let markdown: string | null = null;
   let json: unknown;
+  let done: Brief | null = null;
   let status: "done" | "failed" = "failed";
   try {
     const client = coingecko(mode);
@@ -51,10 +53,11 @@ async function execute(id: string, mode: Mode, query: string, mint: string): Pro
     log.emit({ type: "asset.confirmed", mint: asset.mint, name: asset.name, symbol: asset.symbol });
     const brief =
       mode === "live"
-        ? await runPaidBrief({ client, asset, origin: cfg.providersOrigin, network: cfg.network, rpcUrl: cfg.rpcUrl, payer: buyer(), maxTotal: cfg.maxBudgetMicro, emit: log.emit })
+        ? await runPaidBrief({ client, asset, origin: cfg.providersOrigin, network: cfg.network, rpcUrl: cfg.rpcUrl, payer: buyer(), maxTotal: cfg.maxBudgetMicro, emit: log.emit, mintReader: mainnetMints() })
         : await runLocalBrief(client, asset, log.emit);
     markdown = renderMarkdown(brief);
     json = briefJson(brief);
+    done = brief;
     status = "done";
   } catch (error) {
     if (!log.events.some((e) => e.type === "run.finished")) {
@@ -64,7 +67,16 @@ async function execute(id: string, mode: Mode, query: string, mint: string): Pro
   await chain;
   const finished = log.events.findLast((e) => e.type === "run.finished");
   const charged = finished && finished.type === "run.finished" ? finished.totalChargedUsdc : "0";
-  await store().finish(id, status, markdown, charged, json);
+  await store().finish(id, status, markdown, charged, json, done);
+}
+
+/**
+ * Mint reads for live runs: the asset is a mainnet token even when settlement is on devnet.
+ * One getAccountInfo per run; REDD_MAINNET_RPC_URL overrides the public endpoint.
+ */
+function mainnetMints(): MintReader {
+  // A slow RPC must not hold a paid run open: after 8 s the read fails and the authority shows as unknown.
+  return new RpcMintReader(process.env.REDD_MAINNET_RPC_URL || "https://api.mainnet-beta.solana.com", (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(8000) }));
 }
 
 /** Candidates for a name or mint, for the judge to confirm. */

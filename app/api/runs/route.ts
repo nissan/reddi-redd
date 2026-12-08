@@ -13,7 +13,7 @@ export async function GET() {
   const [rows, running] = await Promise.all([store().recent(60), store().running()]);
   const examples = pickExamples(rows, pinnedIds(process.env.REDD_EXAMPLE_RUNS));
   // The list carries no brief bodies: the home page only links to them.
-  const runs = rows.slice(0, 30).map(({ briefMarkdown: _b, briefJson: _j, ...r }) => r);
+  const runs = rows.slice(0, 30).map(({ briefMarkdown: _b, briefJson: _j, brief: _s, ...r }) => r);
   return NextResponse.json({
     live: { ready: cfg.ready, dailyCap: cfg.dailyCap, autoMaxUsdc: cfg.autoMaxUsdc },
     running: running ? { id: running.id, query: running.query, createdAt: running.createdAt } : null,
