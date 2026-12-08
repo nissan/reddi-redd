@@ -1,6 +1,6 @@
 # Reddi-REDD demo video script (≤ 3:00)
 
-Scene lines live in `scripts/demo/scenes.json`; `scripts/demo/record-web-demo.mjs` records one silent clip per scene, a draft voiceover (macOS `say`) and a rough cut. Re-record the voice in the booth over `reddi-redd-demo-silent.mp4`, or per scene over `clips/<scene>.mp4`. Each clip carries an on-screen caption with its evidence class.
+Scene lines live in `scripts/demo/scenes.json`; `scripts/demo/record-web-demo.mjs` records one silent clip per scene, a draft voiceover (Kokoro-82M, voice `af_heart`, from Kokoro-FastAPI on port 8880; start it with `./start-gpu_mac.sh` in `~/code/Kokoro-FastAPI`) and a rough cut. To remake only the voice and cuts from clips already recorded, add `--recut`. Re-record the voice in the booth over `reddi-redd-demo-silent.mp4`, or per scene over `clips/<scene>.mp4`. Each clip carries an on-screen caption with its evidence class.
 
 Framing: the Researcher is our agent and runs the CoinGecko workflow. The specialists are hired through the Reddi Agent Protocol and are swappable; payment is a supporting layer, not the core.
 
