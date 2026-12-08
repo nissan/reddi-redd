@@ -22,6 +22,7 @@ export async function admit(mode: Mode, query: string, mint: string): Promise<{ 
   const cfg = liveConfig();
   if (mode === "live") {
     if (!cfg.ready) throw new RunRefused(`Live runs are not configured on this deployment (missing ${cfg.missing.join(", ")}). Try a synthetic run.`, 503);
+    await store().expireStale().catch(() => []);
     const running = await store().running();
     if (running) throw new RunRefused("A paid devnet run is in progress. Watch it, then start yours.", 409, running.id);
     const used = await store().liveRunsSince(new Date(Date.now() - 24 * 3600_000));

@@ -8,7 +8,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const { id } = await ctx.params;
   if (!/^[0-9a-f-]{36}$/.test(id)) return NextResponse.json({ error: "no such run" }, { status: 404 });
   const after = Number(new URL(req.url).searchParams.get("after") ?? "0") || 0;
-  const run = await store().get(id);
+  let run = await store().get(id);
+  // A run the host killed stays "running" in the store; close it so the view stops waiting (#59).
+  if (run?.status === "running" && (await store().expireStale().catch(() => [] as string[])).includes(id)) run = await store().get(id);
   if (!run) return NextResponse.json({ error: "no such run" }, { status: 404 });
   // The structured brief goes out as its reading view (#58, #42); the raw Brief stays on the server.
   // The machine-readable brief has its own endpoint (/api/brief/[id]); don't send it on every poll.
