@@ -63,7 +63,7 @@ console.log("voice seconds", voiceSec);
 
 // 2. Browser. Headless Chrome records video without a cursor, so draw one.
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: [`--window-size=${W},${H}`, "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
-const phoneBrowser = await chromium.launch({ channel: "chrome", headless: true, args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
+const phoneBrowser = await chromium.launch({ channel: "chrome", headless: true, args: ["--window-size=390,844", "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
 const cursorAndCaption = `
   addEventListener('DOMContentLoaded', () => {
     const c = document.createElement('div');
@@ -188,7 +188,8 @@ await scene("s6-pay", null, async (page) => {
   const href = await closeTx.getAttribute("href");
   if (href?.startsWith("https://explorer.solana.com/")) {
     await page.goto(href, { waitUntil: "domcontentloaded" });
-    await sleep(6000);
+    await page.getByText("Success", { exact: true }).first().waitFor({ timeout: 30000 }).catch(() => {});
+    await sleep(4000);
   }
 });
 
@@ -209,6 +210,8 @@ await scene("s8-phone", { viewport: { width: 390, height: 844 }, isMobile: true,
   await page.mouse.wheel(0, 500);
   await sleep(2000);
   await page.goto(`${BASE}/runs/${runId}`, { waitUntil: "networkidle" });
+  await page.locator("input.scrub:not([disabled])").waitFor({ timeout: 60000 });
+  await sleep(3000);
 });
 
 await scene("s9-close", null, async (page) => {
