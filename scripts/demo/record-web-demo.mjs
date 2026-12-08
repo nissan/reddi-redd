@@ -83,7 +83,7 @@ for (const s of scenes) {
   const f = voiceFile(s.id);
   if (ENGINE === "kokoro") {
     // kokoro_say.py resolves paths relative to its repo, so run it from there.
-    execFileSync(KOKORO_PY, ["-I", KOKORO_SAY, s.voice, f, KOKORO_VOICE, String(KOKORO_SPEED)], { cwd: dirname(dirname(KOKORO_SAY)), env: { ...process.env, PYTORCH_ENABLE_MPS_FALLBACK: "1" }, stdio: ["ignore", "inherit", "inherit"] });
+    execFileSync(KOKORO_PY, ["-I", KOKORO_SAY, "-", f, KOKORO_VOICE, String(KOKORO_SPEED)], { cwd: dirname(dirname(KOKORO_SAY)), env: { ...process.env, PYTORCH_ENABLE_MPS_FALLBACK: "1" }, input: s.voice, stdio: ["pipe", "inherit", "inherit"] }); // text on stdin ("-")
     const buf = readFileSync(f);
     voiceSec[s.id] = wavSec(buf);
   } else {
