@@ -1598,6 +1598,37 @@
         "test/web.test.ts",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-08-run-time-budget",
+      "source": "Nissan on 8 Dec 2026 (23:31 Sydney): \"do evals on our free models to establish if they are relaible enough\". The eval (22 runs, 91 model calls) found the models reliable but 2 of 10 fresh hosted runs killed at Vercel's 300 s function limit while a retry was in flight (NVDAx 11c9972f, SPYx aeb434f8), left showing as running.",
+      "asks": [
+        {
+          "id": "run-time-budget",
+          "summary": "Give hosted runs time for a retry (maxDuration 800 on run routes, lock spans it) and close runs the host killed as failed instead of leaving them running"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "run-time-budget",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/59",
+          "body_sha256": "e98e5f06084f4cab812323d3e125805f79c0eab892bb9f87f5125c73aadd3435"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD thread 'Make hosted Reddi-REDD runs reliable'), asked by the owner on 8 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/59",
+      "owned_paths": [
+        "app/api/runs/route.ts",
+        "app/api/runs/[[]id]/route.ts",
+        "app/api/brief/route.ts",
+        "app/api/mcp/route.ts",
+        "lib/server/store.ts",
+        "lib/server/runs.ts",
+        "test/stale-runs.test.ts",
+        "planning/intake.json"
+      ]
     }
   ]
 }

@@ -5,11 +5,13 @@ import { store } from "../../../lib/server/store.ts";
 import { pickExamples, pinnedIds } from "../../../lib/examples.ts";
 
 export const runtime = "nodejs";
-// A paid run takes one to three minutes of model time; it runs after the response.
-export const maxDuration = 300;
+// A paid run takes two to five minutes of model time; it runs after the response.
+// 800 s is the Vercel Pro ceiling with Fluid compute: a run with a retry can pass 300 s (#59).
+export const maxDuration = 800;
 
 export async function GET() {
   const cfg = liveConfig();
+  await store().expireStale().catch(() => []);
   const [rows, running] = await Promise.all([store().recent(60), store().running()]);
   const examples = pickExamples(rows, pinnedIds(process.env.REDD_EXAMPLE_RUNS));
   // The list carries no brief bodies: the home page only links to them.
