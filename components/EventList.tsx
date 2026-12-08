@@ -10,6 +10,7 @@ export function describe(e: Stamped): string {
   if (h) return h.label;
   switch (e.type) {
     case "run.started":
+      if (e.kind === "stock") return `stock comparison started (${e.mode === "live" ? "live data, no payment" : "synthetic"}) for "${e.query}"`;
       return `run started (${e.mode === "live" ? "paid devnet" : "synthetic"}) for "${e.query}"`;
     case "asset.confirmed":
       return `confirmed ${e.name} (${e.symbol})`;
@@ -19,8 +20,10 @@ export function describe(e: Stamped): string {
       return `${e.role}: ${e.passed} finding(s) passed the claim checker${e.withheld ? `, ${e.withheld} withheld (${e.reasons.join("; ")})` : ""}`;
     case "summary.checked":
       return e.status === "ok" ? "composer summary passed the check" : `composer summary withheld: ${e.reasons.join("; ")}`;
+    case "wrappers.compared":
+      return `${e.name}: ${e.wrappers.length} Solana wrapper(s) compared, ${e.passed} passed the claim checker${e.withheld ? `, ${e.withheld} withheld (${e.reasons.join("; ")})` : ""}${e.closest ? `; closest ${e.closest}` : ""}`;
     case "run.finished":
-      return e.ok ? `brief ready, charged ${e.totalChargedUsdc} USDC` : `run failed: ${e.error ?? "unknown"}`;
+      return e.ok ? (Number(e.totalChargedUsdc) === 0 ? "brief ready, nothing charged" : `brief ready, charged ${e.totalChargedUsdc} USDC`) : `run failed: ${e.error ?? "unknown"}`;
     default:
       return (e as Stamped).type;
   }
@@ -40,7 +43,7 @@ export function EventList({ events, shown, cluster, onPick }: { events: Stamped[
             initial={{ opacity: 0, x: 16 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ type: "spring", stiffness: 420, damping: 32 }}
-            className={`ev tone-${h?.tone ?? (e.type === "run.finished" && !e.ok ? "fail" : e.type === "findings.checked" && e.withheld ? "fail" : "info")} ${i === shown - 1 ? "ev-current" : ""}`} onClick={() => onPick(i + 1)}>
+            className={`ev tone-${h?.tone ?? (e.type === "run.finished" && !e.ok ? "fail" : (e.type === "findings.checked" || e.type === "wrappers.compared") && e.withheld ? "fail" : "info")} ${i === shown - 1 ? "ev-current" : ""}`} onClick={() => onPick(i + 1)}>
             <span className="ev-time">+{((Date.parse(e.at) - t0) / 1000).toFixed(2)}s</span>
             <span className="ev-text">{describe(e)}</span>
             {sig && (

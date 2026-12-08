@@ -143,7 +143,7 @@ export function RunView({ id }: { id: string }) {
         </aside>
       </section>
 
-      {state.finished && !state.finished.ok && <p className="error">The run failed: {state.finished.error}. Anything charged is listed above; the Budget is closed.</p>}
+      {state.finished && !state.finished.ok && <p className="error">The run failed: {state.finished.error}. {state.kind === "stock" ? "Nothing was paid." : "Anything charged is listed above; the Budget is closed."}</p>}
       {run?.briefMarkdown && caughtUp && (
         <motion.section
           className="brief"

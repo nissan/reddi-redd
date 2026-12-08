@@ -6,7 +6,14 @@ import { useRouter } from "next/navigation";
 type Mode = "live" | "fixture";
 interface Candidate { mint: string; name: string; symbol: string; pools: number; top: string | null; listed: boolean }
 interface Quote { asset: { mint: string; name: string; symbol: string; pools: string[] }; steps: Array<{ role: string; reason: string }>; quoteUsdc: string; decisions: string[]; lockUsdc: string }
-interface RunRow { id: string; createdAt: string; mode: Mode; status: string; query: string; chargedUsdc: string }
+interface Stock { rwaId: string; name: string; symbol: string }
+interface RunRow { id: string; createdAt: string; mode: Mode; status: string; query: string; chargedUsdc: string; mint: string | null }
+
+/** How a stored run is labelled in the recent list. */
+function runKind(r: RunRow): string {
+  if (r.mint?.startsWith("rwa:")) return r.mode === "live" ? "stock comparison, live, no payment" : "stock comparison, synthetic";
+  return r.mode === "live" ? "paid devnet" : "synthetic";
+}
 
 export function Home() {
   const router = useRouter();
@@ -15,6 +22,8 @@ export function Home() {
   const [mode, setMode] = useState<Mode>("fixture");
   const [q, setQ] = useState("");
   const [cands, setCands] = useState<Candidate[] | null>(null);
+  const [stock, setStock] = useState<Stock | null>(null);
+  const [searched, setSearched] = useState<string | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ text: string; runningId?: string } | null>(null);
@@ -31,6 +40,8 @@ export function Home() {
   useEffect(() => {
     setQ(mode === "fixture" ? "ACME" : "JUP");
     setCands(null);
+    setStock(null);
+    setSearched(null);
     setQuote(null);
   }, [mode]);
 
@@ -39,11 +50,15 @@ export function Home() {
     setBusy("Searching Solana pools on CoinGecko…");
     setMsg(null);
     setQuote(null);
+    setCands(null);
+    setStock(null);
     const r = await fetch(`/api/resolve?mode=${mode}&q=${encodeURIComponent(q)}`);
-    const b = (await r.json()) as { candidates?: Candidate[]; needsMint?: boolean; reason?: string; error?: string };
+    const b = (await r.json()) as { candidates?: Candidate[]; needsMint?: boolean; reason?: string; error?: string; stock?: Stock | null };
     setBusy(null);
     if (!r.ok || b.error) return setMsg({ text: b.error ?? "lookup failed" });
-    if (b.needsMint) return setMsg({ text: `${b.reason}. Paste the token's mint address instead.` });
+    setSearched(q.trim());
+    setStock(b.stock ?? null);
+    if (b.needsMint) return setMsg({ text: `${b.reason}. ${b.stock ? "Compare the stock above, or paste" : "Paste"} the token's mint address instead.` });
     setCands(b.candidates ?? []);
   }
 
@@ -55,6 +70,16 @@ export function Home() {
     setBusy(null);
     if (!r.ok) return setMsg({ text: b.error ?? "quote failed" });
     setQuote(b);
+  }
+
+  async function startStock() {
+    if (!stock) return;
+    setBusy(`Comparing ${stock.name}'s Solana wrappers…`);
+    const r = await fetch("/api/runs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode, kind: "stock", rwaId: stock.rwaId, query: q }) });
+    const b = (await r.json()) as { id?: string; error?: string };
+    setBusy(null);
+    if (!r.ok || !b.id) return setMsg({ text: b.error ?? "could not start" });
+    router.push(`/runs/${b.id}`);
   }
 
   async function start() {
@@ -97,16 +122,26 @@ export function Home() {
         <p className="hint">
           {mode === "live"
             ? `Live CoinGecko data for Solana mainnet tokens. Four agents are hired and paid in devnet test USDC from our demo wallet (up to ${live?.dailyCap ?? 20} runs a day). Nothing you do here costs you anything.`
-            : "Recorded synthetic CoinGecko responses for made-up tokens (try ACME). Agents answer locally; nothing is paid."}
+            : "Recorded synthetic CoinGecko responses for made-up tokens (try ACME, or the made-up stock Acme Corp). Agents answer locally; nothing is paid."}
+          {mode === "live" && " Type a stock such as Tesla to compare its tokenized versions on Solana instead (free, no agents hired)."}
         </p>
 
         <form onSubmit={search} className="search">
           <label htmlFor="q">1. Which token?</label>
           <div className="row">
-            <input id="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, symbol or mint address" />
+            <input id="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Token name, symbol, mint, or a stock" />
             <button type="submit" disabled={!!busy || !q.trim()}>Find</button>
           </div>
         </form>
+
+        {stock && (
+          <div className="stock">
+            <p className="step">{stock.name}{stock.symbol ? ` (${stock.symbol})` : ""} is a tokenized stock on CoinGecko</p>
+            <p>Compare its Solana wrappers side by side: price, gap to the share, pool reserve and the issuer controls read from each mint. No agent is hired and nothing is paid.</p>
+            <button className="go" onClick={startStock} disabled={!!busy}>Compare Solana wrappers</button>
+          </div>
+        )}
+        {!stock && searched && (cands || msg) && <p className="hint">No tokenized stock matched &ldquo;{searched}&rdquo;, so this is a Solana token search.</p>}
 
         {cands && (
           <div className="cands">
@@ -152,7 +187,7 @@ export function Home() {
         <ul className="runs">
           {runs.map((r) => (
             <li key={r.id}>
-              <a href={`/runs/${r.id}`}>{r.query}</a> · {r.mode === "live" ? "paid devnet" : "synthetic"} · {r.status} · {Number(r.chargedUsdc).toFixed(6)} USDC · {new Date(r.createdAt).toLocaleString()}
+              <a href={`/runs/${r.id}`}>{r.query}</a> · {runKind(r)} · {r.status} · {Number(r.chargedUsdc).toFixed(6)} USDC · {new Date(r.createdAt).toLocaleString()}
             </li>
           ))}
         </ul>
