@@ -16,7 +16,8 @@ export interface Hop {
 }
 
 export interface NodeState {
-  status: "idle" | "busy" | "done" | "failed";
+  /** caught: the answer arrived and the checker withheld part of it (amber), unlike failed (red). */
+  status: "idle" | "busy" | "done" | "caught" | "failed";
   lines: string[];
 }
 
@@ -116,14 +117,25 @@ export function fold(events: Stamped[], count = events.length): FlowState {
               : ["synthetic answer", "no charge"];
         break;
       }
-      case "findings.checked":
-        if (e.withheld > 0) s.nodes[e.role].status = "failed";
-        s.nodes[e.role].lines = [...s.nodes[e.role].lines, `${e.passed} passed${e.withheld ? `, ${e.withheld} withheld` : ""}`];
+      case "findings.checked": {
+        const n = s.nodes[e.role];
+        if (specialistFailed(e)) {
+          n.status = "failed";
+          n.lines = [...n.lines, "no usable findings"];
+        } else if (e.withheld > 0) {
+          if (n.status !== "failed") n.status = "caught";
+          n.lines = [...n.lines, `${e.passed} passed · checker caught ${e.withheld}`];
+        } else {
+          n.lines = [...n.lines, `${e.passed} passed`];
+        }
         break;
-      case "summary.checked":
-        s.nodes.composer.status = e.status === "ok" ? "done" : "failed";
-        s.nodes.composer.lines = [...s.nodes.composer.lines, e.status === "ok" ? "summary passed" : "summary withheld"];
+      }
+      case "summary.checked": {
+        const failed = e.status !== "ok" && (e.failed ?? e.reasons.some((r) => /unavailable|not valid summary JSON|call failed/.test(r)));
+        s.nodes.composer.status = e.status === "ok" ? "done" : failed ? "failed" : "caught";
+        s.nodes.composer.lines = [...s.nodes.composer.lines, e.status === "ok" ? "summary passed" : failed ? "no usable summary" : "checker caught the summary"];
         break;
+      }
       case "run.finished":
         s.finished = { ok: e.ok, ...(e.error ? { error: e.error } : {}) };
         s.nodes.hub.status = e.ok ? "done" : "failed";
@@ -134,6 +146,15 @@ export function fold(events: Stamped[], count = events.length): FlowState {
     }
   }
   return s;
+}
+
+/**
+ * A specialist that gave no usable answer at all. Runs stored before the event
+ * carried `failed` are recognised by the failure notes the specialists write.
+ */
+export function specialistFailed(e: { passed: number; reasons: string[]; failed?: boolean }): boolean {
+  if (e.failed !== undefined) return e.failed;
+  return e.passed === 0 && e.reasons.some((r) => /specialist (unavailable|output was not valid)|call failed/.test(r));
 }
 
 export function networkLabel(s: Pick<FlowState, "settlement" | "data">): string {

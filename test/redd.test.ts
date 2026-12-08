@@ -264,6 +264,56 @@ test("paid specialist output: a reasoning block and words around the JSON are to
   assert.equal(parseFindings(json.slice(0, -3)), undefined);
 });
 
+test("SC-028-01: invalid specialist output is retried once, warmer, within the same Budget", async () => {
+  const { rapSpecialists, RETRY_TEMPERATURE } = await import("../src/specialists/rap.ts");
+  const good = '{"findings":[{"text":"Price $0.4213 [M2].","claims":[{"observationId":"M2","value":0.4213,"unit":"USD"}]}]}';
+  const replies = (texts: Array<string | number | Error>) => {
+    const sent: Array<{ role: string; temperature: number }> = [];
+    let i = 0;
+    const session = {
+      async call(role: string, body: string) {
+        sent.push({ role, temperature: (JSON.parse(body) as { temperature: number }).temperature });
+        const r = texts[Math.min(i++, texts.length - 1)]!;
+        if (r instanceof Error) throw r;
+        const status = typeof r === "number" ? r : 200;
+        const text = typeof r === "number" ? "" : JSON.stringify({ choices: [{ message: { content: r } }] });
+        return { role, provider: "p", status, request: body, text, inputTokens: 10, outputTokens: 10, cost: "0.000010", receipt: null, receiptVerified: true };
+      },
+    };
+    return { session, sent };
+  };
+  const pack = { role: "safety", observations: [] } as unknown as Parameters<ReturnType<typeof rapSpecialists>["safety"]>[0];
+  const asset = { mint: "m", name: "N", symbol: "S" } as unknown as Parameters<typeof rapSpecialists>[1];
+
+  // A bad first answer and a good retry: the section has its findings.
+  const a = replies(["The token looks great!", good]);
+  const fa = await rapSpecialists(a.session, asset).safety(pack);
+  assert.equal(fa.length, 1);
+  assert.equal(fa[0]!.failure, undefined);
+  assert.deepEqual(a.sent, [{ role: "safety", temperature: 0 }, { role: "safety", temperature: RETRY_TEMPERATURE }]);
+
+  // Two bad answers: exactly one retry, then a plain failure note.
+  const b = replies(["nope", "still nope", good]);
+  const fb = await rapSpecialists(b.session, asset).safety(pack);
+  assert.equal(b.sent.length, 2);
+  assert.match(fb[0]!.failure!, /not valid findings JSON, on the first try and on one retry/);
+
+  // A good first answer is not asked twice.
+  const c = replies([good]);
+  await rapSpecialists(c.session, asset).safety(pack);
+  assert.equal(c.sent.length, 1);
+
+  // A provider error, or a thrown call, is retried too; the composer follows the same rule.
+  const d = replies([502, good]);
+  assert.equal((await rapSpecialists(d.session, asset).market(pack)).length, 1);
+  const e = replies([new Error("socket hang up"), '{"summary":"ok","open_questions":[]}']);
+  const out = await rapSpecialists(e.session, asset).composer!({ asset, decisions: [], sections: [] });
+  assert.deepEqual(out, { summary: "ok", openQuestions: [] });
+  const f = replies([new Error("boom"), new Error("boom")]);
+  const out2 = await rapSpecialists(f.session, asset).composer!({ asset, decisions: [], sections: [] });
+  assert.match((out2 as { unavailable: string }).unavailable, /call failed \(boom\), on the first try and on one retry/);
+});
+
 test("payments: the provider's decimal cost is shown as charged, not divided again", async () => {
   const c = client();
   const brief = await runBrief(c, await confirmed(c, LISTED), { rates: DEVNET_FLOOR, budgetMicro: 1_000_000 });

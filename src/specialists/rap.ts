@@ -5,6 +5,7 @@
  * JSON becomes no findings plus a visible note, never free text in the brief.
  */
 import { sanitizeUpstreamText, type Finding } from "../claims.ts";
+import { redact } from "../events.ts";
 import type { ConfirmedAsset, EvidencePack } from "../evidence/types.ts";
 import type { ComposerInput, ComposerOutput, Specialists } from "../run.ts";
 import type { BudgetSession, PaidCall } from "../rap/budget.ts";
@@ -93,33 +94,49 @@ export function parseSummary(text: string): { summary: string; openQuestions: st
   }
 }
 
-export function rapSpecialists(session: BudgetSession, asset: ConfirmedAsset): Specialists {
+/** Why one answer could not be used, or undefined when it parsed. */
+type Attempt<T> = { ok: T } | { problem: string };
+
+/**
+ * Ask once and, when the answer is unusable (a provider error, or output that is
+ * not valid JSON for its schema), ask exactly once more within the same Budget.
+ * The retry runs warmer so a free model that rambled at temperature 0 gets a
+ * different sample. A second failure is reported plainly; nothing is repaired.
+ */
+async function twice<T>(attempt: (temperature: number) => Promise<Attempt<T>>): Promise<Attempt<T> & { attempts: number }> {
+  // A thrown call (network, refusal) counts as an unusable answer, so one bad hop cannot sink the brief.
+  const once = (t: number) => attempt(t).catch((e: unknown): Attempt<T> => ({ problem: `call failed (${redact(e instanceof Error ? e.message : String(e))})` }));
+  const first = await once(0);
+  if ("ok" in first) return { ...first, attempts: 1 };
+  const second = await once(RETRY_TEMPERATURE);
+  if ("ok" in second) return { ...second, attempts: 2 };
+  return { problem: `${second.problem}, on the first try and on one retry`, attempts: 2 };
+}
+
+export const RETRY_TEMPERATURE = 0.3;
+
+export function rapSpecialists(session: Pick<BudgetSession, "call">, asset: ConfirmedAsset): Specialists {
   const ask = async (pack: EvidencePack): Promise<Finding[]> => {
-    const body = JSON.stringify({
-      messages: [{ role: "user", content: packMessage(asset, pack) }],
-      max_tokens: MAX_TOKENS[pack.role],
-      temperature: 0,
+    const cap = MAX_TOKENS[pack.role];
+    const r = await twice<Finding[]>(async (temperature) => {
+      const body = JSON.stringify({ messages: [{ role: "user", content: packMessage(asset, pack) }], max_tokens: cap, temperature });
+      const call: PaidCall = await session.call(pack.role, body);
+      if (call.status !== 200) return { problem: `${pack.role} specialist unavailable (HTTP ${call.status}; failed calls are not charged)` };
+      const findings = parseFindings(completionText(call.text));
+      if (findings) return { ok: findings };
+      return { problem: `${pack.role} specialist output was not valid findings JSON${call.outputTokens >= cap ? ` (it used the whole ${cap}-token output cap)` : ""}` };
     });
-    const call: PaidCall = await session.call(pack.role, body);
-    if (call.status !== 200) return [{ text: "", claims: [], failure: `${pack.role} specialist unavailable (HTTP ${call.status}); its call was not charged` }];
-    const findings = parseFindings(completionText(call.text));
-    if (!findings) {
-      const capped = call.outputTokens >= MAX_TOKENS[pack.role];
-      return [{ text: "", claims: [], failure: `${pack.role} specialist output was not valid findings JSON${capped ? ` (it used the whole ${MAX_TOKENS[pack.role]}-token output cap)` : ""}` }];
-    }
-    return findings;
+    return "ok" in r ? r.ok : [{ text: "", claims: [], failure: r.problem }];
   };
   const composer = async (input: ComposerInput): Promise<ComposerOutput> => {
-    const body = JSON.stringify({
-      messages: [{ role: "user", content: composerMessage(input) }],
-      max_tokens: MAX_TOKENS.composer,
-      temperature: 0,
+    const r = await twice<{ summary: string; openQuestions: string[] }>(async (temperature) => {
+      const body = JSON.stringify({ messages: [{ role: "user", content: composerMessage(input) }], max_tokens: MAX_TOKENS.composer, temperature });
+      const call: PaidCall = await session.call("composer", body);
+      if (call.status !== 200) return { problem: `composer unavailable (HTTP ${call.status}; failed calls are not charged)` };
+      const parsed = parseSummary(completionText(call.text));
+      return parsed ? { ok: parsed } : { problem: "composer returned output that was not valid summary JSON" };
     });
-    const call: PaidCall = await session.call("composer", body);
-    if (call.status !== 200) return { unavailable: "composer unavailable; its call was not charged" };
-    const parsed = parseSummary(completionText(call.text));
-    if (!parsed) return { unavailable: "composer returned output that was not valid summary JSON" };
-    return { summary: parsed.summary, openQuestions: parsed.openQuestions };
+    return "ok" in r ? { summary: r.ok.summary, openQuestions: r.ok.openQuestions } : { unavailable: r.problem };
   };
   return { market: ask, liquidity: ask, safety: ask, composer };
 }

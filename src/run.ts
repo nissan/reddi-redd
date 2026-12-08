@@ -59,22 +59,25 @@ export async function runBrief(
   const section = async (role: "market" | "liquidity" | "safety", pack: EvidencePack) => {
     const findings = check(await specialists[role](pack));
     const withheld = findings.filter((f) => f.status !== "ok");
-    emit({ type: "findings.checked", role, passed: findings.length - withheld.length, withheld: withheld.length, reasons: withheld.flatMap((f) => f.reasons) });
+    const failed = findings.some((f) => f.failure);
+    emit({ type: "findings.checked", role, passed: findings.length - withheld.length, withheld: withheld.length, reasons: withheld.flatMap((f) => f.reasons), ...(failed ? { failed } : {}) });
     return { role, findings };
   };
   const sections = [await section("market", market), await section("liquidity", liquidity), await section("safety", safety)];
   let summary: Brief["summary"];
+  let composerFailed = false;
   if (specialists.composer) {
     const passed = sections.map((s) => ({ role: s.role, findings: s.findings.filter((f) => f.status === "ok").map(({ text, claims }) => ({ text, claims })) }));
     // A failed composer call must not cost the researcher the checked findings.
     const out = await specialists.composer({ asset, decisions: plan.decisions, sections: passed }).catch(
       (e: unknown) => ({ unavailable: `composer call failed (${redact(e instanceof Error ? e.message : String(e))})` }),
     );
+    composerFailed = "unavailable" in out;
     summary = "unavailable" in out
       ? { status: "withheld", text: "", openQuestions: [], reasons: [out.unavailable] }
       : checkSummary({ text: out.summary, openQuestions: out.openQuestions }, sections.flatMap((s) => s.findings), packs);
   }
-  if (summary) emit({ type: "summary.checked", status: summary.status === "ok" ? "ok" : "withheld", reasons: summary.reasons });
+  if (summary) emit({ type: "summary.checked", status: summary.status === "ok" ? "ok" : "withheld", reasons: summary.reasons, ...(composerFailed ? { failed: true } : {}) });
   const synthetic = packs.some((p) => p.observations.some((o) => o.source.synthetic));
   return { asset, plan, sections, packs, synthetic, ...(summary ? { summary } : {}) };
 }
