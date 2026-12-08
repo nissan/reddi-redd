@@ -26,11 +26,14 @@ export interface Example {
   pinned: boolean;
 }
 
-/** A brief is complete when every section has an answer and no specialist or summary failed outright. */
+/** A brief is complete when every section has an answer and no specialist or composer failed outright. */
 export function complete(markdown: string): boolean {
   // "_Withheld: …_" with no sentence is a specialist that gave nothing usable; "_Withheld by the claim checker_" is a catch, still complete.
   if (/^- _Withheld: /m.test(markdown)) return false;
-  if (/^- _Summary withheld: /m.test(markdown)) return false;
+  // A summary the checker caught still leaves a complete, honest brief (the run view shows it in amber);
+  // a composer that gave nothing usable does not.
+  const summary = /^- _Summary withheld: (.*)_\.?$/m.exec(markdown);
+  if (summary && /unavailable|not valid summary JSON|call failed/.test(summary[1]!)) return false;
   return /^## (Market|Liquidity|Safety)$/m.test(markdown);
 }
 
@@ -66,6 +69,9 @@ export function pickExamples(runs: StoredRun[], pinned: string[], limit = 4): Ex
   };
   for (const id of pinned) add(byId.get(id));
   const newest = [...usable].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  // Fully clean briefs first, then ones where the checker caught the summary.
+  const clean = (r: StoredRun) => !/^- _Summary withheld: /m.test(r.briefMarkdown!);
+  for (const r of newest) if (r.mode === "live" && clean(r)) add(r);
   for (const r of newest) if (r.mode === "live") add(r);
   for (const r of newest) if (r.mode === "fixture") add(r);
   const pin = new Set(pinned);
