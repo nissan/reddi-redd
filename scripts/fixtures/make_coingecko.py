@@ -58,7 +58,18 @@ files = {
     "price-wallet.json": {"data": {"id": "synthetic-wallet-prices", "type": "simple_token_price", "attributes": {
         "token_prices": {ACMEP: "0.4213", ACMEM: "0.000913", NOPOOL: None},
         "total_reserve_in_usd": {ACMEP: "2150000.00", ACMEM: "132000.75", NOPOOL: None}}}},
-    "contract-acmep.json": {"id": "acme-protocol-synthetic", "symbol": "acme", "name": "Acme Protocol"},
+    "contract-acmep.json": {
+        "id": "acme-protocol-synthetic", "symbol": "acme", "name": "Acme Protocol",
+        # Issue #80: the contract response also carries supply and categories.
+        "categories": ["Decentralized Finance (DeFi)", "Solana Ecosystem", "GMCI 30 Index"],
+        "market_data": {
+            "circulating_supply": 100000000.0,
+            "total_supply": 400000000.0,
+            "max_supply": 1000000000.0,
+            "fully_diluted_valuation": {"usd": 168520000},
+            "market_cap_fdv_ratio": 0.25,
+        },
+    },
     "markets-acmep.json": [{"id": "acme-protocol-synthetic", "symbol": "acme", "name": "Acme Protocol",
                             "current_price": 0.4213, "market_cap": 42130000, "total_volume": 1840000,
                             "price_change_percentage_24h": -3.42128, "last_updated": "2026-12-04T08:58:31.000Z"}],
