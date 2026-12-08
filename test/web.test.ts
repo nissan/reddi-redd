@@ -55,3 +55,47 @@ test("synthetic runs are labelled as nothing paid", () => {
   assert.match(networkLabel(s), /nothing paid/);
   assert.equal(endpointLabel("/onchain/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/pools"), "token/pools");
 });
+
+test("SC-028-03: a checker catch is amber, a specialist with no usable answer is red", () => {
+  const base = [
+    ev(0, { type: "run.started", mode: "live", settlement: "solana-devnet", data: "coingecko-live", query: "JUP" }),
+    ev(10, { type: "specialist.request", role: "safety", provider: "p" }),
+    ev(20, { type: "specialist.response", role: "safety", provider: "p", status: 200, ms: 10, inputTokens: 1, outputTokens: 1, costUsdc: "0.000001", receiptVerified: true }),
+  ];
+  const caught = fold([...base, ev(30, { type: "findings.checked", role: "safety", passed: 2, withheld: 1, reasons: ["S4 value differs"] })]);
+  assert.equal(caught.nodes.safety.status, "caught");
+  assert.ok(caught.nodes.safety.lines.includes("2 passed · checker caught 1"));
+  const failed = fold([...base, ev(30, { type: "findings.checked", role: "safety", passed: 0, withheld: 1, reasons: ["x"], failed: true })]);
+  assert.equal(failed.nodes.safety.status, "failed");
+  // Runs stored before the event carried `failed` are still read correctly.
+  const old = fold([...base, ev(30, { type: "findings.checked", role: "safety", passed: 0, withheld: 1, reasons: ["safety specialist output was not valid findings JSON"] })]);
+  assert.equal(old.nodes.safety.status, "failed");
+  const oldCatch = fold([...base, ev(30, { type: "findings.checked", role: "safety", passed: 0, withheld: 1, reasons: ["S4 value differs"] })]);
+  assert.equal(oldCatch.nodes.safety.status, "caught");
+  // The composer: a withheld summary is a catch, an unavailable one a failure.
+  assert.equal(fold([...base, ev(40, { type: "summary.checked", status: "withheld", reasons: ["cites a withheld finding"] })]).nodes.composer.status, "caught");
+  assert.equal(fold([...base, ev(40, { type: "summary.checked", status: "withheld", reasons: ["composer unavailable"], failed: true })]).nodes.composer.status, "failed");
+});
+
+test("SC-028-02: the gallery shows complete briefs, pinned first, one per token", async () => {
+  const { pickExamples, pinnedIds, complete } = await import("../lib/examples.ts");
+  const md = (name: string, extra = "") => `# Due-diligence brief: ${name}\n\n- Mint: \`m\` (Solana)\n\n## Summary\n\nHealthy pools [L1] and no authorities [S1].\n\n## Market\n- Price $1 [M2].\n\n## Liquidity\n- Pool $5 [L1].\n\n## Safety\n${extra || "- No mint authority [S1]."}\n`;
+  const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  const row = (n: number, o: Record<string, unknown>) => ({ id: id(n), createdAt: new Date(Date.UTC(2026, 11, n)).toISOString(), mode: "live" as const, status: "done" as const, query: `T${n}`, mint: `mint${n}`, briefMarkdown: md(`T${n}`), chargedUsdc: "0.0015", ...o });
+  const runs = [
+    row(1, {}),
+    row(2, { briefMarkdown: md("Broken", "- _Withheld: safety specialist output was not valid findings JSON._") }),
+    row(3, { briefMarkdown: md("Caught", "- _Withheld by the claim checker: S4 differs._\n- No mint authority [S1].") }),
+    row(4, { status: "failed" }),
+    row(5, { mint: "mint1" }),
+    row(6, { mode: "fixture", briefMarkdown: md("Acme") }),
+    row(7, { status: "running", briefMarkdown: null }),
+  ];
+  assert.equal(complete(runs[1]!.briefMarkdown!), false);
+  assert.equal(complete(runs[2]!.briefMarkdown!), true);
+  const ex = pickExamples(runs, [id(1)]);
+  assert.deepEqual(ex.map((e) => e.id), [id(1), id(3), id(6)]);
+  assert.equal(ex[0]!.pinned, true);
+  assert.equal(ex[0]!.teaser, "Healthy pools and no authorities.");
+  assert.deepEqual(pinnedIds(` ${id(1)} , nope,${id(3)}`), [id(1), id(3)]);
+});

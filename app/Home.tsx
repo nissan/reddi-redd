@@ -7,6 +7,9 @@ type Mode = "live" | "fixture";
 interface Candidate { mint: string; name: string; symbol: string; pools: number; top: string | null; listed: boolean }
 interface Quote { asset: { mint: string; name: string; symbol: string; pools: string[] }; steps: Array<{ role: string; reason: string }>; quoteUsdc: string; decisions: string[]; lockUsdc: string }
 interface RunRow { id: string; createdAt: string; mode: Mode; status: string; query: string; chargedUsdc: string }
+interface Example { id: string; title: string; teaser: string; mode: Mode; chargedUsdc: string; createdAt: string }
+interface Running { id: string; query: string; createdAt: string }
+interface Listing { live: { ready: boolean; dailyCap: number; autoMaxUsdc: number }; running: Running | null; examples: Example[]; runs: RunRow[] }
 
 export function Home() {
   const router = useRouter();
@@ -18,16 +21,45 @@ export function Home() {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ text: string; runningId?: string } | null>(null);
+  const [examples, setExamples] = useState<Example[] | null>(null);
+  const [running, setRunning] = useState<Running | null>(null);
+  // Set when the visitor asked to start their run as soon as the one in progress ends.
+  const [queued, setQueued] = useState(false);
+
+  async function refresh(): Promise<Listing | null> {
+    const r = await fetch("/api/runs", { cache: "no-store" }).catch(() => null);
+    if (!r?.ok) return null;
+    const b = (await r.json()) as Listing;
+    setLive(b.live);
+    setRuns(b.runs);
+    setExamples(b.examples ?? []);
+    setRunning(b.running ?? null);
+    return b;
+  }
 
   const loaded = useRef(false);
+
+  // While someone else's paid run is going, check every 10 s so the banner clears and a queued run starts.
+  useEffect(() => {
+    if (!running) return;
+    const t = setInterval(() => void refresh(), 10_000);
+    return () => clearInterval(t);
+  }, [running]);
+
+  useEffect(() => {
+    if (queued && !running && quote) {
+      setQueued(false);
+      void start();
+    }
+    // start() reads the current quote and mode; re-running only on these is intended.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queued, running]);
 
   useEffect(() => {
     if (loaded.current) return; // React dev mode runs effects twice; a link must start one run only.
     loaded.current = true;
-    void fetch("/api/runs", { cache: "no-store" }).then(async (r) => {
-      const b = (await r.json()) as { live: { ready: boolean; dailyCap: number; autoMaxUsdc: number }; runs: RunRow[] };
-      setLive(b.live);
-      setRuns(b.runs);
+    void refresh().then(async (b) => {
+      if (!b) return setExamples([]);
       const m: Mode = b.live.ready ? "live" : "fixture";
       changeMode(m);
       await fromLink(m, b.live);
@@ -113,6 +145,10 @@ export function Home() {
     const r = await fetch("/api/runs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: m, mint: qt.asset.mint, query }) });
     const b = (await r.json()) as { id?: string; error?: string; runningId?: string };
     setBusy(null);
+    if (r.status === 409 && b.runningId) {
+      void refresh();
+      return setMsg({ text: b.error ?? "A paid devnet run is in progress.", runningId: b.runningId });
+    }
     if (!r.ok || !b.id) return setMsg({ text: b.error ?? "could not start", runningId: b.runningId });
     router.push(`/runs/${b.id}`);
   }
@@ -121,7 +157,7 @@ export function Home() {
     <main className="home">
       <section className="hero">
         <h1>Reddi-REDD</h1>
-        <p className="tag">Receipted due diligence for Solana tokens. AI specialist agents read CoinGecko evidence and every number in the brief is checked against its source.</p>
+        <p className="tag">The research agent that refuses to state a number it can&apos;t prove. AI specialists read CoinGecko evidence for a Solana token; every figure in the brief cites its CoinGecko source, and the checker withholds any it cannot match.</p>
         <details className="rap-note">
           <summary>How the specialists are paid</summary>
           <p>
@@ -133,11 +169,42 @@ export function Home() {
         </details>
       </section>
 
+      <section className="card examples">
+        <h2>Finished briefs</h2>
+        <p className="hint">Open one to see the whole run replayed: CoinGecko calls, each specialist, the checker and, on paid runs, every receipt.</p>
+        {examples === null && (
+          <div className="gallery" aria-busy="true">
+            {[0, 1, 2].map((i) => <div key={i} className="example skeleton" />)}
+          </div>
+        )}
+        {examples && examples.length === 0 && <p className="hint">No finished briefs are stored on this deployment yet. A synthetic run below takes a few seconds.</p>}
+        {examples && examples.length > 0 && (
+          <div className="gallery">
+            {examples.map((x) => (
+              <a key={x.id} className="example" href={`/runs/${x.id}`}>
+                <strong>{x.title}</strong>
+                <span className="teaser">{x.teaser}</span>
+                <span className="meta">{x.mode === "live" ? `paid devnet run · ${Number(x.chargedUsdc).toFixed(6)} USDC` : "synthetic run · no charge"}</span>
+              </a>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {running && (
+        <section className="card inprogress" role="status">
+          <p>
+            A paid devnet run for <strong>{running.query}</strong> is in progress (one runs at a time).{" "}
+            <a href={`/runs/${running.id}`}>Watch it live</a>. You can pick your token now; {queued ? "yours will start as soon as it ends." : "start yours when it ends, or queue it below."}
+          </p>
+        </section>
+      )}
+
       <WalletConnect />
 
       <section className="card">
         <div className="mode">
-          <button className={mode === "live" ? "on" : ""} disabled={!live?.ready} onClick={() => changeMode("live")} title={live?.ready ? "" : "Live runs are not configured on this deployment"}>
+          <button className={mode === "live" ? "on" : ""} disabled={!live?.ready} onClick={() => changeMode("live")} title={live && !live.ready ? "Live runs are not configured on this deployment" : ""}>
             Paid run on Solana devnet
           </button>
           <button className={mode === "fixture" ? "on" : ""} onClick={() => changeMode("fixture")}>
@@ -145,7 +212,9 @@ export function Home() {
           </button>
         </div>
         <p className="hint">
-          {mode === "live"
+          {live === null && mode !== "live"
+            ? "Checking what this deployment can run…"
+            : mode === "live"
             ? `Live CoinGecko data for Solana mainnet tokens. Four agents are hired and paid in devnet test USDC from our demo wallet (up to ${live?.dailyCap ?? 20} runs a day). Nothing you do here costs you anything.`
             : "Recorded synthetic CoinGecko responses for made-up tokens (try ACME). Agents answer locally; nothing is paid."}
         </p>
@@ -184,7 +253,11 @@ export function Home() {
               <p key={d} className="decision">Planner: {d}</p>
             ))}
             <p>Estimated cost <strong>{quote.quoteUsdc} USDC</strong> (metered per token; you are charged what is used). Locked in the Budget: {quote.lockUsdc}.</p>
-            <button className="go" onClick={() => start()} disabled={!!busy}>Run the agents</button>
+            {running && mode === "live" ? (
+              <button className="go" onClick={() => setQueued(true)} disabled={!!busy || queued}>{queued ? "Queued: starts when the current run ends" : "Start mine when the current run ends"}</button>
+            ) : (
+              <button className="go" onClick={() => start()} disabled={!!busy}>Run the agents</button>
+            )}
             <p className="hint">
               Unattended: <a href={`/?mint=${quote.asset.mint}${mode === "fixture" ? "&mode=synthetic" : ""}&auto=1`}>one-link run</a> for this mint, or let an agent call it (<a href="https://github.com/nissan/reddi-redd/blob/main/docs/API.md">API and MCP</a>).
             </p>
