@@ -2,6 +2,7 @@ import { after, NextResponse } from "next/server";
 import { admit, admitStock, RunRefused } from "../../../lib/server/runs.ts";
 import { liveConfig } from "../../../lib/server/config.ts";
 import { store } from "../../../lib/server/store.ts";
+import { pickExamples, pinnedIds } from "../../../lib/examples.ts";
 
 export const runtime = "nodejs";
 // A paid run takes one to three minutes of model time; it runs after the response.
@@ -9,8 +10,16 @@ export const maxDuration = 300;
 
 export async function GET() {
   const cfg = liveConfig();
-  const runs = await store().recent(30);
-  return NextResponse.json({ live: { ready: cfg.ready, dailyCap: cfg.dailyCap, stockReady: cfg.stockReady }, runs });
+  const [rows, running] = await Promise.all([store().recent(60), store().running()]);
+  const examples = pickExamples(rows, pinnedIds(process.env.REDD_EXAMPLE_RUNS));
+  // The list carries no brief bodies: the home page only links to them.
+  const runs = rows.slice(0, 30).map(({ briefMarkdown: _b, ...r }) => r);
+  return NextResponse.json({
+    live: { ready: cfg.ready, dailyCap: cfg.dailyCap, stockReady: cfg.stockReady },
+    running: running ? { id: running.id, query: running.query, createdAt: running.createdAt } : null,
+    examples,
+    runs,
+  });
 }
 
 export async function POST(req: Request) {
