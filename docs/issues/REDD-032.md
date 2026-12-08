@@ -11,7 +11,7 @@ Supports H1 in #1. The brief, the wrapper comparison and GapWatch's board each d
 As the builder of an agent or an app, I want one validated catalog of due-diligence components, so any surface can describe a finished view as data and know it will render.
 
 ## Use case · UC-032
-1. Nissan picks the package's home and name. Recommended: a new repository (for example `nissan/reddi-ui`) published under the `@redditech` npm scope, because GapWatch must not depend on Reddi-REDD code at runtime.
+1. The package lives in a new private repository, `nissan/reddi-ui`, published under the `@redditech` npm scope (Nissan's decision, 9 Dec), because GapWatch must not depend on Reddi-REDD code at runtime. The builder creates the repository when this build starts; publishing to npm is Nissan's action.
 2. The catalog defines each component's data with a Zod schema and a one-line description: `DueDiligenceBrief`, `AnswerTriad`, `VerdictCard`, `SentenceAudit`, `CitationChip`, `ObservationPanel`, `WrapperComparisonTable`, `GapGauge`, `HolderConcentration`, `ReceiptCard`, `Timeline`.
 3. Pure helpers that are already tested move in unchanged: number formatting, answer status rules, GapWatch's `barGeometry` and `toneOf`.
 4. Figures are never free text: a component that shows a number binds it to an observation ID, and validation fails when the ID is missing.
@@ -19,7 +19,7 @@ As the builder of an agent or an app, I want one validated catalog of due-dilige
 6. Reddi-REDD's `src/view.ts` builds its view through the catalog's types; the brief page looks the same.
 
 ## Preconditions and dependencies
-Post-hackathon. Builds on #58 and #42 (readable brief and sentence audit) and #57 (wrapper comparison). GapWatch's adoption is tracked in nissan/reddi-afterhours. The package home is Nissan's decision; creating a repository or publishing to npm is his action.
+Post-hackathon. Builds on #58 and #42 (readable brief and sentence audit) and #57 (wrapper comparison). GapWatch's adoption is tracked in nissan/reddi-afterhours. Package home decided 9 Dec: `nissan/reddi-ui`, `@redditech` scope. Publishing to npm is Nissan's action.
 
 **Target window (Sydney)** · after the 22 Dec results.
 
@@ -53,7 +53,7 @@ Feature: Shared component catalog
 ```
 
 ## Plan → Design → Build → Review → Deploy → Verify
-- [ ] **Plan** · Nissan picks the package home and name; confirm these scenarios and a bounded claim.
+- [ ] **Plan** · Confirm these scenarios and a bounded claim. Package home decided: `nissan/reddi-ui`.
 - [ ] **Design** · Component list, schema conventions, observation binding, versioning.
 - [ ] **Build** · Deliver UC-032 and map each scenario ID to its check.
 - [ ] **Review** · Builder re-reads the final change and runs the negative validation cases. Re-review after edits.
@@ -61,7 +61,7 @@ Feature: Shared component catalog
 - [ ] **Verify** · Validation tests on recorded runs; before and after screenshots of the brief.
 
 ## Status
-Readiness: Draft — post-hackathon. Nissan asked on 9 Dec to scope the shared UI proposal into tickets; the package home is undecided and scenarios are agent-drafted.
+Readiness: Draft — post-hackathon. Nissan asked on 9 Dec to scope the shared UI proposal into tickets; on 9 Dec he chose a new `nissan/reddi-ui` repository under `@redditech`; scenarios are agent-drafted.
 
 [Shared UI proposal, 8 Dec](https://claude.ai/artifact/V7Kp8FP5tP1JPJREnGujQz) · [Delivery tracker](https://github.com/nissan/reddi-redd/issues/1)
 

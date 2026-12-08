@@ -1764,7 +1764,7 @@
           "ask": "shared-ui-catalog",
           "disposition": "issue",
           "issue": "https://github.com/nissan/reddi-redd/issues/74",
-          "body_sha256": "f644d63c7bb61b32e9f9380994b10d68ce2db0dd0da9b92e5b2594a888de1299"
+          "body_sha256": "5ca5d0bbf7c05b5cbc698e55e22aa52b7a2d3a5656c302c60c40026413a9bb18"
         },
         {
           "ask": "shared-ui-web-renderer",
