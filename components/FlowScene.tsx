@@ -34,7 +34,9 @@ const NODES: Record<NodeId, { pos: Vec; title: string; sub: string; kind: "hub" 
 const LINKS = (Object.keys(NODES) as NodeId[]).filter((id) => id !== "hub");
 
 export const TONE: Record<Tone, string> = { info: "#5aa9ff", ok: "#3ccf91", pay: "#f5b942", fail: "#ff5d6c" };
-const STATUS: Record<NodeState["status"], string> = { idle: "#46527c", busy: TONE.info, done: TONE.ok, failed: TONE.fail };
+/** Amber for a checker catch: the agent answered and the checker did its job; red stays for failure. */
+export const CAUGHT = "#ff9f43";
+const STATUS: Record<NodeState["status"], string> = { idle: "#46527c", busy: TONE.info, done: TONE.ok, caught: CAUGHT, failed: TONE.fail };
 
 /** The control point that bends a link outwards, so links read as arcs, not spokes. */
 function midpoint(to: NodeId): THREE.Vector3 {
