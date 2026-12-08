@@ -28,7 +28,18 @@ export interface RunStore {
   recent(limit: number): Promise<RunRow[]>;
   liveRunsSince(since: Date): Promise<number>;
   running(): Promise<RunRow | undefined>;
+  /** Mark live runs still "running" past STALE_MINUTES as failed (the host killed them); returns their ids. */
+  expireStale(): Promise<string[]>;
 }
+
+/**
+ * A run function may live 800 s on Vercel (maxDuration in app/api/runs, brief, mcp). The
+ * in-progress lock covers that whole window, and a run still "running" after it was
+ * killed by the host, so it is closed as failed instead of showing as running forever.
+ */
+export const LOCK_MINUTES = 14;
+export const STALE_MINUTES = 15;
+export const STALE_ERROR = "The run passed the hosting time limit before it finished. Its brief was not written; start a new run.";
 
 class MemoryStore implements RunStore {
   private runs = new Map<string, RunRow>();
@@ -57,7 +68,17 @@ class MemoryStore implements RunStore {
     return [...this.runs.values()].filter((r) => r.mode === "live" && new Date(r.createdAt) >= since).length;
   }
   async running() {
-    return [...this.runs.values()].find((r) => r.mode === "live" && r.status === "running" && Date.now() - new Date(r.createdAt).getTime() < 5 * 60_000);
+    return [...this.runs.values()].find((r) => r.mode === "live" && r.status === "running" && Date.now() - new Date(r.createdAt).getTime() < LOCK_MINUTES * 60_000);
+  }
+  async expireStale() {
+    const stale = [...this.runs.values()].filter((r) => r.mode === "live" && r.status === "running" && Date.now() - new Date(r.createdAt).getTime() >= STALE_MINUTES * 60_000);
+    for (const r of stale) {
+      const log = this.log.get(r.id) ?? [];
+      const seq = log.reduce((m, e) => Math.max(m, e.seq), 0) + 1;
+      log.push({ type: "run.finished", ok: false, error: STALE_ERROR, totalChargedUsdc: "0.000000", seq, at: new Date().toISOString() });
+      r.status = "failed";
+    }
+    return stale.map((r) => r.id);
   }
 }
 
@@ -111,8 +132,22 @@ class PgStore implements RunStore {
     return Number(rows[0]?.n ?? 0);
   }
   async running() {
-    const { rows } = await this.pool.query("select * from redd_web.runs where mode = 'live' and status = 'running' and created_at > now() - interval '5 minutes' order by created_at desc limit 1");
+    const { rows } = await this.pool.query("select * from redd_web.runs where mode = 'live' and status = 'running' and created_at > now() - make_interval(mins => $1) order by created_at desc limit 1", [LOCK_MINUTES]);
     return rows[0] ? this.row(rows[0]) : undefined;
+  }
+  async expireStale() {
+    // One statement, so two pollers never both close the same run: only the update that flips the row appends.
+    const { rows } = await this.pool.query(
+      "update redd_web.runs set status = 'failed' where mode = 'live' and status = 'running' and created_at <= now() - make_interval(mins => $1) returning id",
+      [STALE_MINUTES],
+    );
+    for (const r of rows) {
+      const id = String(r.id);
+      const { rows: last } = await this.pool.query("select coalesce(max(seq), 0)::int as seq from redd_web.events where run_id = $1", [id]);
+      const e: Stamped = { type: "run.finished", ok: false, error: STALE_ERROR, totalChargedUsdc: "0.000000", seq: Number(last[0]?.seq ?? 0) + 1, at: new Date().toISOString() };
+      await this.append(id, e);
+    }
+    return rows.map((r) => String(r.id));
   }
 }
 

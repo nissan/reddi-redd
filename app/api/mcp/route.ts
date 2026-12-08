@@ -3,7 +3,8 @@ import { agentBrief, findToken } from "../../../lib/server/agent.ts";
 import { handleMcp } from "../../../src/mcp.ts";
 
 export const runtime = "nodejs";
-export const maxDuration = 300;
+// 800 s is the Vercel Pro ceiling with Fluid compute: a run with a retry can pass 300 s (#59).
+export const maxDuration = 800;
 
 /** Remote MCP server (Streamable HTTP, stateless, JSON responses) wrapping the agent API. See docs/API.md. */
 export async function POST(req: Request) {
