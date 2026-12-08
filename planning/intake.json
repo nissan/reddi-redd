@@ -1488,6 +1488,43 @@
         "planning/intake.json",
         ".env.example"
       ]
+    },
+    {
+      "id": "2026-12-08-wallet-check",
+      "source": "Owner on 8 December 2026 (18:52 Sydney): deliver every gap and improvement from the judge's-eye review through the workbench flow; the coordinator assigned issue 61 (check the tokens a connected wallet holds) to this builder thread after issue 60.",
+      "asks": [
+        {
+          "id": "2026-12-08-wallet-check",
+          "summary": "After a wallet connects, read its mainnet token holdings read-only, keep those CoinGecko has pools for, rank them by a cheap CoinGecko safety baseline and let the user brief one with its exact mint; nothing is signed and the address is not stored."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "2026-12-08-wallet-check",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/61",
+          "body_sha256": "c6d81bd851cfc4c015bcfec0034fb7729510ccf673cdbb582f03a163f653c464"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 61",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/61",
+      "owned_paths": [
+        "src/holdings.ts",
+        "lib/server/holdings.ts",
+        "app/api/holdings/route.ts",
+        "test/holdings.test.ts",
+        "scripts/fixtures/make_coingecko.py",
+        "fixtures/coingecko/index.json",
+        "fixtures/coingecko/price-wallet.json",
+        "app/Home.tsx",
+        "components/WalletConnect.tsx",
+        "app/globals.css",
+        "README.md",
+        "docs/DECISIONS.md",
+        ".env.example",
+        "planning/intake.json"
+      ]
     }
   ]
 }

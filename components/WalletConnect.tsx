@@ -24,7 +24,8 @@ function platform(): Platform {
 const canConnect = (w: Wallet) => StandardConnect in w.features && w.chains.some((c) => c.startsWith("solana:"));
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
-export function WalletConnect() {
+/** onAddress hears the connected address (or null), so the page can offer "Check my wallet" (issue #61). */
+export function WalletConnect({ onAddress }: { onAddress?: (address: string | null) => void } = {}) {
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [os, setOs] = useState<Platform>("other");
   const [picking, setPicking] = useState(false);
@@ -68,6 +69,7 @@ export function WalletConnect() {
         return setNote(`${wallet.name} did not offer a Solana devnet account. This site settles on devnet only; switch the wallet to devnet and try again.`);
       }
       setConnected({ wallet, account });
+      onAddress?.(account.address);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       setNote(/reject|declin|cancel|denied/i.test(msg) ? "You declined the connection in your wallet. That's fine: nothing was hired or paid." : `The wallet did not connect (${msg.slice(0, 120)}). Nothing was hired or paid.`);
@@ -77,6 +79,7 @@ export function WalletConnect() {
   async function disconnect() {
     const w = connected?.wallet;
     setConnected(null);
+    onAddress?.(null);
     if (w && StandardDisconnect in w.features) await (w.features as StandardDisconnectFeature)[StandardDisconnect].disconnect().catch(() => {});
   }
 

@@ -45,6 +45,8 @@ The agent also runs with no person in the loop. Hand it an exact mint and it pla
 
 See [docs/API.md](docs/API.md) for the fields, error codes and limits.
 
+**Check my wallet.** Connect a wallet (optional), or pick the synthetic mode's sample wallet. The agent reads the wallet's token holdings on Solana mainnet, read-only and with nothing to sign. It keeps the holdings CoinGecko has pools for, ranks them by a CoinGecko safety baseline (live mint or freeze authority, top-ten concentration, GeckoTerminal score) and suggests the riskiest to brief first. The address is not stored.
+
 ## How CoinGecko API is used
 
 The orchestrator, not the specialists, calls CoinGecko, so every figure can be checked against its source:

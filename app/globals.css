@@ -178,3 +178,6 @@ input, select { font: inherit; background: var(--panel2); color: var(--ink); bor
 .example.skeleton { animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.45; } }
 .inprogress { border-color: var(--info); }
+/* Inline text button (issue #61 "check my wallet"). */
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--info); text-decoration: underline; cursor: pointer; border-radius: 0; }
+.linkish:disabled { opacity: 0.5; cursor: default; }

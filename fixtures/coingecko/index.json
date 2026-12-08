@@ -33,6 +33,9 @@
   },
   "/coins/markets?ids=acme-protocol-synthetic&vs_currency=usd": {
    "file": "markets-acmep.json"
+  },
+  "/onchain/simple/networks/solana/token_price/7Mt9dQr4hN8U2jDy22qiixiBYJNv7LybExtBRVY6wtYz,F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp,NoPoo1sSynthetic1111111111111111111111111111?include_total_reserve_in_usd=true": {
+   "file": "price-wallet.json"
   }
  }
 }

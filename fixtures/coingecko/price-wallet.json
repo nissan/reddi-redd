@@ -1,0 +1,18 @@
+{
+ "data": {
+  "id": "synthetic-wallet-prices",
+  "type": "simple_token_price",
+  "attributes": {
+   "token_prices": {
+    "F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp": "0.4213",
+    "7Mt9dQr4hN8U2jDy22qiixiBYJNv7LybExtBRVY6wtYz": "0.000913",
+    "NoPoo1sSynthetic1111111111111111111111111111": null
+   },
+   "total_reserve_in_usd": {
+    "F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp": "2150000.00",
+    "7Mt9dQr4hN8U2jDy22qiixiBYJNv7LybExtBRVY6wtYz": "132000.75",
+    "NoPoo1sSynthetic1111111111111111111111111111": null
+   }
+  }
+ }
+}
