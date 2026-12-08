@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 type Mode = "live" | "fixture";
 interface Candidate { mint: string; name: string; symbol: string; pools: number; top: string | null; listed: boolean }
 interface Quote { asset: { mint: string; name: string; symbol: string; pools: string[] }; steps: Array<{ role: string; reason: string }>; quoteUsdc: string; decisions: string[]; lockUsdc: string }
+interface Checked { mint: string; name: string; symbol: string; amount: number; valueUsd: number | null; risk: number; flags: string[] }
+interface WalletReport { checked: Checked[]; notChecked: Array<{ mint: string }>; unsupported: number; suggestion: string | null; message: string; synthetic: boolean }
 interface RunRow { id: string; createdAt: string; mode: Mode; status: string; query: string; chargedUsdc: string; mint: string | null }
 interface Example { id: string; title: string; teaser: string; mode: Mode; chargedUsdc: string; createdAt: string }
 interface Running { id: string; query: string; createdAt: string }
@@ -46,6 +48,8 @@ export function Home() {
     return b;
   }
 
+  const [walletAddr, setWalletAddr] = useState<string | null>(null);
+  const [holdings, setHoldings] = useState<WalletReport | null>(null);
   const loaded = useRef(false);
 
   // While someone else's paid run is going, check every 10 s so the banner clears and a queued run starts.
@@ -84,6 +88,28 @@ export function Home() {
     setStock(null);
     setSearched(null);
     setQuote(null);
+    setHoldings(null);
+  }
+
+  /** Check my wallet (issue #61): read-only holdings ranked by a CoinGecko safety baseline. Signs nothing. */
+  async function checkWallet() {
+    setBusy(mode === "live" ? "Reading your wallet's tokens on Solana mainnet (read-only)…" : "Reading the sample wallet…");
+    setMsg(null);
+    setCands(null);
+    setStock(null);
+    setSearched(null);
+    setQuote(null);
+    const owner = mode === "live" && walletAddr ? `&owner=${walletAddr}` : "";
+    const r = await fetch(`/api/holdings?mode=${mode}${owner}`, { cache: "no-store" });
+    const b = (await r.json()) as WalletReport & { error?: string };
+    setBusy(null);
+    if (!r.ok) return setMsg({ text: b.error ?? "wallet check failed" });
+    setHoldings(b);
+  }
+
+  async function briefHolding(h: Checked) {
+    setQ(h.mint);
+    await pickMint(h.mint, mode, h.symbol);
   }
 
   /**
@@ -225,7 +251,7 @@ export function Home() {
         </section>
       )}
 
-      <WalletConnect />
+      <WalletConnect onAddress={(a) => { setWalletAddr(a); if (!a) setHoldings(null); }} />
 
       <section className="card">
         <div className="mode">
@@ -253,6 +279,33 @@ export function Home() {
           </div>
         </form>
 
+        {(mode === "fixture" || walletAddr) && (
+          <p className="hint">
+            Or <button className="linkish" onClick={checkWallet} disabled={!!busy}>{mode === "live" ? "check my wallet" : "check a sample wallet"}</button>: the agent reads what the wallet holds{mode === "live" ? " on Solana mainnet (read-only, nothing to sign, the address is not stored)" : ""} and suggests the riskiest holding to brief first.
+          </p>
+        )}
+
+        {holdings && (
+          <div className="cands">
+            <p className="step">{holdings.message}</p>
+            {holdings.checked.map((h) => (
+              <button key={h.mint} className={`cand ${quote?.asset.mint === h.mint ? "picked" : ""}`} onClick={() => briefHolding(h)} disabled={!!busy}>
+                <strong>{h.name} ({h.symbol}){h.mint === holdings.suggestion ? " · check first" : ""}</strong>
+                <span className="mono">{h.mint}</span>
+                <span>
+                  {h.amount.toLocaleString()} held{h.valueUsd !== null ? `, about $${h.valueUsd.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : ""} · {h.flags.length ? h.flags.join("; ") : "no baseline flags"}
+                </span>
+              </button>
+            ))}
+            {(holdings.unsupported > 0 || holdings.notChecked.length > 0) && (
+              <p className="hint">
+                {holdings.unsupported > 0 ? `${holdings.unsupported} token(s) have no Solana pool on CoinGecko and were skipped. ` : ""}
+                {holdings.notChecked.length > 0 ? `${holdings.notChecked.length} smaller holding(s) were not checked.` : ""}
+              </p>
+            )}
+            {holdings.synthetic && <p className="hint">Sample wallet with synthetic tokens; not live data.</p>}
+          </div>
+        )}
         {stock && (
           <div className="stock">
             <p className="step">{stock.name}{stock.symbol ? ` (${stock.symbol})` : ""} is a tokenized stock on CoinGecko</p>
