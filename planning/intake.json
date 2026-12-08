@@ -1294,7 +1294,8 @@
         "docs/API.md",
         "docs/DECISIONS.md",
         "README.md",
-        "planning/intake.json"
+        "planning/intake.json",
+        ".env.example"
       ]
     }
   ]
