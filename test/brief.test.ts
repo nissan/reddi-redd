@@ -266,3 +266,20 @@ test("'top 10' is a rank label, not a figure, in findings and summaries; the sha
   // A bare 10 with no rank word is still a figure that needs a citation.
   assert.equal(checkSummary({ text: `There are 10 pools [${top10.id}].`, openQuestions: [] }, [ok(`x [${top10.id}].`, claims)], packs).status, "withheld");
 });
+
+// Live run 5ea45bc1 (8 Dec): chips in place of numbers, doubled units, repeated values.
+import { proseParts } from "../lib/client/prose.ts";
+
+test("prose chips carry the figure only where the prose cites in place of a number", () => {
+  const r: Record<string, string> = { M2: "$0.1992", S4: "64.7%", S1: "none set", S2: "none set", S6: "none set", L1: "$1.38M" };
+  const show = (t: string) =>
+    proseParts(t, (id) => r[id])
+      .map((p) => ("text" in p ? p.text : p.value ? `{${p.value} ${p.id}}` : `{${p.id}}`))
+      .join("");
+  assert.equal(show("The price for Jupiter is [M2] USD."), "The price for Jupiter is {$0.1992 M2}.");
+  assert.equal(show("The top 10 holders hold [S4]% of supply."), "The top 10 holders hold {64.7% S4} of supply.");
+  assert.equal(show("The top 10 holders hold 64.7% [S4] of supply."), "The top 10 holders hold 64.7% {S4} of supply.");
+  assert.equal(show("No mint or freeze authority is set [S1, S2, S6]."), "No mint or freeze authority is set {none set S1}{S2}{S6}.");
+  assert.equal(show("Deepest pool $1.38M [L1], price [M2]."), "Deepest pool $1.38M {L1}, price {$0.1992 M2}.");
+  assert.equal(show("Unknown [Z9] stays an id."), "Unknown {Z9} stays an id.");
+});
