@@ -1490,6 +1490,33 @@
       ]
     },
     {
+      "id": "2026-12-08-ten-token-results",
+      "source": "Results of the SC-028-05 hosted ten-token test run on Nissan's Mac on 8 Dec 2026 after PR 64 deployed, under Nissan's instruction to deliver #59 through verify.",
+      "asks": [
+        {
+          "id": "ten-token-evidence",
+          "summary": "Record the ten-token results and fix the USDC search gap they found"
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "ten-token-evidence",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/59",
+          "body_sha256": "e98e5f06084f4cab812323d3e125805f79c0eab892bb9f87f5125c73aadd3435"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD thread 'Make hosted Reddi-REDD runs reliable'), asked by the owner on 8 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/59",
+      "owned_paths": [
+        "docs/evidence/hosted-runs-2026-12-08.md",
+        "src/mapping.ts",
+        "test/redd.test.ts",
+        "planning/intake.json"
+      ]
+    },
+    {
       "id": "2026-12-08-wallet-check",
       "source": "Owner on 8 December 2026 (18:52 Sydney): deliver every gap and improvement from the judge's-eye review through the workbench flow; the coordinator assigned issue 61 (check the tokens a connected wallet holds) to this builder thread after issue 60.",
       "asks": [
