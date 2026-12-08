@@ -1233,6 +1233,32 @@
       ]
     },
     {
+      "id": "2026-12-08-kokoro-voiceover",
+      "source": "Owner on 8 December 2026 (18:16 Sydney): \"switchover the voice\", after noting the draft voice did not sound like the kokoro-mlx voice used before.",
+      "asks": [
+        {
+          "id": "2026-12-08-kokoro-voiceover",
+          "summary": "Make the demo recorder's draft voiceover use the same Kokoro voice as earlier demos (Kokoro-82M, af_heart via Kokoro-FastAPI) instead of macOS say, and allow remaking voice and cuts without re-recording."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "2026-12-08-kokoro-voiceover",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/13",
+          "body_sha256": "45dd7c6cc1bf1aa905b317d0275d2b6ebf2479b3cd94ec858c301a5811506e71"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (cloud session for the ReddiREDD project thread), asked by the owner on 8 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/13",
+      "owned_paths": [
+        "scripts/demo/record-web-demo.mjs",
+        "docs/demo/DEMO-SCRIPT.md",
+        "planning/intake.json"
+      ]
+    },
+    {
       "id": "2026-12-08-judge-review-improvements",
       "source": "Nissan on 8 Dec 2026 (18:52 Sydney), in the review thread: for all the gaps identified and improvements suggested in the judge's-eye review, use the reddi-workbench flow to file the issues needed to scope and plan them, then go through plan, design, build, review, deploy, verify to deliver each, in separate threads as needed; at the end redo the demo scripts and recorded videos to integrate them into the submission story.",
       "asks": [

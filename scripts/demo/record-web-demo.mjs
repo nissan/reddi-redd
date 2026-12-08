@@ -1,5 +1,5 @@
 // Records the Reddi-REDD web demo as one silent clip per scene, plus a draft
-// voiceover per scene (macOS `say`) and a rough cut with the voice laid over.
+// voiceover per scene (Kokoro-82M, voice af_heart) and a rough cut with the voice laid over.
 //
 // Run on a Mac with Google Chrome installed:
 //   npm i --no-save playwright-core@1.57.0 marked@18.4.0
@@ -11,7 +11,12 @@
 // Flags:
 //   --base <url>     web app (default https://reddi-redd-web.vercel.app)
 //   --run <id>       reuse an existing run instead of pressing "Run the agents"
-//   --no-voice       skip `say` and the rough cut
+//   --no-voice       skip the voiceover and the rough cut
+//   --recut          keep the recorded clips; only remake the voice and both cuts
+//   --voice-engine   kokoro (default) or say (macOS fallback, not the demo voice)
+//   env KOKORO_PY    python in the Kokoro venv (default ~/code/Kokoro-FastAPI/.venv/bin/python)
+//   env KOKORO_SAY   one-shot script (default ~/rap-marketing/scripts/kokoro_say.py)
+//   --kokoro-voice   default af_heart;  --kokoro-speed  default 1.0
 //   --only <ids>     comma-separated scene ids to re-record (needs --run)
 //   --brief <path>   tokenized-stock brief markdown for the closing scene
 //                    (default fixtures/rwa-live/brief-tesla-nyse-open.md)
@@ -34,6 +39,13 @@ const BASE = flag("--base", "https://reddi-redd-web.vercel.app");
 const OUT = resolve(flag("--out", join(os.homedir(), "code/reddi-redd-captures/demo")).replace(/^~/, os.homedir()));
 const REUSE = flag("--run", null);
 const VOICE = !args.includes("--no-voice");
+const ENGINE = flag("--voice-engine", "kokoro"); // kokoro (default) or say
+const home = (p) => p.replace(/^~/, os.homedir());
+const KOKORO_PY = home(process.env.KOKORO_PY ?? "~/code/Kokoro-FastAPI/.venv/bin/python");
+const KOKORO_SAY = home(process.env.KOKORO_SAY ?? "~/rap-marketing/scripts/kokoro_say.py");
+const KOKORO_VOICE = flag("--kokoro-voice", "af_heart");
+const KOKORO_SPEED = Number(flag("--kokoro-speed", "1.0"));
+const RECUT = args.includes("--recut"); // keep recorded clips; only remake voice and cuts
 const ONLY = flag("--only", null)?.split(",") ?? null; // re-record just these scenes; others reuse existing clips
 const BRIEF = resolve(flag("--brief", join(dirname(fileURLToPath(import.meta.url)), "../../fixtures/rwa-live/brief-tesla-nyse-open.md")).replace(/^~/, os.homedir()));
 const here = dirname(fileURLToPath(import.meta.url));
@@ -48,19 +60,41 @@ const FFMPEG = has("ffmpeg");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // 1. Voice first, so each scene can hold for at least its line.
+// The draft voice is Kokoro-82M, voice af_heart, the voice of the earlier Reddi
+// demos. It runs one shot per line through the Kokoro-FastAPI venv on the owner's
+// MacBook and ~/rap-marketing/scripts/kokoro_say.py (PyTorch on MPS, no server),
+// the same way as the GapWatch kit. macOS `say` is only a fallback when asked
+// for with --voice-engine say.
 const voiceSec = {};
+const voiceFile = (id) => join(OUT, "voice", `${id}.wav`);
+const wavSec = (buf) => { // PCM WAV: data bytes / byte rate
+  const rate = buf.readUInt32LE(28);
+  let o = 12;
+  while (o + 8 <= buf.length) { const id = buf.toString("ascii", o, o + 4), n = buf.readUInt32LE(o + 4); if (id === "data") return Math.min(n, buf.length - o - 8) / rate; o += 8 + n + (n % 2); }
+  return (buf.length - 44) / rate;
+};
+if (VOICE && ENGINE === "kokoro" && !(existsSync(KOKORO_PY) && existsSync(KOKORO_SAY))) {
+  console.error(`Kokoro not found (${KOKORO_PY}, ${KOKORO_SAY}). Set KOKORO_PY / KOKORO_SAY or pass --voice-engine say.`);
+  process.exit(1);
+}
 for (const s of scenes) {
-  voiceSec[s.id] = s.voice.split(/\s+/).length / 2.6; // estimate if no `say`
-  if (!VOICE || !has("say")) continue;
-  const f = join(OUT, "voice", `${s.id}.aiff`);
-  execFileSync("say", ["-r", "175", "-o", f, s.voice]);
-  if (has("afinfo")) {
-    const m = /estimated duration: ([\d.]+)/.exec(execFileSync("afinfo", [f]).toString());
-    if (m) voiceSec[s.id] = Number(m[1]);
+  voiceSec[s.id] = s.voice.split(/\s+/).length / 2.6; // estimate when no voice is made
+  if (!VOICE) continue;
+  const f = voiceFile(s.id);
+  if (ENGINE === "kokoro") {
+    // kokoro_say.py resolves paths relative to its repo, so run it from there.
+    execFileSync(KOKORO_PY, ["-I", KOKORO_SAY, "-", f, KOKORO_VOICE, String(KOKORO_SPEED)], { cwd: dirname(dirname(KOKORO_SAY)), env: { ...process.env, PYTORCH_ENABLE_MPS_FALLBACK: "1" }, input: s.voice, stdio: ["pipe", "inherit", "inherit"] }); // text on stdin ("-")
+    const buf = readFileSync(f);
+    voiceSec[s.id] = wavSec(buf);
+  } else {
+    if (!has("say")) continue;
+    execFileSync("say", ["-r", "175", "--file-format=WAVE", "--data-format=LEI16@24000", "-o", f, s.voice]);
+    voiceSec[s.id] = wavSec(readFileSync(f));
   }
 }
 console.log("voice seconds", voiceSec);
 
+if (!RECUT) {
 // 2. Browser. Headless Chrome records video without a cursor, so draw one.
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: [`--window-size=${W},${H}`, "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
 const phoneBrowser = await chromium.launch({ channel: "chrome", headless: true, args: ["--window-size=390,844", "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
@@ -233,6 +267,7 @@ li{font-size:12px;color:#aab;margin:2px 0;overflow-wrap:anywhere}strong{color:#f
 
 await browser.close();
 await phoneBrowser.close();
+} // end of recording (skipped with --recut)
 
 // 3. Rough cut: each clip padded or sped up to its line, voice laid over, then joined.
 if (!FFMPEG) {
@@ -245,7 +280,7 @@ for (const s of scenes.filter((x) => !x.booth)) {
   const clip = join(OUT, "clips", `${s.id}.webm`);
   const silent = join(OUT, "clips", `${s.id}.mp4`);
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", clip, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30", "-vf", `scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=0x0b0b14`, silent]);
-  const voice = join(OUT, "voice", `${s.id}.aiff`);
+  const voice = voiceFile(s.id);
   if (!existsSync(voice)) continue;
   const v = probe(silent), a = probe(voice) + 0.8;
   const speed = v > a + 2 ? v / a : 1; // long live run: speed up to fit the line
