@@ -32,7 +32,7 @@ function sourceName(o: ViewObservation): string {
 }
 
 /** A citation chip. With `value`, it reads as the figure itself ("$696.1M"), for prose that cites in place of a number. */
-function Chip({ o, id, value, onPick }: { o?: ViewObservation; id: string; value: string | null; onPick: (p: Pick) => void }) {
+function Chip({ o, id, value, onPick }: { o?: ViewObservation; id: string; value?: string | null; onPick: (p: Pick) => void }) {
   const title = o ? `${id}: ${o.exact} · ${sourceName(o)} ${o.endpoint}` : `${id}: no such observation`;
   return (
     <button type="button" className={`cite${value ? " cite-value" : ""}`} title={title} onClick={(e) => { e.stopPropagation(); onPick({ kind: "observation", id }); }}>
