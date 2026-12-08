@@ -1257,6 +1257,62 @@
         "docs/demo/DEMO-SCRIPT.md",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-08-readable-brief-and-audit",
+      "source": "Owner on 8 December 2026 (18:52 Sydney), in the project chat: deliver every gap and improvement from the judge's-eye review through the Workbench flow (plan, design, build, review, deploy, verify), in separate threads as needed. The coordinator assigned this thread #58 (readable brief) and #42 (sentence audit).",
+      "asks": [
+        {
+          "id": "2026-12-08-readable-brief",
+          "summary": "Make a finished brief open with three rule-based answers (market, liquidity, safety), show readable figures whose citations keep the exact value, let the summary state a number only when it matches a cited observation, fold long lists and read mint/freeze authority from the mint over Solana RPC."
+        },
+        {
+          "id": "2026-12-08-sentence-audit",
+          "summary": "Let a judge tap any sentence to see its CoinGecko observation, claim check and specialist charge, keep withheld sentences visible with the reason, verify each charge's signed receipt in the browser, and total the brief's cost."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "2026-12-08-readable-brief",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/58",
+          "body_sha256": "5e9d481759ccd51f5f302fc64f8a1290f95df70ac010ef5779a9601287a417fd"
+        },
+        {
+          "ask": "2026-12-08-sentence-audit",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/42",
+          "body_sha256": "cc2eb3af4d7451632af06c85d9445883298b9ae5d52d435c61fe614676624d69"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread 'Make the Reddi-REDD brief readable'), asked by the owner on 8 December 2026",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/58",
+      "owned_paths": [
+        "src/answers.ts",
+        "src/format.ts",
+        "src/view.ts",
+        "src/receipts.ts",
+        "src/claims.ts",
+        "src/brief.ts",
+        "src/run.ts",
+        "src/runner.ts",
+        "src/packs.ts",
+        "components/BriefView.tsx",
+        "components/brief.css",
+        "lib/client/receipt.ts",
+        "app/runs/[[]id]/RunView.tsx",
+        "app/recorded/**",
+        "app/api/runs/[[]id]/route.ts",
+        "lib/server/runs.ts",
+        "lib/server/store.ts",
+        "test/brief.test.ts",
+        "test/redd.test.ts",
+        "docs/JOURNAL.md",
+        "docs/screenshots/05-*.jpg",
+        "docs/screenshots/06-*.jpg",
+        "planning/intake.json"
+      ]
     }
   ]
 }

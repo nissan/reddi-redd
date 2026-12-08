@@ -5,6 +5,7 @@ import { liquidityPack, marketPack, safetyPack } from "./packs.ts";
 import { plan as makePlan } from "./planner.ts";
 import { liquidityFindings, marketFindings, safetyFindings } from "./specialists/fixture.ts";
 import type { Brief } from "./brief.ts";
+import type { MintReader } from "./equity/mint.ts";
 import type { Rates } from "./tariff.ts";
 import { redact, usdc, type AgentRole, type EventSink } from "./events.ts";
 
@@ -39,19 +40,19 @@ export const fixtureSpecialists: Specialists = {
 export async function runBrief(
   client: CoinGeckoClient,
   asset: ConfirmedAsset,
-  opts: { rates: Rates; budgetMicro: number; specialists?: Specialists; events?: EventSink },
+  opts: { rates: Rates; budgetMicro: number; specialists?: Specialists; events?: EventSink; mintReader?: MintReader },
 ): Promise<Brief> {
   const emit: EventSink = opts.events ?? (() => {});
   // Fixture specialists answer locally; announce them as hops so the flow view still draws them.
   const specialists = opts.specialists ?? announced(fixtureSpecialists, emit);
-  const baseline = await safetyPack(client, asset);
+  const baseline = await safetyPack(client, asset, { mintReader: opts.mintReader });
   const plan = makePlan(asset, baseline, opts.rates, opts.budgetMicro);
   emit({ type: "plan.quoted", steps: plan.steps.map((s) => ({ role: s.role, reason: s.reason })), quoteUsdc: usdc(plan.quoteMicro), decisions: plan.decisions });
   const deep = plan.steps.some((s) => s.role === "safety_deep");
   const [market, liquidity, safety] = await Promise.all([
     marketPack(client, asset),
     liquidityPack(client, asset),
-    deep ? safetyPack(client, asset, { deep: true }) : Promise.resolve(baseline),
+    deep ? safetyPack(client, asset, { deep: true, mintReader: opts.mintReader }) : Promise.resolve(baseline),
   ]);
   const packs = [market, liquidity, safety];
   const check = (f: Finding[]): CheckedFinding[] => checkFindings(f, packs, asset.mint);
@@ -71,7 +72,7 @@ export async function runBrief(
     );
     summary = "unavailable" in out
       ? { status: "withheld", text: "", openQuestions: [], reasons: [out.unavailable] }
-      : checkSummary({ text: out.summary, openQuestions: out.openQuestions }, sections.flatMap((s) => s.findings));
+      : checkSummary({ text: out.summary, openQuestions: out.openQuestions }, sections.flatMap((s) => s.findings), packs);
   }
   if (summary) emit({ type: "summary.checked", status: summary.status === "ok" ? "ok" : "withheld", reasons: summary.reasons });
   const synthetic = packs.some((p) => p.observations.some((o) => o.source.synthetic));

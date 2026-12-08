@@ -11,7 +11,9 @@ import { BudgetSession, discover, type RapNetwork } from "./rap/budget.ts";
 import { runBrief } from "./run.ts";
 import { rapSpecialists } from "./specialists/rap.ts";
 import { DEVNET_FLOOR } from "./tariff.ts";
+import type { MintReader } from "./equity/mint.ts";
 import { RECORDING_FORMAT, type Recording } from "./verify/recording.ts";
+import { signedReceipt } from "./receipts.ts";
 
 export const PAID_ROLES = ["market", "liquidity", "safety", "composer"] as const;
 
@@ -46,6 +48,8 @@ export interface PaidRunInput {
   log?: (line: string) => void;
   /** Given the run's recording (#40) when the brief is done: public data only, for `npm run verify`. */
   record?: (recording: Recording) => void;
+  /** Reads the asset's mint on Solana mainnet so the brief cites its authorities on chain (#58). */
+  mintReader?: MintReader;
 }
 
 /** Paid run: open a RAP Budget, hire the four providers, close the Budget, attach the payment record. */
@@ -62,7 +66,7 @@ export async function runPaidBrief(input: PaidRunInput): Promise<Brief> {
   let brief: Brief | undefined;
   let failure: unknown;
   try {
-    brief = await runBrief(client, asset, { rates: DEVNET_FLOOR, budgetMicro: Number(session.total), specialists: rapSpecialists(session, asset), events: emit });
+    brief = await runBrief(client, asset, { rates: DEVNET_FLOOR, budgetMicro: Number(session.total), specialists: rapSpecialists(session, asset), events: emit, ...(input.mintReader ? { mintReader: input.mintReader } : {}) });
   } catch (error) {
     failure = error;
   }
@@ -81,7 +85,10 @@ export async function runPaidBrief(input: PaidRunInput): Promise<Brief> {
     ...(closeSignature ? { closeSignature } : {}),
     total: session.total.toString(),
     currency: offers[0]!.currency,
-    calls: session.calls.map(({ role, provider, status, inputTokens, outputTokens, cost, receiptVerified }) => ({ role, provider, status, inputTokens, outputTokens, cost, receiptVerified })),
+    calls: session.calls.map(({ role, provider, status, inputTokens, outputTokens, cost, receiptVerified, receipt }) => {
+      const signed = signedReceipt(receipt, provider);
+      return { role, provider, status, inputTokens, outputTokens, cost, receiptVerified, ...(signed ? { receipt: signed } : {}) };
+    }),
   };
   const charged = payments.calls.reduce((t, c) => t + Number(c.cost), 0).toFixed(6);
   if (failure || !brief) {

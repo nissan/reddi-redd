@@ -19,11 +19,23 @@ export interface CheckedFinding extends Finding {
   reasons: string[];
 }
 
-/** Numbers as written in prose: 1,234.5  -12%  $0.0042  3.1e-5. Tokens glued to letters (24h, addresses) are not figures. */
-const NUMBER = /(?<![\w.$-])-?\$?\d[\d,]*(?:\.\d+)?(?:e-?\d+)?(?![\w])/gi;
+/**
+ * Numbers as written in prose: 1,234.5  -12%  $0.0042  3.1e-5  $684.9M  1.2 billion.
+ * Other tokens glued to letters (24h, x402, addresses) are not figures.
+ */
+const NUMBER = /(?<![\w.$-])-?\$?\d[\d,]*(?:\.\d+)?(?:[eE]-?\d+)?(?:\s?(?:thousand|million|billion|trillion)\b|bn\b|[kKMBT](?![\w]))?(?![\w])/g;
 
-function parseWritten(s: string): number {
-  return Number(s.replace(/[$,]/g, ""));
+const SCALE: Record<string, number> = { k: 1e3, K: 1e3, thousand: 1e3, M: 1e6, million: 1e6, B: 1e9, bn: 1e9, billion: 1e9, T: 1e12, trillion: 1e12 };
+
+/** The scale word or letter a written figure ends with ("$684.9M" is 1e6), or 1. */
+function multiplierOf(s: string): number {
+  const m = /(thousand|million|billion|trillion|bn|[kKMBT])$/.exec(s.trim());
+  return m ? SCALE[m[1]!]! : 1;
+}
+
+export function parseWritten(s: string): number {
+  const bare = s.trim().replace(/\s?(thousand|million|billion|trillion|bn|[kKMBT])$/, "");
+  return Number(bare.replace(/[$,]/g, "")) * multiplierOf(s);
 }
 
 /**
@@ -34,8 +46,10 @@ export function closeEnough(written: number, source: number, writtenText?: strin
   if (written === source) return true;
   if (Math.abs(written - source) <= Math.max(Math.abs(source) * 0.005, 1e-12)) return true;
   if (writtenText !== undefined) {
-    const decimals = (writtenText.replace(/[$,%]/g, "").split(".")[1] ?? "").replace(/e.*$/i, "").length;
-    if (Math.abs(written - source) <= 0.5 * 10 ** -decimals + 1e-12) return true;
+    const bare = writtenText.trim().replace(/\s?(thousand|million|billion|trillion|bn|[kKMBT])$/, "");
+    const decimals = (bare.replace(/[$,%]/g, "").split(".")[1] ?? "").replace(/e.*$/i, "").length;
+    // "$684.9M" is rounded to 0.1 million: half of that is the rounding a reader accepts.
+    if (Math.abs(written - source) <= 0.5 * 10 ** -decimals * multiplierOf(writtenText) + 1e-12) return true;
   }
   return false;
 }
@@ -85,19 +99,52 @@ export interface CheckedSummary {
   reasons: string[];
 }
 
+/** Split prose into sentences, keeping citations with the sentence they end. */
+export function sentences(text: string): string[] {
+  const out: string[] = [];
+  for (const part of text.split(/(?<=[.!?])\s+/)) {
+    const t = part.trim();
+    if (!t) continue;
+    // "…moved. [M2] Next…": a citation that opens a chunk belongs to the sentence before it.
+    const lead = /^((?:\[[^\]]+\]\s*)+)(.*)$/s.exec(t);
+    if (lead && out.length) {
+      out[out.length - 1] += ` ${lead[1]!.trim()}`;
+      if (lead[2]!.trim()) out.push(lead[2]!.trim());
+    } else out.push(t);
+  }
+  return out;
+}
+
 /**
- * The composer may only restate findings that passed the checker: it writes no
- * figures of its own and cites only evidence IDs those findings cite. Anything
- * else withholds the whole summary, with the reasons.
+ * The composer may only restate findings that passed the checker. It cites only
+ * evidence IDs those findings cite. It may state a number only when that number
+ * equals, after the rounding written, the value of an observation cited in the
+ * same sentence (#58, SC-027-03); any other number withholds the whole summary,
+ * with the reasons (SC-027-04).
  */
-export function checkSummary(summary: { text: string; openQuestions: string[] }, passed: CheckedFinding[]): CheckedSummary {
-  const allowed = new Set(passed.filter((f) => f.status === "ok").flatMap((f) => [...f.claims.map((c) => c.observationId), ...citedIds(f.text)]));
+export function checkSummary(summary: { text: string; openQuestions: string[] }, passed: CheckedFinding[], packs: EvidencePack[] = []): CheckedSummary {
+  const ok = passed.filter((f) => f.status === "ok");
+  const allowed = new Set(ok.flatMap((f) => [...f.claims.map((c) => c.observationId), ...citedIds(f.text)]));
+  // The value each allowed ID stands for: the observation itself when we have it, else the checked claim.
+  const values = new Map<string, number[]>();
+  const add = (id: string, v: unknown) => {
+    if (typeof v === "number" && Number.isFinite(v)) values.set(id, [...(values.get(id) ?? []), v]);
+  };
+  for (const p of packs) for (const o of p.observations) if (allowed.has(o.id)) add(o.id, o.value);
+  for (const f of ok) for (const c of f.claims) if (!values.has(c.observationId)) add(c.observationId, c.value);
   const reasons: string[] = [];
-  const texts = [summary.text, ...summary.openQuestions];
   if (!summary.text.trim()) reasons.push("summary is empty");
-  for (const t of texts) {
-    for (const m of proseNumbers(t)) reasons.push(`number ${m} is not allowed in the summary; cite the finding's [ID] instead`);
+  for (const t of [summary.text, ...summary.openQuestions]) {
     for (const id of citedIds(t)) if (!allowed.has(id)) reasons.push(`cites ${id}, which no passed finding cites`);
+    for (const sentence of sentences(t)) {
+      const cited = citedIds(sentence).filter((id) => allowed.has(id));
+      for (const m of proseNumbers(sentence)) {
+        const n = parseWritten(m);
+        // "fell 3.2%" may restate -3.2; a written "-3.2%" must match the sign.
+        const match = cited.some((id) => (values.get(id) ?? []).some((v) => closeEnough(n, v, m) || (n >= 0 && closeEnough(n, Math.abs(v), m))));
+        if (!match) reasons.push(`number ${m} matches no observation cited in its sentence`);
+      }
+    }
   }
   return { ...summary, status: reasons.length ? "withheld" : "ok", reasons: [...new Set(reasons)] };
 }

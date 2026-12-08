@@ -1,5 +1,6 @@
 import { addressFromId, num, resources, type CgResponse, type CoinGeckoClient } from "./evidence/coingecko.ts";
 import type { ConfirmedAsset, Coverage, EvidencePack, Observation, ObservationValue, Source } from "./evidence/types.ts";
+import { issuerControls, type MintReader } from "./equity/mint.ts";
 
 function source(res: CgResponse, pointer: string): Source {
   return {
@@ -102,6 +103,39 @@ class PackBuilder {
     };
     this.observations.push(obs);
     return obs;
+  }
+
+  /** Mint and freeze authority as the mint account states them over Solana RPC; a failed read is "missing", never "none". */
+  async onChainAuthorities(reader: MintReader): Promise<void> {
+    let acct: Awaited<ReturnType<MintReader["read"]>> | undefined;
+    try {
+      acct = await reader.read(this.asset.mint);
+    } catch {
+      acct = undefined;
+    }
+    const controls = acct ? issuerControls(acct) : undefined;
+    for (const [metric, field] of [["onchain_mint_authority", "mintAuthority"], ["onchain_freeze_authority", "freezeAuthority"]] as const) {
+      const parsed = Boolean(controls?.parsed);
+      const value = parsed ? (controls![field] ?? "none") : null;
+      this.observations.push({
+        id: `${this.role[0]!.toUpperCase()}${this.observations.length + 1}`,
+        chain: "solana",
+        mint: this.asset.mint,
+        metric,
+        unit: "authority",
+        value,
+        coverage: parsed ? "present" : "missing",
+        source: {
+          endpoint: "solana-rpc getAccountInfo",
+          query: { account: this.asset.mint, encoding: "jsonParsed", rpc: acct?.rpc ?? "unreachable" },
+          pointer: `/result/value/data/parsed/info/${field}`,
+          retrievedAt: acct?.retrievedAt ?? new Date().toISOString(),
+          snapshotDigest: acct?.digest ?? "0".repeat(64),
+          synthetic: acct?.synthetic ?? false,
+        },
+        note: parsed ? "Read from the mint account on Solana mainnet; \"none\" means no authority is set." : "The mint account could not be read over Solana RPC; unknown, not none.",
+      });
+    }
   }
 
   unavailable(res: CgResponse, metric: string, unit: string, coverage: Coverage, note: string): Observation {
@@ -242,7 +276,7 @@ export async function liquidityPack(client: CoinGeckoClient, asset: ConfirmedAss
 }
 
 /** Safety pack: authorities and holder distribution, keeping missing distinct from explicit null. */
-export async function safetyPack(client: CoinGeckoClient, asset: ConfirmedAsset, opts: { deep?: boolean } = {}): Promise<EvidencePack> {
+export async function safetyPack(client: CoinGeckoClient, asset: ConfirmedAsset, opts: { deep?: boolean; mintReader?: MintReader } = {}): Promise<EvidencePack> {
   const b = new PackBuilder("safety", asset);
   const info = await client.tokenInfo(asset.mint);
   if (info.status !== 200) {
@@ -257,6 +291,8 @@ export async function safetyPack(client: CoinGeckoClient, asset: ConfirmedAsset,
   b.add(info, `${a}/holders/distribution_percentage/top_10`, "top10_holder_share", "percent", { numeric: true,
     note: "Share held by the ten largest reported addresses; does not establish beneficial ownership." });
   b.add(info, `${a}/gt_score`, "gt_score", "score/100", { numeric: true, note: "Third-party indicator from GeckoTerminal, not a safety verdict." });
+  // Cheap to check, so check it (#58, UC-027 step 5): read both authorities from the mint itself.
+  if (opts.mintReader) await b.onChainAuthorities(opts.mintReader);
   if (opts.deep) {
     const th = await client.topHolders(asset.mint);
     if (th.status === 200) {

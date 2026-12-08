@@ -1,0 +1,254 @@
+/** Readable brief (#58, UC-027) and sentence-by-sentence audit (#42, UC-023). */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { answers, RULES } from "../src/answers.ts";
+import { checkFindings, checkSummary, sentences, type CheckedFinding } from "../src/claims.ts";
+import type { EvidencePack, Observation } from "../src/evidence/types.ts";
+import { readable, readableText } from "../src/format.ts";
+import { signedReceipt } from "../src/receipts.ts";
+import { buildView, toMicro } from "../src/view.ts";
+import { verifyReceipt, base58 } from "../lib/client/receipt.ts";
+import type { Recording } from "../src/verify/recording.ts";
+
+const rec = JSON.parse(readFileSync(new URL("../fixtures/runs/2026-12-06-jup-devnet.json", import.meta.url), "utf8")) as Recording;
+const payee = (role: string) => rec.providers.find((p) => p.role === role)!.payee;
+const receipts = Object.fromEntries(rec.calls.map((c, i) => [i, signedReceipt(c.receipt, payee(c.role))]));
+
+const MINT = "Mint111111111111111111111111111111111111111";
+let n = 0;
+function obs(metric: string, unit: string, value: Observation["value"], extra: Partial<Observation> = {}): Observation {
+  return {
+    id: `${metric[0]!.toUpperCase()}${++n}`, chain: "solana", mint: MINT, metric, unit, value, coverage: value === null ? "missing" : "present",
+    source: { endpoint: "/onchain/networks/solana/tokens/x/info", query: {}, pointer: "/x", retrievedAt: "2026-12-08T00:00:00Z", snapshotDigest: "d".repeat(64), synthetic: true },
+    ...extra,
+  };
+}
+const pack = (role: EvidencePack["role"], observations: Observation[]): EvidencePack => ({ role, mint: MINT, observations });
+const ok = (text: string, claims: CheckedFinding["claims"]): CheckedFinding => ({ text, claims, status: "ok", reasons: [] });
+
+test("SC-027-01: the brief opens with market, liquidity and safety answers, each with a status and citations", () => {
+  const v = buildView(rec.brief, receipts);
+  assert.deepEqual(v.answers.map((a) => a.key), ["market", "liquidity", "safety"]);
+  for (const a of v.answers) {
+    assert.ok(["clear", "caution", "unknown"].includes(a.status));
+    assert.ok(a.points.length > 0 && a.points.every((p) => p.ids.every((id) => v.observations[id])), `${a.key} cites known evidence`);
+  }
+  assert.equal(v.answers[0]!.status, "clear");
+  assert.equal(v.answers[2]!.status, "caution", "JUP's top ten hold 64.7%, over the rule's 50%");
+});
+
+test("SC-027-02: a market cap of 684887944 USD reads $684.9M and its citation keeps the exact value", () => {
+  assert.equal(readable(684887944, "USD", "market_cap"), "$684.9M");
+  const cap = obs("market_cap", "USD", 684887944);
+  const b = { ...rec.brief, packs: [pack("market", [cap])], sections: [{ role: "market", findings: [ok(`The market cap is 684887944 USD [${cap.id}].`, [{ observationId: cap.id, value: 684887944, unit: "USD" }])] }] };
+  const v = buildView(b);
+  assert.equal(v.sections[0]!.sentences[0]!.text, `The market cap is $684.9M [${cap.id}].`);
+  assert.equal(v.sections[0]!.sentences[0]!.original, `The market cap is 684887944 USD [${cap.id}].`);
+  assert.equal(v.observations[cap.id]!.exact, "684887944 USD");
+  assert.equal(v.observations[cap.id]!.readable, "$684.9M");
+});
+
+test("readable figures: prices keep cents, shares one decimal, counts grouped, scores out of 100", () => {
+  assert.equal(readable(0.209713, "USD", "price"), "$0.2097");
+  assert.equal(readable(64.6757, "percent"), "64.7%");
+  assert.equal(readable(-3.214, "percent"), "-3.21%");
+  assert.equal(readable(825126, "count"), "825,126");
+  assert.equal(readable(89.6103896103896, "score/100"), "89.6/100");
+  assert.equal(readable(1421195.76, "USD", "pool_reserve"), "$1.42M");
+  assert.equal(readable(null, "USD"), "unavailable");
+  assert.equal(readable("none", "authority"), "none set");
+  // Only figures that match a checked claim are rewritten, with that claim's unit.
+  assert.equal(readableText("Holds 64.6757 percent [S4] across 12 wallets.", [{ observationId: "S4", value: 64.6757, unit: "percent" }]), "Holds 64.7% [S4] across 12 wallets.");
+});
+
+test("SC-027-03: a summary may state 64.7% when the cited observation is 64.675 percent", () => {
+  const top10 = obs("top10_holder_share", "percent", 64.675);
+  const passed = [ok(`The top ten hold 64.675 percent [${top10.id}].`, [{ observationId: top10.id, value: 64.675, unit: "percent" }])];
+  const s = checkSummary({ text: `The top ten holders own 64.7% of supply [${top10.id}].`, openQuestions: [] }, passed, [pack("safety", [top10])]);
+  assert.equal(s.status, "ok", s.reasons.join("; "));
+  const compact = obs("market_cap", "USD", 684887944);
+  const p2 = [ok(`Cap [${compact.id}].`, [{ observationId: compact.id, value: 684887944, unit: "USD" }])];
+  assert.equal(checkSummary({ text: `Market cap is $684.9M [${compact.id}].`, openQuestions: [] }, p2, [pack("market", [compact])]).status, "ok");
+});
+
+test("SC-027-04: a summary number with no matching citation is withheld with the reason", () => {
+  const top10 = obs("top10_holder_share", "percent", 64.675);
+  const passed = [ok(`Top ten [${top10.id}].`, [{ observationId: top10.id, value: 64.675, unit: "percent" }])];
+  const packs = [pack("safety", [top10])];
+  const wrong = checkSummary({ text: `The top ten holders own 70% [${top10.id}].`, openQuestions: [] }, passed, packs);
+  assert.equal(wrong.status, "withheld");
+  assert.match(wrong.reasons.join(), /number 70 matches no observation cited in its sentence/);
+  // Right number, but cited in another sentence: still withheld.
+  const elsewhere = checkSummary({ text: `Holders are concentrated [${top10.id}]. They own 64.7%.`, openQuestions: [] }, passed, packs);
+  assert.equal(elsewhere.status, "withheld");
+  // Whole-number rounding: 64.675 rounds to 65, not 64.
+  assert.equal(checkSummary({ text: `They own 64% [${top10.id}].`, openQuestions: [] }, passed, packs).status, "withheld");
+  assert.equal(checkSummary({ text: `They own 65% [${top10.id}].`, openQuestions: [] }, passed, packs).status, "ok");
+});
+
+test("SC-027-05: the safety answer is caution when the top ten exceed the limit, whatever the model wrote", () => {
+  const packs = [
+    pack("safety", [
+      obs("mint_authority", "authority", "none"),
+      obs("freeze_authority", "authority", "none"),
+      obs("top10_holder_share", "percent", RULES.maxTop10Pct + 0.1),
+    ]),
+  ];
+  // answers() never reads findings: there is nothing a specialist can write to change it.
+  const safety = answers(packs).find((a) => a.key === "safety")!;
+  assert.equal(safety.status, "caution");
+  assert.ok(safety.points.some((p) => p.flag && /Concentrated/.test(p.text)));
+  const calm = answers([pack("safety", [obs("mint_authority", "authority", "none"), obs("freeze_authority", "authority", "none"), obs("top10_holder_share", "percent", 20)])]);
+  assert.equal(calm.find((a) => a.key === "safety")!.status, "clear");
+  const live = answers([pack("safety", [obs("mint_authority", "authority", "live"), obs("freeze_authority", "authority", "none"), obs("top10_holder_share", "percent", 20)])]);
+  assert.equal(live.find((a) => a.key === "safety")!.status, "caution");
+  const missing = answers([pack("safety", [obs("mint_authority", "authority", null), obs("freeze_authority", "authority", "none"), obs("top10_holder_share", "percent", 20)])]);
+  assert.equal(missing.find((a) => a.key === "safety")!.status, "unknown");
+});
+
+test("market and liquidity rules: thin volume and thin pools are caution; no figures is unknown", () => {
+  const thin = answers([pack("market", [obs("price", "USD", 1), obs("volume_24h", "USD", RULES.minVolume24hUsd - 1)]), pack("liquidity", [obs("pool_reserve", "USD", RULES.minDeepestReserveUsd - 1)])]);
+  assert.equal(thin[0]!.status, "caution");
+  assert.equal(thin[1]!.status, "caution");
+  const none = answers([pack("market", []), pack("liquidity", [])]);
+  assert.equal(none[0]!.status, "unknown");
+  assert.equal(none[1]!.status, "unknown");
+});
+
+test("the finding checker now reads compact figures, so '$700M' cannot slip past a 696114402 USD claim", () => {
+  const cap = obs("market_cap", "USD", 696114402);
+  const packs = [pack("market", [cap])];
+  const claims = [{ observationId: cap.id, value: 696114402, unit: "USD" }];
+  const [bad] = checkFindings([{ text: `Market cap is $700M [${cap.id}].`, claims }], packs, MINT);
+  assert.equal(bad!.status, "withheld");
+  assert.match(bad!.reasons.join(), /\$700M/);
+  const [good] = checkFindings([{ text: `Market cap is $696.1M [${cap.id}].`, claims }], packs, MINT);
+  assert.equal(good!.status, "ok", good!.reasons.join());
+  const [words] = checkFindings([{ text: `Market cap is 696 million USD [${cap.id}].`, claims }], packs, MINT);
+  assert.equal(words!.status, "ok", words!.reasons.join());
+});
+
+test("sentences split on full stops, not decimal points, and keep trailing citations", () => {
+  assert.deepEqual(sentences("Price is 0.42 USD [M2]. It moved. [M5] Then more."), ["Price is 0.42 USD [M2].", "It moved. [M5]", "Then more."]);
+});
+
+test("SC-023-01: a tapped market sentence shows endpoint, pointer, value, unit, retrieval time and digest", () => {
+  const v = buildView(rec.brief, receipts);
+  const s = v.sections.find((x) => x.role === "market")!.sentences.find((x) => x.ids.includes("M3"))!;
+  const o = v.observations["M3"]!;
+  assert.equal(o.endpoint, "/coins/markets");
+  assert.ok(o.pointer.startsWith("/0/market_cap"));
+  assert.equal(o.exact, "696114402 USD");
+  assert.ok(o.retrievedAt && o.digest.length === 64);
+  assert.match(s.text, /\$696\.1M/);
+  assert.deepEqual(s.claims, [{ id: "M3", written: "696114402 USD", observed: "696114402 USD", ok: true }]);
+});
+
+test("SC-023-02: a withheld sentence stays visible, unrounded, with the checker's reason", () => {
+  const cap = obs("market_cap", "USD", 696114402);
+  const packs = [pack("market", [cap])];
+  const checked = checkFindings([{ text: `Market cap is 900000000 USD [${cap.id}].`, claims: [{ observationId: cap.id, value: 900000000, unit: "USD" }] }], packs, MINT);
+  const v = buildView({ ...rec.brief, packs, sections: [{ role: "market", findings: checked }] });
+  const s = v.sections[0]!.sentences[0]!;
+  assert.equal(s.status, "withheld");
+  assert.equal(s.text, `Market cap is 900000000 USD [${cap.id}].`);
+  assert.match(s.reasons.join(), /is 696114402, claim says 900000000/);
+  assert.equal(s.claims[0]!.ok, false);
+  assert.equal(v.sections[0]!.withheld, 1);
+  assert.equal(v.checker.withheld, 1);
+});
+
+test("SC-023-03: each recorded charge's receipt verifies in WebCrypto against the provider's key and names the Budget", async () => {
+  const v = buildView(rec.brief, receipts);
+  assert.equal(v.payments!.charges.length, 4);
+  for (const c of v.payments!.charges) {
+    const r = await verifyReceipt(c.receipt!, { provider: c.provider, budget: v.payments!.budget });
+    assert.ok(r.ok, `${c.role}: ${r.ok ? "" : r.reason}`);
+    if (r.ok) assert.equal(r.facts.budget, rec.budget.address);
+  }
+});
+
+test("SC-023-04: altered receipt bytes, another provider's key or another Budget never verify", async () => {
+  const c = buildView(rec.brief, receipts).payments!.charges[0]!;
+  const tampered = { ...c.receipt!, canonical: c.receipt!.canonical.replace(/"inputTokens":"\d+"/, '"inputTokens":"1"') };
+  assert.notEqual(tampered.canonical, c.receipt!.canonical);
+  const t = await verifyReceipt(tampered, { provider: c.provider });
+  assert.equal(t.ok, false);
+  const other = await verifyReceipt(c.receipt!, { provider: payee("liquidity") });
+  assert.equal(other.ok, false);
+  const budget = await verifyReceipt(c.receipt!, { provider: c.provider, budget: "11111111111111111111111111111111" });
+  assert.equal(budget.ok, false);
+  const badSig = await verifyReceipt({ ...c.receipt!, signature: "not base64!" }, { provider: c.provider });
+  assert.equal(badSig.ok, false);
+  assert.equal((await verifyReceipt(c.receipt!, { provider: c.provider }, undefined as unknown as SubtleCrypto)).ok, true, "defaults to the global WebCrypto");
+});
+
+test("SC-023-05: the header total equals the specialist charges plus the CoinGecko data spend", () => {
+  const v = buildView(rec.brief, receipts);
+  const sum = rec.brief.payments!.calls.filter((c) => c.status === 200).reduce((a, c) => a + toMicro(c.cost), 0n);
+  assert.equal(toMicro(v.cost.specialistsUsdc), sum);
+  assert.equal(v.cost.totalUsdc, v.cost.specialistsUsdc);
+  // Two observations from one x402 purchase count once; a second purchase adds.
+  const pay = { scheme: "x402" as const, network: "solana", asset: "USDC", amount: "5000", payTo: "p", transaction: "tx1" };
+  const a = obs("price", "USD", 1, {});
+  a.source = { ...a.source, payment: pay };
+  const b = obs("market_cap", "USD", 2);
+  b.source = { ...b.source, payment: pay };
+  const c = obs("volume_24h", "USD", 3);
+  c.source = { ...c.source, payment: { ...pay, transaction: "tx2", amount: "1000" } };
+  const v2 = buildView({ ...rec.brief, packs: [pack("market", [a, b, c])] });
+  assert.equal(v2.cost.dataUsdc, "0.006000");
+  assert.equal(toMicro(v2.cost.totalUsdc), sum + 6000n);
+});
+
+test("base58 decodes Solana addresses to 32 bytes", () => {
+  assert.equal(base58(rec.providers[0]!.payee)!.length, 32);
+  assert.equal(base58("11111111111111111111111111111111")!.length, 32);
+  assert.equal(base58("0OIl"), undefined);
+});
+
+test("UC-027 step 5: the safety pack reads mint and freeze authority from the mint over Solana RPC and cites it", async () => {
+  const { join } = await import("node:path");
+  const { CoinGeckoClient } = await import("../src/evidence/coingecko.ts");
+  const { FixtureTransport } = await import("../src/evidence/transport.ts");
+  const { resolve, confirm } = await import("../src/mapping.ts");
+  const { safetyPack } = await import("../src/packs.ts");
+  const dir = join(import.meta.dirname, "..", "fixtures", "coingecko");
+  const mints = JSON.parse(readFileSync(join(dir, "index.json"), "utf8")).mints as Record<string, string>;
+  const c = new CoinGeckoClient(new FixtureTransport(dir));
+  const r = await resolve(c, mints.acme_protocol_listed!);
+  if (r.kind !== "candidates") throw new Error("fixture did not resolve");
+  const asset = await confirm(c, r.candidates[0]!, "mint");
+  const account = (mintAuthority: string | null) => ({
+    read: async (mint: string) => ({
+      mint, rpc: "https://rpc.example", retrievedAt: "2026-12-08T00:00:00Z", digest: "a".repeat(64), synthetic: true,
+      body: { result: { value: { owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", data: { parsed: { info: { mintAuthority, freezeAuthority: null } } } } } },
+    }),
+  });
+  const set = await safetyPack(c, asset, { mintReader: account("Auth1111111111111111111111111111111111111111") });
+  const onMint = set.observations.find((o) => o.metric === "onchain_mint_authority")!;
+  assert.equal(onMint.value, "Auth1111111111111111111111111111111111111111");
+  assert.equal(onMint.source.endpoint, "solana-rpc getAccountInfo");
+  assert.equal(set.observations.find((o) => o.metric === "onchain_freeze_authority")!.value, "none");
+  const a = answers([set]).find((x) => x.key === "safety")!;
+  assert.equal(a.status, "caution");
+  assert.ok(a.points[0]!.ids.includes(onMint.id), "the mint-authority point cites the on-chain read");
+  // IDs of the CoinGecko observations do not move: the on-chain reads come after them.
+  const plain = await safetyPack(c, asset);
+  for (const o of plain.observations) assert.equal(set.observations.find((x) => x.id === o.id)?.metric, o.metric);
+  // A failed read is unknown, never "none".
+  const down = await safetyPack(c, asset, { mintReader: { read: async () => { throw new Error("rpc down"); } } });
+  const unknown = down.observations.find((o) => o.metric === "onchain_mint_authority")!;
+  assert.equal(unknown.value, null);
+  assert.equal(unknown.coverage, "missing");
+});
+
+test("a summary may say 'fell 3.2%' for -3.2 but may not flip a sign", () => {
+  const ch = obs("price_change_24h", "percent", 3.2);
+  const passed = [ok(`Moved 3.2 percent [${ch.id}].`, [{ observationId: ch.id, value: 3.2, unit: "percent" }])];
+  assert.equal(checkSummary({ text: `It moved -3.2% [${ch.id}].`, openQuestions: [] }, passed, [pack("market", [ch])]).status, "withheld");
+  const down = obs("price_change_24h", "percent", -3.2);
+  const p2 = [ok(`Moved -3.2 percent [${down.id}].`, [{ observationId: down.id, value: -3.2, unit: "percent" }])];
+  assert.equal(checkSummary({ text: `It fell 3.2% [${down.id}].`, openQuestions: [] }, p2, [pack("market", [down])]).status, "ok");
+});

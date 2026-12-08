@@ -282,16 +282,18 @@ test("citedIds expands citation groups", () => {
   assert.deepEqual(citedIds("See [M2] and [L1, L24] and [S1, 2]."), ["M2", "L1", "L24", "S1", "S2"]);
 });
 
-test("SC-007-02: the composer summary may cite passed findings but write no figures", async () => {
+test("SC-007-02: the composer summary may cite passed findings and write no figure they do not support", async () => {
   const passed = [
     { text: "Price is 0.42 USD [M2].", claims: [{ observationId: "M2", value: 0.42, unit: "USD" }], status: "ok" as const, reasons: [] },
     { text: "Invented 99 [M9].", claims: [{ observationId: "M9", value: 99, unit: "USD" }], status: "withheld" as const, reasons: ["x"] },
   ];
   const ok = checkSummary({ text: "The listed price is reported [M2]; over 24 hours it moved.", openQuestions: ["Check the pool depth [M2]."] }, passed);
   assert.equal(ok.status, "ok", ok.reasons.join());
-  const figure = checkSummary({ text: "The price is 0.42 USD [M2].", openQuestions: [] }, passed);
+  // #58 relaxed the rule: a figure equal to an observation cited in its own sentence may stand.
+  assert.equal(checkSummary({ text: "The price is 0.42 USD [M2].", openQuestions: [] }, passed).status, "ok");
+  const figure = checkSummary({ text: "The price is 0.45 USD [M2].", openQuestions: [] }, passed);
   assert.equal(figure.status, "withheld");
-  assert.match(figure.reasons.join(), /0\.42/);
+  assert.match(figure.reasons.join(), /0\.45/);
   const foreign = checkSummary({ text: "Something [M9].", openQuestions: ["Also 50% more?"] }, passed);
   assert.equal(foreign.status, "withheld");
   assert.match(foreign.reasons.join(), /M9/);
