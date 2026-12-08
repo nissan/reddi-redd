@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { store } from "../../../../lib/server/store.ts";
+import { buildView } from "../../../../src/view.ts";
 
 export const runtime = "nodejs";
 
@@ -9,5 +10,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const after = Number(new URL(req.url).searchParams.get("after") ?? "0") || 0;
   const run = await store().get(id);
   if (!run) return NextResponse.json({ error: "no such run" }, { status: 404 });
-  return NextResponse.json({ run, events: await store().events(id, after) });
+  // The structured brief goes out as its reading view (#58, #42); the raw Brief stays on the server.
+  // The machine-readable brief has its own endpoint (/api/brief/[id]); don't send it on every poll.
+  const { brief, briefJson: _json, ...rest } = run;
+  return NextResponse.json({ run: { ...rest, view: brief ? buildView(brief) : null }, events: await store().events(id, after) });
 }

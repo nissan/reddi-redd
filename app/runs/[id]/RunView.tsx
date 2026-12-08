@@ -8,6 +8,8 @@ import { FlowStage } from "../../../components/FlowStage.tsx";
 import { Counter } from "../../../components/Counter.tsx";
 import { motion } from "motion/react";
 import { EventList } from "../../../components/EventList.tsx";
+import { BriefView } from "../../../components/BriefView.tsx";
+import type { BriefView as View } from "../../../src/view.ts";
 
 marked.use({ renderer: { html: () => "" } });
 
@@ -17,6 +19,8 @@ interface Run {
   mode: "live" | "fixture";
   status: "running" | "done" | "failed";
   briefMarkdown: string | null;
+  /** The structured reading view; null for runs stored before #58, which fall back to Markdown. */
+  view?: View | null;
   chargedUsdc: string;
   query: string;
 }
@@ -144,7 +148,12 @@ export function RunView({ id }: { id: string }) {
       </section>
 
       {state.finished && !state.finished.ok && <p className="error">The run failed: {state.finished.error}. Anything charged is listed above; the Budget is closed.</p>}
-      {run?.briefMarkdown && caughtUp && (
+      {run?.view && caughtUp && (
+        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
+          <BriefView view={run.view} />
+        </motion.div>
+      )}
+      {!run?.view && run?.briefMarkdown && caughtUp && (
         <motion.section
           className="brief"
           initial={{ opacity: 0, y: 24 }}
