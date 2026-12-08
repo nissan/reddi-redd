@@ -1,6 +1,6 @@
 "use client";
 import { WalletConnect } from "../components/WalletConnect.tsx";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 type Mode = "live" | "fixture";
@@ -10,7 +10,7 @@ interface RunRow { id: string; createdAt: string; mode: Mode; status: string; qu
 
 export function Home() {
   const router = useRouter();
-  const [live, setLive] = useState<{ ready: boolean; dailyCap: number } | null>(null);
+  const [live, setLive] = useState<{ ready: boolean; dailyCap: number; autoMaxUsdc: number } | null>(null);
   const [runs, setRuns] = useState<RunRow[]>([]);
   const [mode, setMode] = useState<Mode>("fixture");
   const [q, setQ] = useState("");
@@ -19,27 +19,69 @@ export function Home() {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ text: string; runningId?: string } | null>(null);
 
-  useEffect(() => {
-    void fetch("/api/runs", { cache: "no-store" }).then(async (r) => {
-      const b = (await r.json()) as { live: { ready: boolean; dailyCap: number }; runs: RunRow[] };
-      setLive(b.live);
-      setRuns(b.runs);
-      if (b.live.ready) setMode("live");
-    });
-  }, []);
+  const loaded = useRef(false);
 
   useEffect(() => {
-    setQ(mode === "fixture" ? "ACME" : "JUP");
+    if (loaded.current) return; // React dev mode runs effects twice; a link must start one run only.
+    loaded.current = true;
+    void fetch("/api/runs", { cache: "no-store" }).then(async (r) => {
+      const b = (await r.json()) as { live: { ready: boolean; dailyCap: number; autoMaxUsdc: number }; runs: RunRow[] };
+      setLive(b.live);
+      setRuns(b.runs);
+      const m: Mode = b.live.ready ? "live" : "fixture";
+      changeMode(m);
+      await fromLink(m, b.live);
+    });
+    // Runs once on load; fromLink reads the address bar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function changeMode(m: Mode) {
+    setMode(m);
+    setQ(m === "fixture" ? "ACME" : "JUP");
     setCands(null);
     setQuote(null);
-  }, [mode]);
+  }
+
+  /**
+   * One-link run (issue #60): /?mint=<exact mint>&auto=1 quotes and starts with no clicks when the
+   * quote is at or under the deployment's unattended cap. A name (?q=) only searches: names collide.
+   */
+  async function fromLink(ready: Mode, cfg: { autoMaxUsdc: number }) {
+    const p = new URLSearchParams(window.location.search);
+    const mint = (p.get("mint") ?? "").trim();
+    const name = (p.get("q") ?? "").trim().slice(0, 80);
+    if (!mint && !name) return;
+    const auto = p.get("auto") === "1" || p.get("auto") === "true";
+    const asked = p.get("mode");
+    const m: Mode = asked === "synthetic" || asked === "fixture" ? "fixture" : ready;
+    if (m !== ready) changeMode(m);
+    if (!mint) {
+      setQ(name);
+      await doSearch(name, m);
+      if (auto) setMsg({ text: "A name can match several tokens, so pick the exact mint below. Nothing starts on its own without a mint." });
+      return;
+    }
+    setQ(mint);
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) return setMsg({ text: "The link's mint is not a Solana address." });
+    const qt = await pickMint(mint, m);
+    if (!qt || !auto) return;
+    if (m === "live" && !(Number(qt.quoteUsdc) <= cfg.autoMaxUsdc)) {
+      return setMsg({ text: `This plan quotes ${qt.quoteUsdc} USDC, above the ${cfg.autoMaxUsdc.toFixed(6)} USDC unattended cap, so it did not start on its own. Check the plan and run it yourself.` });
+    }
+    await start(qt, m, qt.asset.symbol);
+  }
 
   async function search(e: React.FormEvent) {
     e.preventDefault();
+    await doSearch(q, mode);
+  }
+
+  async function doSearch(query: string, m: Mode) {
     setBusy("Searching Solana pools on CoinGecko…");
     setMsg(null);
     setQuote(null);
-    const r = await fetch(`/api/resolve?mode=${mode}&q=${encodeURIComponent(q)}`);
+    const r = await fetch(`/api/resolve?mode=${m}&q=${encodeURIComponent(query)}`);
     const b = (await r.json()) as { candidates?: Candidate[]; needsMint?: boolean; reason?: string; error?: string };
     setBusy(null);
     if (!r.ok || b.error) return setMsg({ text: b.error ?? "lookup failed" });
@@ -48,19 +90,27 @@ export function Home() {
   }
 
   async function pick(c: Candidate) {
-    setBusy(`Checking ${c.symbol} and pricing the plan…`);
-    setMsg(null);
-    const r = await fetch(`/api/quote?mode=${mode}&mint=${c.mint}`);
-    const b = (await r.json()) as Quote & { error?: string };
-    setBusy(null);
-    if (!r.ok) return setMsg({ text: b.error ?? "quote failed" });
-    setQuote(b);
+    await pickMint(c.mint, mode, c.symbol);
   }
 
-  async function start() {
-    if (!quote) return;
-    setBusy(mode === "live" ? "Opening a devnet Budget…" : "Starting a synthetic run…");
-    const r = await fetch("/api/runs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode, mint: quote.asset.mint, query: q }) });
+  async function pickMint(mint: string, m: Mode, label = "the token"): Promise<Quote | null> {
+    setBusy(`Checking ${label} and pricing the plan…`);
+    setMsg(null);
+    const r = await fetch(`/api/quote?mode=${m}&mint=${mint}`);
+    const b = (await r.json()) as Quote & { error?: string };
+    setBusy(null);
+    if (!r.ok) {
+      setMsg({ text: b.error ?? "quote failed" });
+      return null;
+    }
+    setQuote(b);
+    return b;
+  }
+
+  async function start(qt: Quote | null = quote, m: Mode = mode, query: string = q) {
+    if (!qt) return;
+    setBusy(m === "live" ? "Opening a devnet Budget…" : "Starting a synthetic run…");
+    const r = await fetch("/api/runs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: m, mint: qt.asset.mint, query }) });
     const b = (await r.json()) as { id?: string; error?: string; runningId?: string };
     setBusy(null);
     if (!r.ok || !b.id) return setMsg({ text: b.error ?? "could not start", runningId: b.runningId });
@@ -87,10 +137,10 @@ export function Home() {
 
       <section className="card">
         <div className="mode">
-          <button className={mode === "live" ? "on" : ""} disabled={!live?.ready} onClick={() => setMode("live")} title={live?.ready ? "" : "Live runs are not configured on this deployment"}>
+          <button className={mode === "live" ? "on" : ""} disabled={!live?.ready} onClick={() => changeMode("live")} title={live?.ready ? "" : "Live runs are not configured on this deployment"}>
             Paid run on Solana devnet
           </button>
-          <button className={mode === "fixture" ? "on" : ""} onClick={() => setMode("fixture")}>
+          <button className={mode === "fixture" ? "on" : ""} onClick={() => changeMode("fixture")}>
             Synthetic run (no network)
           </button>
         </div>
@@ -134,7 +184,10 @@ export function Home() {
               <p key={d} className="decision">Planner: {d}</p>
             ))}
             <p>Estimated cost <strong>{quote.quoteUsdc} USDC</strong> (metered per token; you are charged what is used). Locked in the Budget: {quote.lockUsdc}.</p>
-            <button className="go" onClick={start} disabled={!!busy}>Run the agents</button>
+            <button className="go" onClick={() => start()} disabled={!!busy}>Run the agents</button>
+            <p className="hint">
+              Unattended: <a href={`/?mint=${quote.asset.mint}${mode === "fixture" ? "&mode=synthetic" : ""}&auto=1`}>one-link run</a> for this mint, or let an agent call it (<a href="https://github.com/nissan/reddi-redd/blob/main/docs/API.md">API and MCP</a>).
+            </p>
           </div>
         )}
 

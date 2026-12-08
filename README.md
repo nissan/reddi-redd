@@ -32,6 +32,16 @@ With a CoinGecko key, copy `.env.example` to `.env`, set `COINGECKO_API_KEY` and
 
 Fixture runs are labelled **synthetic** in every citation. They prove the pipeline, not any market fact.
 
+## Let another agent call it
+
+The agent also runs with no person in the loop. Hand it an exact mint and it plans, hires, checks and answers on its own, within a spending cap and the daily run limit. A name never starts a run, because names collide.
+
+- **One link:** `https://reddi-redd-web.vercel.app/?mint=<mint>&auto=1` starts the run with no clicks when the quote is under the unattended cap (0.01 USDC by default).
+- **HTTP:** `POST /api/brief` with `{"mint": "<mint>"}` returns the brief as JSON: findings with citations, withheld items with reasons, the planner's decisions and the charges with receipts.
+- **MCP:** add `https://reddi-redd-web.vercel.app/api/mcp` as a remote HTTP server to get the `find_token` and `due_diligence_brief` tools.
+
+See [docs/API.md](docs/API.md) for the fields, error codes and limits.
+
 ## How CoinGecko API is used
 
 The orchestrator, not the specialists, calls CoinGecko, so every figure can be checked against its source:

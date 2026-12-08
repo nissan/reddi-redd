@@ -1257,6 +1257,45 @@
         "docs/demo/DEMO-SCRIPT.md",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-08-agent-callable-brief",
+      "source": "Owner on 8 December 2026 (18:52 Sydney): deliver every gap and improvement from the judge's-eye review through the workbench flow; the coordinator assigned issue 60 (unattended run and agent-callable brief) to this builder thread.",
+      "asks": [
+        {
+          "id": "2026-12-08-agent-callable-brief",
+          "summary": "Let a brief run with no person in the loop: a one-link run for an exact mint under a spending cap, an HTTP endpoint returning the brief as JSON, and an MCP tool wrapping it, under the web app's rate limits."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "2026-12-08-agent-callable-brief",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/60",
+          "body_sha256": "8c6fea7489c47293812dd7c791bdf0d99f34dca2fd93e301689c996979ba7b10"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 60",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/60",
+      "owned_paths": [
+        "app/api/brief/route.ts",
+        "app/api/brief/*",
+        "app/api/mcp/route.ts",
+        "app/api/runs/route.ts",
+        "app/Home.tsx",
+        "lib/server/agent.ts",
+        "lib/server/config.ts",
+        "lib/server/runs.ts",
+        "lib/server/store.ts",
+        "src/agent.ts",
+        "src/mcp.ts",
+        "test/agent-api.test.ts",
+        "docs/API.md",
+        "docs/DECISIONS.md",
+        "README.md",
+        "planning/intake.json"
+      ]
     }
   ]
 }

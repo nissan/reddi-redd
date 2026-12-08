@@ -20,6 +20,8 @@ export function liveConfig() {
     network: "solana-devnet" as const,
     dailyCap: Number(env.REDD_DAILY_RUN_CAP ?? "20"),
     maxBudgetMicro: BigInt(Math.round(Number(env.REDD_MAX_BUDGET_USDC ?? "0.1") * 1e6)),
+    /** The most a run may quote and still start with no person accepting it (one-link runs, the agent API and MCP). */
+    autoMaxUsdc: Number(env.REDD_AUTO_MAX_USDC ?? "0.01"),
   };
 }
 

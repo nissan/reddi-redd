@@ -10,7 +10,7 @@ export const maxDuration = 300;
 export async function GET() {
   const cfg = liveConfig();
   const runs = await store().recent(30);
-  return NextResponse.json({ live: { ready: cfg.ready, dailyCap: cfg.dailyCap }, runs });
+  return NextResponse.json({ live: { ready: cfg.ready, dailyCap: cfg.dailyCap, autoMaxUsdc: cfg.autoMaxUsdc }, runs });
 }
 
 export async function POST(req: Request) {
