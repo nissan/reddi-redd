@@ -65,14 +65,16 @@ const CITATION = /\[([A-Z]\d+(?:\s*,\s*[A-Z]?\d+)*)\]/g;
 
 /**
  * The figures written in prose. Citation groups like [L1, L24] and time windows
- * like "24-hour" or "7 days" are not figures.
+ * like "24-hour" or "7 days" are not figures, nor rank labels like "top 10".
  */
 export function proseNumbers(text: string): string[] {
   // Models write non-breaking hyphens, en dashes and narrow spaces ("24‑hour"); fold them first.
   const prose = text
     .replace(/[\u2010-\u2015\u2212]/g, "-")
     .replace(/[\u00a0\u2007\u202f]/g, " ")
-    .replace(CITATION, "").replace(/\b\d+(?:[\s-]?(?:h|hr|hrs|hours?|d|days?|weeks?))\b/gi, "");
+    .replace(CITATION, "").replace(/\b\d+(?:[\s-]?(?:h|hr|hrs|hours?|d|days?|weeks?))\b/gi, "")
+    // A rank label ("top 10 holders", "top-20") names a bucket, not a figure; the share it holds is still checked.
+    .replace(/\btop[\s-]?\d{1,3}\b/gi, "top");
   return (prose.match(NUMBER) ?? []).filter((m) => Number.isFinite(parseWritten(m)));
 }
 

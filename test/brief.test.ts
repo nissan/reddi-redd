@@ -252,3 +252,17 @@ test("a summary may say 'fell 3.2%' for -3.2 but may not flip a sign", () => {
   const p2 = [ok(`Moved -3.2 percent [${down.id}].`, [{ observationId: down.id, value: -3.2, unit: "percent" }])];
   assert.equal(checkSummary({ text: `It fell 3.2% [${down.id}].`, openQuestions: [] }, p2, [pack("market", [down])]).status, "ok");
 });
+
+test("'top 10' is a rank label, not a figure, in findings and summaries; the share it holds is still checked", () => {
+  const top10 = obs("top10_holder_share", "percent", 64.675);
+  const packs = [pack("safety", [top10])];
+  const claims = [{ observationId: top10.id, value: 64.675, unit: "percent" }];
+  const [f] = checkFindings([{ text: `The top 10 holders own 64.7% [${top10.id}].`, claims }], packs, MINT);
+  assert.equal(f!.status, "ok", f!.reasons.join());
+  const [wrong] = checkFindings([{ text: `The top 10 holders own 70% [${top10.id}].`, claims }], packs, MINT);
+  assert.equal(wrong!.status, "withheld");
+  const s = checkSummary({ text: `Supply is concentrated in the top-10 holders [${top10.id}].`, openQuestions: [] }, [ok(`x [${top10.id}].`, claims)], packs);
+  assert.equal(s.status, "ok", s.reasons.join());
+  // A bare 10 with no rank word is still a figure that needs a citation.
+  assert.equal(checkSummary({ text: `There are 10 pools [${top10.id}].`, openQuestions: [] }, [ok(`x [${top10.id}].`, claims)], packs).status, "withheld");
+});
