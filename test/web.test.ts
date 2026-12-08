@@ -73,3 +73,7 @@ test("stock comparison runs draw mint reads to Solana and say nothing is paid (i
   assert.match(networkLabel(s), /Solana mainnet.*nothing paid/);
   assert.deepEqual(hop(events[2]!), { from: "hub", to: "solana", label: "mint account XsDo…HzoB read (mainnet)", tone: "info" });
 });
+
+test("an endpoint with several mints reads as one placeholder", () => {
+  assert.equal(endpointLabel("/onchain/simple/networks/solana/token_price/XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB,KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo"), "/onchain/simple/networks/solana/token_price/<mints>");
+});

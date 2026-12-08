@@ -26,7 +26,7 @@ const short = (s: string, n = 6) => (s.length > 2 * n + 1 ? `${s.slice(0, n)}…
 
 /** The endpoint as a judge would read it, without mints or query strings. */
 export function endpointLabel(path: string): string {
-  return path.replace(/\/[1-9A-HJ-NP-Za-km-z]{32,44}/g, "/<mint>").replace(/^\/onchain\/networks\/solana\/tokens\/<mint>/, "token");
+  return path.replace(/\/[1-9A-HJ-NP-Za-km-z]{32,44}(?:,[1-9A-HJ-NP-Za-km-z]{32,44})*/g, (m) => (m.includes(",") ? "/<mints>" : "/<mint>")).replace(/^\/onchain\/networks\/solana\/tokens\/<mint>/, "token");
 }
 
 export function hop(e: Stamped): Hop | null {
