@@ -106,7 +106,8 @@ export async function resolve(client: CoinGeckoClient, input: string): Promise<R
   const q = query.toLowerCase();
   const candidates: Candidate[] = [];
   for (const [mint, { meta, pools }] of poolsByMint(res.body)) {
-    if (COMMON_QUOTES.has(mint)) continue;
+    // Quote assets sit in almost every pool, so they only count when the user typed their exact symbol ("USDC").
+    if (COMMON_QUOTES.has(mint) && meta.symbol.toLowerCase() !== q) continue;
     const matches = meta.symbol.toLowerCase().includes(q) || meta.name.toLowerCase().includes(q);
     if (!matches) continue;
     candidates.push({ mint, ...meta, pools });

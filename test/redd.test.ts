@@ -25,6 +25,31 @@ async function confirmed(c: CoinGeckoClient, mint: string) {
   return confirm(c, r.candidates[0]!, "mint");
 }
 
+test("SC-028-05: typing a quote asset's exact symbol (USDC) offers the real mint, not only look-alikes", async () => {
+  const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+  const SOL = "So11111111111111111111111111111111111111112";
+  const SYRUP = "AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj";
+  const tok = (a: string, symbol: string) => ({ id: `solana_${a}`, type: "token", attributes: { address: a, name: symbol, symbol } });
+  const pool = (n: number, base: string, quote: string) => ({
+    id: `solana_P${n}`, type: "pool",
+    attributes: { address: `P${n}`, name: "x", reserve_in_usd: "1000", volume_usd: { h24: "10" } },
+    relationships: { base_token: { data: { id: `solana_${base}` } }, quote_token: { data: { id: `solana_${quote}` } }, dex: { data: { id: "orca" } } },
+  });
+  const body = { data: [pool(1, SOL, USDC), pool(2, SYRUP, USDC)], included: [tok(SOL, "SOL"), tok(USDC, "USDC"), tok(SYRUP, "syrupUSDC")] };
+  const transport = { get: async () => ({ status: 200, body, retrievedAt: "t", digest: "d", synthetic: true }) };
+  const c = new CoinGeckoClient(transport);
+  const r = await resolve(c, "usdc");
+  assert.equal(r.kind, "candidates");
+  if (r.kind !== "candidates") return;
+  assert.equal(r.candidates[0]!.mint, USDC);
+  assert.ok(r.candidates.some((x) => x.mint === SYRUP));
+  // SOL is still a quote asset that does not match, so it stays out.
+  assert.ok(!r.candidates.some((x) => x.mint === SOL));
+  // A search for another token never offers USDC just because it is the quote side.
+  const r2 = await resolve(c, "syrup");
+  assert.ok(r2.kind === "candidates" && !r2.candidates.some((x) => x.mint === USDC));
+});
+
 test("SC-004-01: an ambiguous name lists both mints and nothing is fetched beyond search", async () => {
   const c = client();
   const r = await resolve(c, "ACME");
