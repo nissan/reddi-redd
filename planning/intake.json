@@ -2183,6 +2183,32 @@
         "providers/config/market.mainnet.json",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-09-glance-budget",
+      "source": "Owner on 9 December 2026 (14:35 Sydney) asked to retry composing the recorded brief's visuals with the model; all three tries timed out inside the 25 s budget.",
+      "asks": [
+        {
+          "id": "glance-budget",
+          "summary": "Give the visuals step a budget the free model can meet: 60 s at run end, 180 s for the offline recording script."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "glance-budget",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/89",
+          "body_sha256": "bc145b07102cd860eb6d80a93ffab1e8ccead0ed7dfc5a8a6deb88c0a9b09e2f"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 89",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/89",
+      "owned_paths": [
+        "lib/server/glance.ts",
+        "scripts/compose-glance.ts",
+        "planning/intake.json"
+      ]
     }
   ]
 }
