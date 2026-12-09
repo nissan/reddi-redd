@@ -1893,6 +1893,56 @@
         "test/a2ui.test.ts",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-09-reddi-ui-catalog",
+      "source": "Owner on 9 December 2026 (11:25 Sydney) set the standing rule that everything he asks is for the submission unless he says otherwise, and asked for the threads needed to deliver the shared agent-renderable UI; the project coordinator assigned #74 (catalog) and #75 (web renderer) to this thread. Package home nissan/reddi-ui under @redditech was his 9 Dec decision recorded in #74.",
+      "asks": [
+        {
+          "id": "reddi-ui-catalog",
+          "summary": "Build the shared component catalog as @redditech/reddi-ui in nissan/reddi-ui: Zod schemas, figures bound to observations, A2UI 1.0 compatible, and make src/view.ts use its types."
+        },
+        {
+          "id": "reddi-ui-web-renderer",
+          "summary": "Draw the brief (and the concierge's answers) from catalog components on the web with no visual change, receipts still verifying, and a fallback for invalid data."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "reddi-ui-catalog",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/74",
+          "body_sha256": "344409c3efc830a78ffab1f92ae15307fa84a0ebe1f02b239cc11889b28dfb2e"
+        },
+        {
+          "ask": "reddi-ui-web-renderer",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/75",
+          "body_sha256": "0fcaeb151feb4fbe244f54f2b53ccf55260de1710cdb8ca5dee95b6bc4290fc9"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread 'Build shared reddi-ui component catalog'), builder for issues 74 and 75",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/74",
+      "owned_paths": [
+        "vendor/**",
+        "package.json",
+        "package-lock.json",
+        "components/BriefView.tsx",
+        "components/brief.css",
+        "components/A2uiSurface.tsx",
+        "src/view.ts",
+        "src/a2ui/catalog.ts",
+        "src/a2ui/concierge.ts",
+        "lib/client/receipt.ts",
+        "lib/client/prose.ts",
+        "test/catalog-ui.test.ts",
+        "test/a2ui.test.ts",
+        "planning/graph.json",
+        "planning/intake.json",
+        "docs/issues/REDD-032.md",
+        "docs/issues/REDD-033.md"
+      ]
     }
   ]
 }

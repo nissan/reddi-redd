@@ -20,7 +20,7 @@ As a researcher, I want the brief and wrapper comparison to look and behave as t
 ## Preconditions and dependencies
 Requires #74 (the catalog).
 
-**Target window (Sydney)** · after the 22 Dec results.
+**Target window (Sydney)** · before submission (15 Dec 23:59 UTC), per Nissan's 9 Dec standing rule that everything he asks is for the submission unless he says otherwise.
 
 ## Acceptance scenarios · draft for human confirmation
 ```gherkin
@@ -54,7 +54,7 @@ Feature: Brief drawn from the catalog
 - [ ] **Verify** · Before and after screenshots at desktop and phone widths; receipt verify on the preview.
 
 ## Status
-Readiness: Draft — post-hackathon. Blocked on #74.
+Readiness: In build — pre-submission (9 Dec standing rule). Renderer in nissan/reddi-ui PR 1 (`@redditech/reddi-ui/react`).
 
 [Shared UI proposal, 8 Dec](https://claude.ai/artifact/V7Kp8FP5tP1JPJREnGujQz) · [Delivery tracker](https://github.com/nissan/reddi-redd/issues/1)
 
