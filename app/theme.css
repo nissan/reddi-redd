@@ -1,0 +1,185 @@
+/*
+ * Reddi-REDD visual system (#97). Loaded after globals.css and the reddi-ui styles, so the tokens below
+ * restyle the catalog components without changing the package. Plan: docs/issues and issue #97.
+ *   Ink #0B0E1A page · Slate #151A2E surfaces · Proof green #3CCF91 · Receipt amber #F5B942
+ *   Citation blue #7DB8FF · Withheld coral #FF7A6B · brand violet #8B6CFF (mark only)
+ */
+:root {
+  --bg: #0b0e1a;
+  --panel: #151a2e;
+  --panel2: #1c2340;
+  --ink: #eef1f8;
+  --mute: #9aa4c0;
+  --line: #262e4c;
+  --info: #7db8ff;
+  --ok: #3ccf91;
+  --pay: #f5b942;
+  --fail: #ff7a6b;
+  --caught: #ff9f43;
+  --accent: #8b6cff;
+  --display: "Bricolage Grotesque Variable", "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --body: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --id: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme: dark;
+}
+html, body { font-family: var(--body); font-size: 15.5px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+body.rr {
+  background:
+    radial-gradient(900px 480px at 85% -120px, rgba(139, 108, 255, 0.13), transparent 70%),
+    radial-gradient(700px 420px at -10% 0, rgba(125, 184, 255, 0.07), transparent 70%),
+    var(--bg);
+  background-repeat: no-repeat;
+}
+h1, h2, h3, .rr h4 { font-family: var(--display); letter-spacing: -0.01em; font-weight: 650; }
+.mono, code, .rr .steps .num { font-family: var(--id); }
+::selection { background: rgba(125, 184, 255, 0.35); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Buttons: one primary (violet) for the action that starts work, everything else quiet. */
+.rr button, .btn { border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); padding: 9px 16px; font-weight: 500; transition: border-color 0.15s, background 0.15s; }
+.rr button:hover:not(:disabled), .btn:hover { border-color: #3a4573; }
+.btn { display: inline-flex; align-items: center; text-decoration: none; }
+.btn-small { padding: 6px 12px; font-size: 14px; }
+.btn-primary, .rr button.go { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn-primary:hover, .rr button.go:hover:not(:disabled) { background: #9c82ff; border-color: #9c82ff; }
+.rr button.on { background: rgba(139, 108, 255, 0.16); border-color: var(--accent); color: var(--ink); }
+.rr input, .rr select { border-radius: 10px; background: #10152a; }
+.rr input:focus, .rr select:focus { border-color: var(--info); outline: none; }
+
+/* Top bar */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0 18px; }
+.wordmark { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font: 700 19px/1 var(--display); letter-spacing: -0.01em; }
+.brandmark { flex: none; display: block; }
+.topbar-side { display: flex; align-items: center; gap: 10px; }
+.topbar-link { color: var(--mute); font-size: 14px; text-decoration: none; }
+.topbar-link:hover { color: var(--ink); }
+
+/* Home */
+.rr .home { max-width: 1120px; padding: 22px 20px 72px; }
+.rr .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 48px; align-items: center; padding: 40px 0 28px; }
+.rr .hero h1 { font-size: clamp(38px, 5.2vw, 62px); line-height: 1.02; letter-spacing: -0.035em; font-weight: 700; margin: 0; max-width: 13ch; }
+.rr .tag { font-size: 18px; color: #b5bdd6; max-width: 54ch; margin: 20px 0 0; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.hero-actions .btn { padding: 11px 20px; font-size: 15.5px; }
+
+.proof { margin: 0; padding: 26px 28px 22px; background: linear-gradient(180deg, #171d35, #121729); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.04); }
+.proof-sentence { margin: 0; font: 500 clamp(20px, 2.1vw, 25px)/1.7 var(--display); letter-spacing: -0.01em; color: var(--ink); }
+.proof-fig { white-space: nowrap; font-weight: 650; }
+.proof .proof-cite { display: inline-block; margin-left: 5px; font-size: 12.5px; line-height: 1.5; vertical-align: 0.35em; }
+.proof-struck { white-space: nowrap; }
+.proof-struck-num { position: relative; color: var(--mute); }
+.proof-strike { position: absolute; left: -3px; right: -3px; top: 54%; height: 2.5px; border-radius: 2px; background: var(--fail); transform-origin: left center; }
+.proof-verdict { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; font-size: 13.5px; }
+.proof-verdict span { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 999px; }
+.proof-verdict span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.verdict-pass { color: var(--ok); background: rgba(60, 207, 145, 0.1); }
+.verdict-held { color: var(--fail); background: rgba(255, 122, 107, 0.1); }
+.proof figcaption { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--mute); }
+
+/* Citation chip: the visual signature everywhere a figure is proven. */
+.rr .cite { font-family: var(--id); font-weight: 500; font-size: 11px; padding: 0 6px; border-radius: 6px; background: rgba(125, 184, 255, 0.12); border: 1px solid rgba(125, 184, 255, 0.38); color: var(--info); }
+.rr button.cite { padding: 0 6px; border-radius: 6px; }
+.rr button.cite:hover { background: rgba(125, 184, 255, 0.24); border-color: var(--info); }
+
+/* How a brief is made: a real three-step sequence, so it is numbered. */
+.howto { list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 18px 0 8px; padding: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.howto li { counter-increment: step; display: grid; gap: 6px; padding: 22px 24px 24px 0; }
+.howto li + li { padding-left: 24px; border-left: 1px solid var(--line); }
+.howto li::before { content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid #3a4573; font: 600 14px/1 var(--display); color: var(--ink); margin-bottom: 4px; }
+.howto b { font: 650 17px/1.25 var(--display); }
+.howto span { color: var(--mute); font-size: 14.5px; }
+.hero-pay { margin: 6px 0 0; }
+.rr .rap-note { max-width: 74ch; }
+
+.rr .card { background: var(--panel); border-color: var(--line); border-radius: 16px; padding: 24px; margin: 28px 0; }
+.rr .card h2 { font-size: 22px; margin: 0 0 4px; }
+.rr .start { border-color: #34306a; box-shadow: 0 0 0 1px rgba(139, 108, 255, 0.12), 0 24px 60px -36px rgba(139, 108, 255, 0.55); scroll-margin-top: 18px; }
+.rr .start .mode { margin-top: 12px; }
+.rr .gallery { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 12px; }
+.rr .example { border-radius: 14px; padding: 16px; background: #10152a; transition: border-color 0.15s, transform 0.15s; }
+.rr .example:hover { border-color: var(--info); transform: translateY(-2px); }
+.rr .example strong { font: 650 17px/1.25 var(--display); }
+.rr .example .meta { color: var(--pay); font-family: var(--id); font-size: 12px; }
+.rr .runs { padding: 0; list-style: none; }
+.rr .runs li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--mute); }
+.rr .runs li a { font-weight: 600; }
+.rr .cand { background: #10152a; border-radius: 12px; padding: 10px 14px; }
+.rr .stock { border-radius: 14px; background: rgba(139, 108, 255, 0.06); }
+.rr .foot { border-top: 1px solid var(--line); padding-top: 18px; }
+
+/* Run page */
+.rr .run { padding-top: 22px; }
+.rr .run-head h1 { font-size: 30px; letter-spacing: -0.025em; }
+.rr .mode-badge { font-weight: 500; }
+.rr .flow-wrap, .rr .side { border-radius: 18px; background: var(--panel); }
+.rr .totals .stat b { font-family: var(--display); font-size: 18px; font-weight: 650; }
+.rr .flow3d { background: radial-gradient(ellipse at 50% 45%, #171c3b 0%, #080a14 72%); border-radius: 14px; }
+.rr .node-card { font-family: var(--body); }
+.rr .node-card-title { font-family: var(--display); font-size: 14px; }
+
+/* Finished brief (reddi-ui catalog): same tokens, display type on figures, no all-caps mono eyebrows. */
+.rr .brief2 { border-radius: 18px; padding: 22px 26px 24px; }
+.rr .brief2 h2 { font-size: 30px; letter-spacing: -0.025em; }
+.rr .brief2 h3 { font-size: 20px; margin-top: 28px; }
+.rr .brief2 .kicker, .rr .concierge-launch small, .rr .concierge-head .kicker { font: 600 12.5px/1.4 var(--body); letter-spacing: 0.01em; text-transform: none; }
+.rr .result-card { background: linear-gradient(160deg, #1b2146 0%, #141933 70%); border: 1px solid #34306a; border-radius: 18px; padding: 22px 26px 20px; position: relative; overflow: hidden; }
+.rr .result-card::after { content: ""; position: absolute; right: -80px; top: -120px; width: 320px; height: 320px; border-radius: 50%; background: radial-gradient(circle, rgba(139, 108, 255, 0.22), transparent 70%); pointer-events: none; }
+.rr .result-card h2 { font-size: 30px; }
+.rr .result-metric { font-family: var(--display); font-weight: 700; letter-spacing: -0.04em; font-size: clamp(40px, 6vw, 64px); color: var(--pay); }
+.rr .result-metric small { font-family: var(--id); color: #c9b48a; }
+.rr .tile { border-radius: 14px; background: #10152a; }
+.rr .tile strong { font: 650 22px/1.2 var(--display); letter-spacing: -0.02em; }
+.rr .answer { border-radius: 14px; background: #10152a; border-top-width: 3px; }
+.rr .answer .headline { font-family: var(--display); font-size: 17px; }
+.rr .status { font-weight: 600; letter-spacing: 0.02em; text-transform: none; font-size: 12.5px; }
+.rr .rui-bar-track { height: 7px; background: #10152a; }
+.rr .rui-pools .rui-bar-fill { background: linear-gradient(90deg, #4f8fe0, var(--info)); }
+.rr .rui-holders .rui-bar-fill { background: linear-gradient(90deg, #d98d2b, var(--pay)); }
+.rr .rui-score .rui-bar-fill { background: linear-gradient(90deg, #26a873, var(--ok)); }
+.rr .rui-gaugecard { border-radius: 14px; background: #10152a; }
+.rr .sentence.picked { border-color: var(--info); }
+.rr .sentence.withheld .sentence-text { text-decoration-color: var(--fail); text-decoration-thickness: 2px; }
+.rr .fold { border-radius: 12px; }
+.rr .audit { border-radius: 18px; }
+
+/* Concierge launcher and dialog */
+.rr .concierge-launch { border-color: #3c3577; background: linear-gradient(160deg, #241f52, #161a35); border-radius: 18px; }
+.rr .concierge-launch strong { font-family: var(--display); }
+.rr .concierge-head { background: linear-gradient(160deg, #221d4d 0%, #151a33 100%); }
+.rr .concierge { border-color: #3c3577; }
+
+@media (max-width: 860px) {
+  .rr .hero { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 16px; }
+  .rr .hero h1 { max-width: 16ch; }
+  .howto { grid-template-columns: minmax(0, 1fr); }
+  .howto li, .howto li + li { padding: 16px 0; border-left: 0; }
+  .howto li + li { border-top: 1px solid var(--line); }
+  .howto li { grid-template-columns: 36px minmax(0, 1fr); column-gap: 10px; }
+  .howto li::before { grid-row: span 2; margin: 0; }
+}
+@media (max-width: 640px) {
+  .rr .home { padding: 14px 16px 56px; }
+  .rr .hero h1 { font-size: 38px; }
+  .rr .tag { font-size: 16.5px; }
+  .proof { padding: 20px 18px 18px; border-radius: 16px; }
+  .proof-sentence { font-size: 19px; }
+  .proof-fig, .proof-struck { white-space: normal; }
+  .rr .card { padding: 18px; }
+  .rr .run-head h1 { font-size: 24px; }
+  .rr .brief2 { padding: 16px 16px 18px; }
+  .rr .brief2 h2, .rr .result-card h2 { font-size: 24px; }
+  .rr .tile strong { font-size: 16px; }
+  .topbar-link { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rr .example, .rr button, .btn { transition: none; }
+  .rr .example:hover { transform: none; }
+}
+.rr button.linkish { background: none; border: 0; padding: 0; border-radius: 0; font-weight: 500; color: var(--info); }
+/* Amber is for money paid: only the cost metric (it carries a USDC unit) gets it; other headline figures stay ink. */
+.rr .result-metric { color: var(--ink); }
+.rr .result-metric:has(> small) { color: var(--pay); }
+.rr .rui-glance .result-card::after, .rr .rui-visuals .result-card::after { display: none; }
+.rr .rui-glance .result-card, .rr .rui-visuals .result-card { background: #121731; border-color: var(--line); }
+.rr .steps tfoot .num { color: var(--pay); font-weight: 600; }
+.rr .more { margin-top: 12px; font-size: 14px; }

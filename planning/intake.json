@@ -2267,6 +2267,45 @@
         "README.md",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-09-web-restyle",
+      "source": "Owner on 9 December 2026 (20:30 Sydney) asked for a UX/UI frontend review of the web app like GapWatch's and a visual upgrade; at 20:33 he chose to pause the demo booth voiceover and restyle first.",
+      "asks": [
+        {
+          "id": "web-restyle",
+          "summary": "Review the web app's UX/UI and restyle it (type, colour, brand mark, a hero that shows a proven figure) while keeping the brief, A2UI visuals, concierge and report hand-off working."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "web-restyle",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/97",
+          "body_sha256": "2d3537bf337fd630c40a8faa341bc587d966e2f2a4a4057529c4c26c4f7dbce4"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 97",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/97",
+      "owned_paths": [
+        "app/globals.css",
+        "app/theme.css",
+        "app/layout.tsx",
+        "app/manifest.ts",
+        "app/icon.svg",
+        "app/Home.tsx",
+        "app/runs/[[]id]/RunView.tsx",
+        "app/recorded/[[]name]/page.tsx",
+        "components/Brandmark.tsx",
+        "components/ProofHero.tsx",
+        "public/icon.svg",
+        "package.json",
+        "package-lock.json",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/*"
+      ]
     }
   ]
 }

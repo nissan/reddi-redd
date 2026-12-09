@@ -13,6 +13,7 @@ import { Concierge } from "../../../components/Concierge.tsx";
 import type { BriefView as View } from "../../../src/view.ts";
 import type { GlanceSpec } from "../../../src/a2ui/glance.ts";
 import "../../../components/report-ready.css";
+import { TopBar } from "../../../components/Brandmark.tsx";
 
 marked.use({ renderer: { html: () => "" } });
 
@@ -110,8 +111,10 @@ export function RunView({ id }: { id: string }) {
 
   return (
     <main className="run">
+      <TopBar>
+        <a href="/#start" className="btn btn-small">New brief</a>
+      </TopBar>
       <header className="run-head">
-        <a href="/" className="back">← New brief</a>
         <h1>{state.asset ?? run?.query ?? "Run"}</h1>
         <div className={`mode-badge ${replay ? "badge-replay" : finished ? "badge-done" : "badge-live"}`}>
           {replay

@@ -1,5 +1,7 @@
 "use client";
 import { WalletConnect } from "../components/WalletConnect.tsx";
+import { TopBar } from "../components/Brandmark.tsx";
+import { ProofHero } from "../components/ProofHero.tsx";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -24,6 +26,7 @@ export function Home() {
   const router = useRouter();
   const [live, setLive] = useState<{ ready: boolean; dailyCap: number; autoMaxUsdc: number } | null>(null);
   const [runs, setRuns] = useState<RunRow[]>([]);
+  const [showAll, setShowAll] = useState(false);
   const [mode, setMode] = useState<Mode>("fixture");
   const [q, setQ] = useState("");
   const [cands, setCands] = useState<Candidate[] | null>(null);
@@ -206,9 +209,28 @@ export function Home() {
 
   return (
     <main className="home">
+      <TopBar>
+        <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer" className="topbar-link">Data by CoinGecko</a>
+      </TopBar>
       <section className="hero">
-        <h1>Reddi-REDD</h1>
-        <p className="tag">The research agent that refuses to state a number it can&apos;t prove. AI specialists read CoinGecko evidence for a Solana token; every figure in the brief cites its CoinGecko source, and the checker withholds any it cannot match.</p>
+        <div className="hero-copy">
+          <h1>Research that only states numbers it can prove.</h1>
+          <p className="tag">AI specialists read CoinGecko evidence for a Solana token or tokenized stock. Every figure in the brief cites its CoinGecko source, and the checker withholds any it cannot match.</p>
+          <div className="hero-actions">
+            <a className="btn btn-primary" href="#start">Start a brief</a>
+            <a className="btn" href="/recorded/jup-devnet">Read a finished brief</a>
+          </div>
+        </div>
+        <ProofHero />
+      </section>
+
+      <ol className="howto" aria-label="How a brief is made">
+        <li><b>Pick a token</b><span>Search a Solana token or a tokenized stock, or let the agent check a wallet. You confirm the exact mint before anyone is hired.</span></li>
+        <li><b>Specialists read CoinGecko</b><span>Market, liquidity and safety specialists each answer from the CoinGecko responses the run fetched.</span></li>
+        <li><b>The checker cites or withholds</b><span>Every figure must match a cited observation. Anything that doesn&apos;t is struck out with the reason.</span></li>
+      </ol>
+
+      <section className="hero-pay">
         <details className="rap-note">
           <summary>How the specialists are paid</summary>
           <p>
@@ -253,7 +275,8 @@ export function Home() {
 
       <WalletConnect onAddress={(a) => { setWalletAddr(a); if (!a) setHoldings(null); }} />
 
-      <section className="card">
+      <section className="card start" id="start">
+        <h2>Start a brief</h2>
         <div className="mode">
           <button className={mode === "live" ? "on" : ""} disabled={!live?.ready} onClick={() => changeMode("live")} title={live && !live.ready ? "Live runs are not configured on this deployment" : ""}>
             Paid run on Solana devnet
@@ -364,12 +387,13 @@ export function Home() {
         <h2>Recent runs</h2>
         {runs.length === 0 && <p className="hint">No stored runs yet.</p>}
         <ul className="runs">
-          {runs.map((r) => (
+          {(showAll ? runs : runs.slice(0, 8)).map((r) => (
             <li key={r.id}>
               <a href={`/runs/${r.id}`}>{r.query}</a> · {runKind(r)} · {r.status} · {Number(r.chargedUsdc).toFixed(6)} USDC · {new Date(r.createdAt).toLocaleString()}
             </li>
           ))}
         </ul>
+        {runs.length > 8 && <button className="linkish more" onClick={() => setShowAll((v) => !v)}>{showAll ? "Show fewer" : `Show all ${runs.length} runs`}</button>}
       </section>
 
       <footer className="foot">
