@@ -2130,6 +2130,33 @@
         "docs/issues/REDD-040.md",
         "scripts/compose-glance.ts"
       ]
+    },
+    {
+      "id": "2026-12-09-demo-rerecord",
+      "source": "Owner on 9 December 2026 chose to re-record the demo clips against the final web app UI after PR 81 merged; the project coordinator relayed the brief, then asked for the recorder and script changes as a PR. Standing rule: asks are for the submission.",
+      "asks": [
+        {
+          "id": "demo-rerecord",
+          "summary": "Re-record the demo kit against the structured brief and A2UI visuals (no new spend, reusing an existing paid devnet run), and update the recorder and narration where the new UI changes what is shown."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "demo-rerecord",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/13",
+          "body_sha256": "45dd7c6cc1bf1aa905b317d0275d2b6ebf2479b3cd94ec858c301a5811506e71"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, Remote Control session on the owner's MacBook for the ReddiREDD project thread), builder for the demo kit under issue 13",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/13",
+      "owned_paths": [
+        "scripts/demo/record-web-demo.mjs",
+        "scripts/demo/scenes.json",
+        "docs/demo/DEMO-SCRIPT.md",
+        "planning/intake.json"
+      ]
     }
   ]
 }
