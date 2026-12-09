@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { answerMessages, checkModelComponents, modelPrompt, parseModelReply, ruleAnswer, type ConciergeAnswer } from "../../src/a2ui/concierge.ts";
+import { answerMessages, checkModelComponents, modelPrompt, parseModelReply, repairPrompt, ruleAnswer, type ConciergeAnswer } from "../../src/a2ui/concierge.ts";
 import { buildView, type BriefView } from "../../src/view.ts";
 import { recordedView } from "./recordings.ts";
 import { store } from "./store.ts";
@@ -8,6 +8,11 @@ import { store } from "./store.ts";
 /** Free models only: the concierge never spends (devnet/free-model boundary). */
 const DEFAULT_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free";
 const TIMEOUT_MS = 20_000;
+/** The route allows 30 s; a repair turn starts only if it can finish inside this. */
+const BUDGET_MS = 27_000;
+const MIN_REPAIR_MS = 8_000;
+
+type Turn = { role: "system" | "user" | "assistant"; content: string };
 
 export type Target = { recorded: string } | { run: string };
 
@@ -35,9 +40,9 @@ export function conciergeConfig() {
   return { model, key, modelReady: Boolean(key) && model.endsWith(":free") };
 }
 
-async function callModel(question: string, view: BriefView, model: string, key: string): Promise<string> {
+async function callModel(messages: Turn[], model: string, key: string, timeoutMs = TIMEOUT_MS): Promise<string> {
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
@@ -48,10 +53,7 @@ async function callModel(question: string, view: BriefView, model: string, key: 
         temperature: 0.2,
         max_tokens: 1200,
         response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: modelPrompt(view) },
-          { role: "user", content: question },
-        ],
+        messages,
       }),
     });
     if (!res.ok) throw new Error(`model HTTP ${res.status}`);
@@ -71,13 +73,28 @@ export async function ask(question: string, view: BriefView): Promise<ConciergeA
   const rules = (fallbackReason: string) => answerMessages(surfaceId, question, ruleAnswer(question, view), view, { source: "rules", fallbackReason });
   if (!modelReady) return rules(key ? "the configured model is not a free model" : "no model is configured on this deployment");
   if (!allowModelCall()) return rules("the model is busy; try again in a minute");
+  const started = Date.now();
+  const turns: Turn[] = [
+    { role: "system", content: modelPrompt(view) },
+    { role: "user", content: question },
+  ];
   let reply: string;
   try {
-    reply = await callModel(question, view, model, key);
+    reply = await callModel(turns, model, key);
   } catch (e) {
     return rules(`the model call failed (${e instanceof Error ? e.message : String(e)})`);
   }
-  const checked = checkModelComponents(parseModelReply(reply), view);
+  let checked = checkModelComponents(parseModelReply(reply), view);
+  // One repair turn: the model sees exactly which checks failed. Its second answer faces the same checks.
+  const left = BUDGET_MS - (Date.now() - started);
+  if (!checked.ok && left >= MIN_REPAIR_MS) {
+    try {
+      const second = await callModel([...turns, { role: "assistant", content: reply }, { role: "user", content: repairPrompt(checked.reasons) }], model, key, Math.min(TIMEOUT_MS, left));
+      checked = checkModelComponents(parseModelReply(second), view);
+    } catch {
+      // keep the first answer's reasons
+    }
+  }
   if (!checked.ok) return rules(`the model's answer failed the checks: ${checked.reasons.slice(0, 3).join("; ")}`);
   return answerMessages(surfaceId, question, checked.components, view, { source: "model", model });
 }
