@@ -174,3 +174,74 @@ export function buildView(b: Brief, receipts: Record<number, ViewCharge["receipt
     checker: { passed: all.filter((s) => s.status === "ok").length, withheld: all.filter((s) => s.status !== "ok").length },
   };
 }
+
+// ---- Independent cross-check (#99) ----
+
+/** One cross-checked figure as the page shows it. */
+export interface CrossCheckRow {
+  role: string;
+  metric: string;
+  /** The CoinGecko observation and, when present, the independent and drift observations. */
+  ids: string[];
+  pool?: string;
+  coingecko: string;
+  independent: string;
+  source: string;
+  drift?: string;
+  status: "aligned" | "drift" | "conflict" | "unverified";
+  note: string;
+}
+
+export interface CrossCheckView {
+  rows: CrossCheckRow[];
+  tally: Record<CrossCheckRow["status"], number>;
+  sources: string[];
+  /** Passed findings the Researcher marked medium or low confidence, with why. */
+  flagged: Array<{ role: string; text: string; level: "medium" | "low"; reasons: string[] }>;
+}
+
+const METRIC_LABEL: Record<string, string> = {
+  price: "Price", pool_price: "Pool price", price_change_24h: "24h change", pool_price_change_24h: "Pool 24h change",
+  total_supply: "Total supply", fully_diluted_valuation: "FDV", market_cap: "Market cap", volume_24h: "24h volume",
+  pool_reserve: "Pool reserve", pool_volume_24h: "Pool 24h volume", pool_buys_24h: "Pool buys 24h", pool_sells_24h: "Pool sells 24h",
+  top10_holder_share: "Top-10 holder share", largest_holder_share: "Largest holder share", circulating_supply: "Circulating supply",
+  max_supply: "Max supply", holder_count: "Holder count", gt_score: "GT score", mint_authority: "Mint authority", freeze_authority: "Freeze authority",
+};
+
+/** The cross-check as plain JSON for the page; null when the run had none (runs before #99, recordings). */
+export function crossCheckView(b: Brief): CrossCheckView | null {
+  const obs = new Map<string, Observation>();
+  for (const p of b.packs) for (const o of p.observations) obs.set(o.id, o);
+  const rows: CrossCheckRow[] = [];
+  for (const s of b.sections) {
+    for (const k of s.crossCheck ?? []) {
+      const cg = obs.get(k.observationId);
+      const unit = cg?.unit ?? "";
+      const show = (v: number | string | null) => (typeof v === "number" ? readable(v, unit, k.metric) : v === null ? "—" : readable(v, unit, k.metric));
+      rows.push({
+        role: s.role,
+        metric: METRIC_LABEL[k.metric] ?? k.metric,
+        ids: [k.observationId, k.independentId, k.driftId].filter((x): x is string => Boolean(x)),
+        ...(k.poolAddress ? { pool: `${k.poolAddress.slice(0, 4)}…${k.poolAddress.slice(-4)}` } : {}),
+        coingecko: show(k.coingecko),
+        independent: k.status === "unverified" ? "—" : show(k.independent),
+        source: k.source === "none" ? "no free source" : k.source,
+        ...(k.drift !== undefined ? { drift: `${k.drift > 0 ? "+" : ""}${k.drift}${k.driftUnit === "percent" ? "%" : " pts"}` } : {}),
+        status: k.status,
+        note: k.note,
+      });
+    }
+  }
+  if (!rows.length) return null;
+  const tally = { aligned: 0, drift: 0, conflict: 0, unverified: 0 };
+  for (const r of rows) tally[r.status]++;
+  const sources = [...new Set(rows.flatMap((r) => r.source.split(" × ")).filter((x) => x !== "no free source"))];
+  const flagged: CrossCheckView["flagged"] = [];
+  for (const s of b.sections) {
+    for (const f of s.findings) {
+      const c = f.confidence;
+      if (f.status === "ok" && c && (c.level === "low" || c.level === "medium")) flagged.push({ role: s.role, text: readableText(f.text, f.claims, (id) => obs.get(id)?.metric ?? ""), level: c.level, reasons: c.reasons });
+    }
+  }
+  return { rows, tally, sources, flagged };
+}

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "5f1a0c3e7b9d2a4c6e8f0a1b3c5d7e9f1a2b3c4d5e6f708192a3b4c5d6e7f809",
+    "attributes": {
+      "asset_type": "Crypto",
+      "description": "ACME / US DOLLAR",
+      "display_symbol": "ACMEUSD",
+      "quote_currency": "USD",
+      "symbol": "Crypto.ACME/USD"
+    }
+  },
+  {
+    "id": "9999999999999999999999999999999999999999999999999999999999999999",
+    "attributes": {
+      "asset_type": "Crypto",
+      "description": "ACMEUSD / US DOLLAR",
+      "display_symbol": "ACMEUSDUSD",
+      "quote_currency": "USD",
+      "symbol": "Crypto.ACMEUSD/USD"
+    }
+  },
+  {
+    "id": "8888888888888888888888888888888888888888888888888888888888888888",
+    "attributes": {
+      "asset_type": "Crypto",
+      "description": "1000ACME / US DOLLAR",
+      "display_symbol": "KACMEUSD",
+      "quote_currency": "USD",
+      "symbol": "Crypto.KACME/USD"
+    }
+  }
+]

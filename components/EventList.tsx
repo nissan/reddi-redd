@@ -19,6 +19,8 @@ export function describe(e: Stamped): string {
       return `quote ${e.quoteUsdc} USDC for ${e.steps.map((s) => s.role).join(", ")}`;
     case "findings.checked":
       return specialistFailed(e) ? `${e.role}: no usable findings (${e.reasons.join("; ")})` : `${e.role}: ${e.passed} finding(s) passed the claim checker${e.withheld ? `, checker caught ${e.withheld} (${e.reasons.join("; ")})` : ""}`;
+    case "crosscheck.done":
+      return `Researcher cross-checked ${e.role} figures against ${e.sources.join(", ") || "no reachable source"}: ${e.aligned} aligned${e.drift ? `, ${e.drift} drift` : ""}${e.conflict ? `, ${e.conflict} conflict` : ""}, ${e.unverified} unverified`;
     case "summary.checked":
       return e.status === "ok" ? "composer summary passed the check" : `composer summary withheld: ${e.reasons.join("; ")}`;
     case "wrappers.compared":

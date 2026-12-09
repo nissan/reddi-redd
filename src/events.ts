@@ -30,6 +30,8 @@ export type RunEvent =
     }
   /** failed: the specialist gave no usable answer at all (as opposed to the checker withholding a sentence). */
   | { type: "findings.checked"; role: AgentRole; passed: number; withheld: number; reasons: string[]; failed?: boolean }
+  /** The Researcher recomputed this role's CoinGecko figures from free independent sources (#99). */
+  | { type: "crosscheck.done"; role: "market" | "liquidity" | "safety"; sources: string[]; aligned: number; drift: number; conflict: number; unverified: number; ms: number }
   | { type: "summary.checked"; status: "ok" | "withheld"; reasons: string[]; failed?: boolean }
   | { type: "budget.closed"; signature: string }
   /** Stock comparison (issue #57): one mint account read from Solana mainnet, no payment. */

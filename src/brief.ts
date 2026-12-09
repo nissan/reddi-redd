@@ -1,6 +1,7 @@
 import type { CheckedFinding, CheckedSummary } from "./claims.ts";
 import type { ConfirmedAsset, EvidencePack, Observation } from "./evidence/types.ts";
 import type { Plan } from "./planner.ts";
+import type { CrossCheck } from "./verify/crosscheck.ts";
 import { formatUsdc } from "./tariff.ts";
 
 export interface Payment {
@@ -41,7 +42,8 @@ export interface Brief {
   payments?: PaymentRecord;
   asset: ConfirmedAsset;
   plan: Plan;
-  sections: Array<{ role: string; findings: CheckedFinding[] }>;
+  /** crossCheck: how each CoinGecko figure in the role's pack compared with an independent source (#99). */
+  sections: Array<{ role: string; findings: CheckedFinding[]; crossCheck?: CrossCheck[] }>;
   /** The composer's checked summary, when a composer was hired. */
   summary?: CheckedSummary;
   packs: EvidencePack[];
@@ -76,10 +78,16 @@ export function renderMarkdown(b: Brief): string {
   for (const s of b.sections) {
     L.push("", `## ${s.role[0]!.toUpperCase()}${s.role.slice(1)}`);
     for (const f of s.findings) {
-      if (f.status === "ok") L.push(`- ${f.text}`);
+      if (f.status === "ok") L.push(`- ${f.text}${confidenceNote(f)}`);
       else if (!f.text) L.push(`- _Withheld: ${f.reasons.join("; ")}._`);
       else L.push(`- _Withheld by the claim checker: ${f.reasons.join("; ")}._`);
     }
+  }
+  const checks = b.sections.flatMap((s) => s.crossCheck ?? []);
+  if (checks.length) {
+    L.push("", "## Cross-check against independent sources");
+    L.push("", "CoinGecko is the primary source. The Researcher recomputed each figure it could from free independent sources; a finding citing a figure that drifts is marked, never removed.");
+    for (const k of checks) L.push(`- ${crossCheckLine(k)}`);
   }
   if (b.payments) {
     const p = b.payments;
@@ -94,5 +102,26 @@ export function renderMarkdown(b: Brief): string {
   L.push("", "## Evidence");
   for (const p of b.packs) for (const o of p.observations) L.push(sourceLine(o));
   L.push("", "Data provided by [CoinGecko](https://www.coingecko.com/en/api) and GeckoTerminal.");
+  if (checks.length) {
+    const used = [...new Set(checks.flatMap((k) => k.source.split(" × ")).filter((x) => x !== "none"))];
+    if (used.length) L.push(`Independent cross-checks: ${used.join("; ")}.`);
+  }
   return L.join("\n") + "\n";
+}
+
+const fmt = (v: number | string | null) => (v === null ? "none" : typeof v === "number" ? String(v) : v);
+
+/** One cross-check as the brief prints it. */
+export function crossCheckLine(k: CrossCheck): string {
+  const pool = k.poolAddress ? ` (pool ${k.poolAddress.slice(0, 6)}…)` : "";
+  if (k.status === "unverified") return `${k.metric} [${k.observationId}]${pool}: **unverified**. ${k.note}`;
+  const drift = k.drift !== undefined ? `, drift ${k.drift > 0 ? "+" : ""}${k.drift}${k.driftUnit === "percent" ? "%" : " points"}` : "";
+  const cites = [k.independentId, k.driftId].filter(Boolean).map((id) => `[${id}]`).join(", ");
+  return `${k.metric} [${k.observationId}]${pool} vs ${k.source}: **${k.status}**${drift} · CoinGecko ${fmt(k.coingecko)}, independent ${fmt(k.independent)}${cites ? ` ${cites}` : ""}. ${k.note}`;
+}
+
+function confidenceNote(f: CheckedFinding): string {
+  const c = f.confidence;
+  if (!c || c.level === "high" || c.level === "unchecked") return "";
+  return ` _(${c.level} confidence: ${c.reasons.join("; ")})_`;
 }

@@ -23,6 +23,7 @@ import { confirm, resolve } from "../mapping.ts";
 import { EventLog } from "../events.ts";
 import { runLocalBrief, runPaidBrief, watchCoinGecko } from "../runner.ts";
 import { FixtureMintReader, RpcMintReader } from "../equity/mint.ts";
+import { FixtureSources, HttpSources, type IndependentSources } from "../verify/sources.ts";
 import { equityPack } from "../equity/pack.ts";
 import { renderEquity } from "../equity/render.ts";
 import { policyFromEnv, X402Transport } from "../evidence/x402.ts";
@@ -146,7 +147,7 @@ let brief: Brief;
 if (values.rap) {
   brief = await paidBrief(values.rap, asset);
 } else {
-  brief = await runLocalBrief(client, asset, events.emit, budgetMicro);
+  brief = await runLocalBrief(client, asset, events.emit, budgetMicro, sources());
 }
 if (values.events) writeFileSync(values.events, events.events.map((e) => JSON.stringify(e)).join("\n") + "\n");
 const md = renderMarkdown(brief);
@@ -163,7 +164,13 @@ async function paidBrief(origin: string, asset: ConfirmedAsset): Promise<Brief> 
   const payer = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(keyPath, "utf8")) as number[]));
   const maxTotal = BigInt(Math.round(Number(values["max-budget"]) * 1e6));
   const record = values.record ? (r: Recording) => writeFileSync(values.record!, JSON.stringify(r, null, 2) + "\n") : undefined;
-  return runPaidBrief({ client, asset, origin, network, rpcUrl, payer, maxTotal, emit: events.emit, log, record });
+  return runPaidBrief({ client, asset, origin, network, rpcUrl, payer, maxTotal, emit: events.emit, log, record, sources: sources() });
+}
+
+/** Independent sources for the cross-check (#99): live with --live (mainnet RPC for reads), else the synthetic fixtures. */
+function sources(): IndependentSources {
+  if (!values.live) return new FixtureSources(join(here, "..", "..", "fixtures", "crosscheck"));
+  return new HttpSources({ rpcUrl: process.env.REDD_MAINNET_RPC_URL || "https://api.mainnet-beta.solana.com", ...(process.env.JUPITER_API_KEY ? { jupiterApiKey: process.env.JUPITER_API_KEY } : {}), ...(process.env.PYTH_HERMES_URL ? { pythUrl: process.env.PYTH_HERMES_URL } : {}), ...(process.env.PYTH_API_KEY ? { pythApiKey: process.env.PYTH_API_KEY } : {}) });
 }
 
 async function stockBrief(rwaId: string): Promise<void> {

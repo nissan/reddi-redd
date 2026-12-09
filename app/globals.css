@@ -191,3 +191,34 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .glance-note { margin: 18px 0 -4px; font-size: 12.5px; color: var(--mute); }
 /* Four figure tiles wrap to two per row on phones (#89); the renderer sets columns inline. */
 @media (max-width: 700px) { .rui-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+
+/* Independent cross-check (#99) */
+.xc { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px 24px 20px; margin-top: 16px; }
+.xc h2 { font-size: 18px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+.xc-lede { color: var(--mute); line-height: 1.9; }
+.xc-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0.2px; border: 1px solid currentColor; white-space: nowrap; }
+.xc-aligned { color: var(--ok); }
+.xc-drift { color: var(--caught); }
+.xc-conflict { color: var(--fail); }
+.xc-unverified { color: var(--mute); }
+.xc-row td { color: var(--ink); }
+.xc-scroll { overflow-x: auto; }
+.xc-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.xc-table th { text-align: left; color: var(--mute); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.xc-table td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.xc-ids, .xc-pool { color: var(--mute); font-family: "IBM Plex Mono", monospace; font-size: 11px; }
+.xc-why { color: var(--mute); font-size: 11.5px; margin-top: 3px; max-width: 34ch; }
+.xc-flagged { list-style: none; padding: 0; margin: 8px 0 14px; display: grid; gap: 8px; }
+.xc-flagged li { border-left: 3px solid var(--caught); padding: 4px 10px; }
+.xc-flagged .xc-why { max-width: none; }
+.xc-role { text-transform: capitalize; color: var(--mute); font-size: 12px; margin-right: 4px; }
+@media (max-width: 640px) {
+  .xc { padding: 8px 14px 16px; }
+  .xc-table thead { display: none; }
+  .xc-table, .xc-table tbody, .xc-table tr { display: block; width: 100%; }
+  .xc-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .xc-table td { display: block; padding: 0; border: 0; }
+  .xc-table td[data-label]::before { content: attr(data-label); display: block; color: var(--mute); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.3px; }
+  .xc-table td.xc-fig, .xc-table td.xc-agree { grid-column: 1 / -1; }
+  .xc-why { max-width: none; }
+}

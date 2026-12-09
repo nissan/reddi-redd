@@ -1,0 +1,70 @@
+[
+  {
+    "chainId": "solana",
+    "dexId": "raydium",
+    "pairAddress": "4LMMDrG6fFyiugkbx2jN27Y1f1SWKESmpi1kg6CPLpMW",
+    "baseToken": {
+      "address": "F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp",
+      "symbol": "ACME"
+    },
+    "quoteToken": {
+      "address": "So11111111111111111111111111111111111111112",
+      "symbol": "SOL"
+    },
+    "priceNative": "0.003101",
+    "priceUsd": "0.4211",
+    "txns": {
+      "h24": {
+        "buys": 1500,
+        "sells": 1400
+      }
+    },
+    "volume": {
+      "h24": 870500
+    },
+    "priceChange": {
+      "h24": -3.2
+    },
+    "liquidity": {
+      "usd": 1262000,
+      "base": 1497000,
+      "quote": 4600
+    },
+    "fdv": 168440000,
+    "marketCap": 42110000
+  },
+  {
+    "chainId": "solana",
+    "dexId": "orca",
+    "pairAddress": "4Zm4eeaYcs6KpjvYypJ1BXcUButu5xUCTPhLDcY2HnSG",
+    "baseToken": {
+      "address": "F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp",
+      "symbol": "ACME"
+    },
+    "quoteToken": {
+      "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "symbol": "USDC"
+    },
+    "priceNative": "0.4214",
+    "priceUsd": "0.4214",
+    "txns": {
+      "h24": {
+        "buys": 410,
+        "sells": 390
+      }
+    },
+    "volume": {
+      "h24": 205000
+    },
+    "priceChange": {
+      "h24": -3.3
+    },
+    "liquidity": {
+      "usd": 240000,
+      "base": 284000,
+      "quote": 120300
+    },
+    "fdv": 168560000,
+    "marketCap": 42140000
+  }
+]

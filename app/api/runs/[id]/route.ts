@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { RUN_LIFETIME_MS, store } from "../../../../lib/server/store.ts";
-import { buildView } from "../../../../src/view.ts";
+import { buildView, crossCheckView } from "../../../../src/view.ts";
 import { deliveredEvent } from "../../../../src/delivery.ts";
 import { ruleGlance, type GlanceSpec } from "../../../../src/a2ui/glance.ts";
 
@@ -18,15 +18,17 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   // The machine-readable brief has its own endpoint (/api/brief/[id]); don't send it on every poll.
   const { brief, briefJson: _json, glance: stored, ...rest } = run;
   const view = brief ? buildView(brief) : null;
+  // The independent cross-check (#99) beside the brief, not inside the shared catalog's view.
+  const crossCheck = brief ? crossCheckView(brief) : null;
   // The brief's visuals (#89): as composed after the run finished, else the rule layout. A run still
   // inside its function's lifetime may yet get the model's layout, so the page keeps asking.
   const composing = run.status === "done" && !stored && Date.now() - Date.parse(run.createdAt) < RUN_LIFETIME_MS;
   const glance: GlanceSpec | null = view ? (stored ?? { source: "rules", components: ruleGlance(view), ...(composing ? { pending: true } : {}) }) : null;
-  if (run.status === "running") return NextResponse.json({ run: { ...rest, view }, events: await store().events(id, after) });
+  if (run.status === "running") return NextResponse.json({ run: { ...rest, view, crossCheck }, events: await store().events(id, after) });
   // A finished run's stream ends with the hand-off of the brief UI to this browser (#87),
   // derived here from what is being served, never stored.
   const all = await store().events(id, 0);
   const delivered = deliveredEvent(all, view, Boolean(run.briefMarkdown));
   const events = [...all, ...(delivered ? [delivered] : [])].filter((e) => e.seq > after);
-  return NextResponse.json({ run: { ...rest, view, glance }, events });
+  return NextResponse.json({ run: { ...rest, view, glance, crossCheck }, events });
 }

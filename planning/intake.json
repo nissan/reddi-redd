@@ -2306,6 +2306,54 @@
         "planning/graph.json",
         "docs/issues/*"
       ]
+    },
+    {
+      "id": "2026-12-10-crosscheck",
+      "source": "Owner on 10 December 2026 (07:54 Sydney) asked whether free data sources and custom functions could recompute each specialist's CoinGecko figures, giving alignment/drift and a confidence flag in each agent's return to the Researcher; at 07:56 he approved the per-metric source plan and asked to file the outcome ticket and begin.",
+      "asks": [
+        {
+          "id": "crosscheck",
+          "summary": "For every CoinGecko figure a specialist uses, compute an equivalent from free independent sources, return per-figure drift and a confidence flag to the Researcher, and let the Researcher surface it and lower confidence on conflicting findings, keeping CoinGecko primary and existing evidence checks intact."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "crosscheck",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/99",
+          "body_sha256": "807adbdd2c0b6cff97e7c3641a7822aa2a8e7231c2522382326b05450434b6c3"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 99",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/99",
+      "owned_paths": [
+        "src/verify/*",
+        "src/run.ts",
+        "src/runner.ts",
+        "src/brief.ts",
+        "src/claims.ts",
+        "src/agent.ts",
+        "src/view.ts",
+        "src/events.ts",
+        "src/cli/demo.ts",
+        "src/specialists/rap.ts",
+        "lib/server/*",
+        "lib/client/*",
+        "app/api/runs/[[]id]/*",
+        "app/runs/[[]id]/*",
+        "app/globals.css",
+        "components/*",
+        "test/*",
+        "fixtures/crosscheck/*",
+        "README.md",
+        ".env.example",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/*",
+        "docs/*",
+        "scripts/crosscheck-probe.mts"
+      ]
     }
   ]
 }

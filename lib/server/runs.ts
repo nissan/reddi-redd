@@ -10,7 +10,7 @@ import { confirm, resolve } from "../../src/mapping.ts";
 import { runLocalBrief, runPaidBrief, watchCoinGecko } from "../../src/runner.ts";
 import { findStock } from "../../src/equity/lookup.ts";
 import { runStockComparison } from "../../src/equity/web.ts";
-import { buyer, coingecko, coingeckoRwa, liveConfig, mintReader, type Mode } from "./config.ts";
+import { buyer, coingecko, coingeckoRwa, independentSources, liveConfig, mintReader, type Mode } from "./config.ts";
 import { RUN_LIFETIME_MS, store } from "./store.ts";
 
 export class RunRefused extends Error {
@@ -59,8 +59,8 @@ async function execute(id: string, mode: Mode, query: string, mint: string): Pro
     log.emit({ type: "asset.confirmed", mint: asset.mint, name: asset.name, symbol: asset.symbol });
     const brief =
       mode === "live"
-        ? await runPaidBrief({ client, asset, origin: cfg.providersOrigin, network: cfg.network, rpcUrl: cfg.rpcUrl, payer: buyer(), maxTotal: cfg.maxBudgetMicro, emit: log.emit, mintReader: mainnetMints() })
-        : await runLocalBrief(client, asset, log.emit);
+        ? await runPaidBrief({ client, asset, origin: cfg.providersOrigin, network: cfg.network, rpcUrl: cfg.rpcUrl, payer: buyer(), maxTotal: cfg.maxBudgetMicro, emit: log.emit, mintReader: mainnetMints(), sources: independentSources(mode) })
+        : await runLocalBrief(client, asset, log.emit, undefined, independentSources(mode));
     markdown = renderMarkdown(brief);
     json = briefJson(brief);
     done = brief;
