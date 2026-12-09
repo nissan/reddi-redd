@@ -26,6 +26,7 @@ export function Home() {
   const router = useRouter();
   const [live, setLive] = useState<{ ready: boolean; dailyCap: number; autoMaxUsdc: number } | null>(null);
   const [runs, setRuns] = useState<RunRow[]>([]);
+  const [showAll, setShowAll] = useState(false);
   const [mode, setMode] = useState<Mode>("fixture");
   const [q, setQ] = useState("");
   const [cands, setCands] = useState<Candidate[] | null>(null);
@@ -386,12 +387,13 @@ export function Home() {
         <h2>Recent runs</h2>
         {runs.length === 0 && <p className="hint">No stored runs yet.</p>}
         <ul className="runs">
-          {runs.map((r) => (
+          {(showAll ? runs : runs.slice(0, 8)).map((r) => (
             <li key={r.id}>
               <a href={`/runs/${r.id}`}>{r.query}</a> · {runKind(r)} · {r.status} · {Number(r.chargedUsdc).toFixed(6)} USDC · {new Date(r.createdAt).toLocaleString()}
             </li>
           ))}
         </ul>
+        {runs.length > 8 && <button className="linkish more" onClick={() => setShowAll((v) => !v)}>{showAll ? "Show fewer" : `Show all ${runs.length} runs`}</button>}
       </section>
 
       <footer className="foot">
