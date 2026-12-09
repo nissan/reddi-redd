@@ -24,6 +24,20 @@ function short(s: string, head = 4, tail = 4): string {
   return s.length > head + tail + 1 ? `${s.slice(0, head)}…${s.slice(-tail)}` : s;
 }
 
+/** "solana-devnet" as people say it. */
+function networkName(n: string): string {
+  return n.replace(/^solana-/i, "Solana ").replace(/-/g, " ");
+}
+
+/** What kind of evidence this brief is, in the words the result card leads with. */
+function evidenceLabel(view: View): string {
+  if (view.synthetic) return "Synthetic fixture";
+  const net = view.payments?.network ?? "";
+  if (/devnet/i.test(net)) return "Live · Solana devnet";
+  if (/mainnet/i.test(net)) return "Live · Solana mainnet";
+  return "Live CoinGecko data";
+}
+
 function sourceName(o: ViewObservation): string {
   if (o.derivation) return "Derived from CoinGecko figures";
   if (o.endpoint.startsWith("/onchain")) return "CoinGecko onchain (GeckoTerminal)";
@@ -55,20 +69,74 @@ function Prose({ text, view, onPick }: { text: string; view: View; onPick: (p: P
 function Sentence({ s, role, view, onPick, picked }: { s: ViewSentence; role: string; view: View; onPick: (p: Pick) => void; picked: boolean }) {
   const withheld = s.status !== "ok";
   return (
-    <li className={`sentence${withheld ? " withheld" : ""}${picked ? " picked" : ""}`} onClick={() => onPick({ kind: "sentence", role, sentence: s })}>
+    <li
+      className={`sentence${withheld ? " withheld" : ""}${picked ? " picked" : ""}`}
+      tabIndex={0}
+      title="Open the audit for this sentence"
+      onClick={() => onPick({ kind: "sentence", role, sentence: s })}
+      onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onPick({ kind: "sentence", role, sentence: s }); } }}
+    >
       {s.text ? <span className="sentence-text"><Prose text={s.text} view={view} onPick={onPick} /></span> : <span className="sentence-text">(no usable output)</span>}
       {withheld && <span className="why">Checker withheld this: {s.reasons.join("; ")}</span>}
     </li>
   );
 }
 
-function ChargeRow({ c, budget, cluster }: { c: ViewCharge; budget?: string; cluster: string }) {
+function useVerify(c: ViewCharge, budget?: string) {
   const [check, setCheck] = useState<ReceiptCheck | "running" | null>(null);
   const run = async () => {
     if (!c.receipt) return;
     setCheck("running");
     setCheck(await verifyReceipt(c.receipt, { provider: c.provider, ...(budget ? { budget } : {}) }));
   };
+  return { check, run };
+}
+
+function VerifyResult({ c, check }: { c: ViewCharge; check: ReceiptCheck }) {
+  return check.ok ? (
+    <span className="verified">
+      ✓ Signature valid for provider {short(c.provider)} · names Budget {short(check.facts.budget ?? "")} · {check.facts.inputTokens} in / {check.facts.outputTokens} out tokens{check.facts.cumulativeCost ? ` · provider's running charge ${(Number(check.facts.cumulativeCost) / 1e6).toFixed(6)} USDC (call ${check.facts.sequence})` : ""} · model {check.facts.model}
+    </span>
+  ) : (
+    <span className="unverified">✗ Not verified: {check.reason}</span>
+  );
+}
+
+function receiptState(c: ViewCharge): string {
+  if (c.status !== 200) return `Failed (HTTP ${c.status}), not charged`;
+  if (c.receipt) return "Signed receipt";
+  return c.serverVerified ? "Verified by server" : "No receipt stored";
+}
+
+/** One step of the payments table: who was hired, what they used, what it cost, and the receipt check. */
+function ChargeStep({ c, budget, cluster }: { c: ViewCharge; budget?: string; cluster: string }) {
+  const { check, run } = useVerify(c, budget);
+  return (
+    <>
+      <tr>
+        <th scope="row" className="step-role">
+          {c.role}
+          <a className="mono step-provider" href={`https://explorer.solana.com/address/${c.provider}${cluster}`} target="_blank" rel="noreferrer">provider {short(c.provider)}</a>
+        </th>
+        <td className="num">{c.status === 200 ? <>{c.inputTokens.toLocaleString()} in / {c.outputTokens.toLocaleString()} out</> : "—"}</td>
+        <td>
+          <span className={c.status === 200 ? "" : "unverified"}>{receiptState(c)}</span>
+          {c.status === 200 && c.receipt && (
+            <button type="button" className="step-verify" onClick={run} disabled={check === "running"}>{check === "running" ? "Verifying…" : "Verify in this browser"}</button>
+          )}
+        </td>
+        <td className="num">{c.costUsdc} <span className="unit">USDC</span></td>
+      </tr>
+      {check && check !== "running" && (
+        <tr className="step-result"><td colSpan={4}><VerifyResult c={c} check={check} /></td></tr>
+      )}
+    </>
+  );
+}
+
+/** The specialist's charge inside the audit panel (same facts as its payments row). */
+function ChargeRow({ c, budget, cluster }: { c: ViewCharge; budget?: string; cluster: string }) {
+  const { check, run } = useVerify(c, budget);
   return (
     <div className="charge">
       <div className="charge-head">
@@ -81,13 +149,7 @@ function ChargeRow({ c, budget, cluster }: { c: ViewCharge; budget?: string; clu
         c.receipt ? (
           <div className="verify">
             <button type="button" onClick={run} disabled={check === "running"}>{check === "running" ? "Verifying…" : "Verify receipt in this browser"}</button>
-            {check && check !== "running" && (check.ok ? (
-              <span className="verified">
-                ✓ Signature valid for provider {short(c.provider)} · names Budget {short(check.facts.budget ?? "")} · {check.facts.inputTokens} in / {check.facts.outputTokens} out tokens{check.facts.cumulativeCost ? ` · provider's running charge ${(Number(check.facts.cumulativeCost) / 1e6).toFixed(6)} USDC (call ${check.facts.sequence})` : ""} · model {check.facts.model}
-              </span>
-            ) : (
-              <span className="unverified">✗ Not verified: {check.reason}</span>
-            ))}
+            {check && check !== "running" && <VerifyResult c={c} check={check} />}
           </div>
         ) : (
           <div className="verify"><span className="muted">No signed receipt stored for this call{c.serverVerified ? " (the server verified it during the run)" : ""}.</span></div>
@@ -162,15 +224,21 @@ export function BriefView({ view }: { view: View }) {
   const isPicked = (s: ViewSentence) => pick?.kind === "sentence" && pick.sentence === s;
   return (
     <section className="brief2">
-      <header className="brief2-head">
-        <h2>{view.asset.name} <span className="muted">({view.asset.symbol})</span></h2>
-        <p className="muted mono">mint {short(view.asset.mint, 6, 6)}</p>
-        {view.synthetic && <p className="synthetic">Synthetic fixture run. These figures are recorded test data, not live market data.</p>}
-        <p className="cost">
-          This brief cost <b>{view.cost.totalUsdc} USDC</b>: specialists {view.cost.specialistsUsdc} + CoinGecko data {view.cost.dataUsdc}
-          {" · "}claim checker: {view.checker.passed} passed{view.checker.withheld ? <span className="amber">, {view.checker.withheld} withheld</span> : ", none withheld"}
+      <header className="result-card">
+        <span className="kicker">{evidenceLabel(view)} · {view.asset.symbol}</span>
+        <h2>{view.asset.name} <span className="result-sub">due-diligence brief</span></h2>
+        <p className="result-mint mono">mint {short(view.asset.mint, 6, 6)}</p>
+        <p className="result-metric"><span>{view.cost.totalUsdc}</span> <small>USDC</small></p>
+        <p className="result-status">
+          Total cost of this brief · {view.answers.length} answers from fixed rules · {view.checker.withheld ? <span className="amber">{view.checker.withheld} sentence{view.checker.withheld === 1 ? "" : "s"} withheld by the checker</span> : "every sentence passed the claim checker"}
         </p>
+        {view.synthetic && <p className="synthetic">Synthetic fixture run. These figures are recorded test data, not live market data.</p>}
       </header>
+      <div className="tiles">
+        <div className="tile"><span className="kicker">Specialists</span><strong>{view.cost.specialistsUsdc} <small>USDC</small></strong></div>
+        <div className="tile"><span className="kicker">CoinGecko data</span><strong>{view.cost.dataUsdc} <small>USDC</small></strong></div>
+        <div className="tile"><span className="kicker">Claim checker</span><strong>{view.checker.passed} passed{view.checker.withheld ? <span className="amber"> / {view.checker.withheld} withheld</span> : ""}</strong></div>
+      </div>
 
       <div className="answers">
         {view.answers.map((a) => (
@@ -217,13 +285,22 @@ export function BriefView({ view }: { view: View }) {
 
       {p && (
         <section className="payments">
-          <h3>Payments</h3>
+          <span className="kicker">Payment trace · {networkName(p.network)}</span>
+          <h3>{p.closeSignature ? "Budget → specialists → Budget closed" : "Budget → specialists"}</h3>
           <p className="small">
-            Budget <a className="mono" href={`https://explorer.solana.com/address/${p.budget}${p.cluster}`} target="_blank" rel="noreferrer">{short(p.budget)}</a> on {p.network}, {p.lockedUsdc} {p.currency} locked
+            Budget <a className="mono" href={`https://explorer.solana.com/address/${p.budget}${p.cluster}`} target="_blank" rel="noreferrer">{short(p.budget)}</a>, {p.lockedUsdc} {p.currency} locked
             {" · "}<a href={`https://explorer.solana.com/tx/${p.openSignature}${p.cluster}`} target="_blank" rel="noreferrer">opened</a>
             {p.closeSignature && <>{" · "}<a href={`https://explorer.solana.com/tx/${p.closeSignature}${p.cluster}`} target="_blank" rel="noreferrer">closed</a></>}
           </p>
-          {p.charges.map((c, i) => <ChargeRow key={i} c={c} budget={p.budget} cluster={p.cluster} />)}
+          <div className="tablewrap">
+            <table className="steps">
+              <thead><tr><th scope="col">Specialist</th><th scope="col">Tokens</th><th scope="col">Receipt</th><th scope="col">Charged</th></tr></thead>
+              <tbody>
+                {p.charges.map((c, i) => <ChargeStep key={i} c={c} budget={p.budget} cluster={p.cluster} />)}
+              </tbody>
+              <tfoot><tr><th scope="row" colSpan={3}>Specialists total</th><td className="num">{view.cost.specialistsUsdc} <span className="unit">USDC</span></td></tr></tfoot>
+            </table>
+          </div>
         </section>
       )}
 

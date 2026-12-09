@@ -17,7 +17,7 @@
         },
         {
           "id": "3",
-          "summary": "[REDD-002] Establish the judge\u2019s API access and real free-call allowance"
+          "summary": "[REDD-002] Establish the judge’s API access and real free-call allowance"
         },
         {
           "id": "4",
@@ -1736,6 +1736,91 @@
         "docs/DECISIONS.md",
         ".env.example",
         "planning/intake.json"
+      ]
+    },
+    {
+      "id": "2026-12-09-shared-ui-tickets",
+      "source": "Owner on 9 December 2026 (10:27 Sydney), after the 8 Dec shared agent-renderable UI proposal: use reddi-workbench to scope it into clear goal-oriented tickets and file them as issues for building later.",
+      "asks": [
+        {
+          "id": "shared-ui-catalog",
+          "summary": "One validated, React-free component catalog for due-diligence views; package home is the owner decision."
+        },
+        {
+          "id": "shared-ui-web-renderer",
+          "summary": "Draw the brief and wrapper comparison from catalog components on the web, no visual change."
+        },
+        {
+          "id": "shared-ui-agent-compose",
+          "summary": "Agent composes the brief view from catalog components with every figure bound to a stored observation."
+        },
+        {
+          "id": "shared-ui-a2ui-export",
+          "summary": "Export the catalog and composed views as A2UI 1.0 for other agents and hosts."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "shared-ui-catalog",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/74",
+          "body_sha256": "17a69b99ee4297dd9a50cba190e9f54392824305f58117d312926fe6e7f62805"
+        },
+        {
+          "ask": "shared-ui-web-renderer",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/75",
+          "body_sha256": "12e7f1f6677c734ac48eb76b11ac7dc194fe9f5feecedb9a623cb8ba6751df27"
+        },
+        {
+          "ask": "shared-ui-agent-compose",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/76",
+          "body_sha256": "7f2a9b841111ed6e1a15d61bb4188a7f08c5b7de8f215b21153a7aa722a3e74f"
+        },
+        {
+          "ask": "shared-ui-a2ui-export",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/77",
+          "body_sha256": "b132671363e1258e2b94e9685ec36ef16ae96200d232575fa63335080f3d6dcf"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), filing tickets only; no build",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/74",
+      "owned_paths": [
+        "planning/graph.json",
+        "planning/intake.json",
+        "docs/issues/REDD-03*.md"
+      ]
+    },
+    {
+      "id": "2026-12-09-brief-lab-layout",
+      "source": "Owner on 9 December 2026 (10:38 Sydney) chose, on a decision card, to apply the research lab's result card, figure tiles and step table to the Reddi-REDD brief before judging.",
+      "asks": [
+        {
+          "id": "brief-lab-layout",
+          "summary": "Open the brief with a result card (evidence label, total cost, checker result), three figure tiles and a payments step table; keyboard-accessible sentences; visual only."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "brief-lab-layout",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/79",
+          "body_sha256": "bf08e91e3098b0eb831ccde80f8b77f9902635f4327a8ae981c94d46d8d101de"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 79",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/79",
+      "owned_paths": [
+        "components/BriefView.tsx",
+        "components/brief.css",
+        "app/globals.css",
+        "planning/graph.json",
+        "planning/intake.json",
+        "docs/issues/REDD-036.md"
       ]
     }
   ]
