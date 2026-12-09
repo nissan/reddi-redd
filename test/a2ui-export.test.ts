@@ -50,6 +50,11 @@ test("UC-035 step 3: functions keep their limits in the export", () => {
   assert.equal(f.openExplorerLink!.allowedCallers, "rendererOnly");
   assert.equal(f.openExplorerLink!.requiresUserActivation, true);
   assert.equal(f.verifyReceipt!.allowedCallers, "rendererOnly");
+  // ...and the official core reads them that way, not just the JSON.
+  const fns = loadedCatalog().functions;
+  assert.equal(fns.get("openExplorerLink")!.requiresUserActivation, true);
+  assert.equal(fns.get("openExplorerLink")!.allowedCallers ?? "rendererOnly", "rendererOnly");
+  assert.equal(fns.get("verifyReceipt")!.allowedCallers ?? "rendererOnly", "rendererOnly");
 });
 
 test("SC-035-01: a composed brief in our catalog passes the official A2UI 1.0 core with strict validation", () => {
@@ -147,6 +152,7 @@ test("UC-035 step 2: a client that advertises our catalog gets application/a2ui+
     const msgs = JSON.parse(res.resource.text) as Array<Record<string, any>>;
     assert.ok(msgs.every((m) => m.version === "1.0"));
     assert.equal(msgs[0]!.createSurface.catalogId, CATALOG_ID);
+    assert.deepEqual(msgs[0]!.createSurface.metadata, { extensions: { reddi_redd: { runId: RUN } } });
     assert.deepEqual(res.annotations, { audience: ["user"] });
   }
   const basic = a2uiOf(await call(modern([BASIC_CATALOG_ID])))!;

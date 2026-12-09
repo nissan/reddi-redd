@@ -118,7 +118,7 @@ async function addA2ui(result: Record<string, unknown>, r: ToolResult, params: R
   if (r.body.status !== "done" || !id) return why(["the brief is still running; its JSON arrives at the poll URL (calling the tool again starts a new run)"]);
   const view = await tools.briefView(r.body).catch(() => null);
   if (!view) return why(["the stored brief has no reading view"]);
-  const built = briefMessages(view, catalogId, `brief_${id.replace(/[^A-Za-z0-9_]/g, "_")}`, { extensions: { reddi_redd: { runId: id } } });
+  const built = briefMessages(view, catalogId, `brief_${id.replace(/[^A-Za-z0-9_]/g, "_")}`, { runId: id });
   if (!built.ok) return why(built.reasons);
   (result.content as unknown[]).push({
     type: "resource",

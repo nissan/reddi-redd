@@ -18,53 +18,12 @@ export const BASIC_CATALOG_ID = basicCatalog.id;
 export const SUPPORTED_CATALOG_IDS = [CATALOG_ID, BASIC_CATALOG_ID];
 
 /**
- * Functions a view from this catalog may call. Both run in the host's renderer only: an agent
- * can never open a link or claim a receipt checked. Opening the explorer also needs a click
- * (A2UI 1.0 `requiresUserActivation`, which forces `rendererOnly`).
+ * The published catalog document. catalog.ts declares the components and the two renderer-only
+ * functions (openExplorerLink: needs a user gesture; verifyReceipt: host only), so this is a
+ * pass-through; the check is that the official A2UI core accepts it (loadedCatalog).
  */
-export const FUNCTIONS = {
-  openExplorerLink: {
-    type: "object",
-    description: "Open a Solana explorer page for a transaction, account or Budget from the brief. Needs a user gesture; an agent cannot call it.",
-    returnType: "void",
-    allowedCallers: "rendererOnly",
-    requiresUserActivation: true,
-    properties: {
-      "@call": { const: "openExplorerLink" },
-      args: {
-        type: "object",
-        properties: { url: { type: "string", format: "uri", pattern: "^https://explorer\\.solana\\.com/" } },
-        required: ["url"],
-        additionalProperties: false,
-      },
-    },
-    required: ["@call", "args"],
-  },
-  verifyReceipt: {
-    type: "object",
-    description: "Check a specialist's signed receipt (ed25519 over the canonical bytes) in the host, and return whether it verifies. The agent cannot call it, so it cannot report a receipt as checked.",
-    returnType: "boolean",
-    allowedCallers: "rendererOnly",
-    properties: {
-      "@call": { const: "verifyReceipt" },
-      args: {
-        type: "object",
-        properties: {
-          receipt: { type: "object", properties: { "@path": { type: "string", pattern: "^/payments/charges/[0-9]+/receipt$" } }, required: ["@path"], additionalProperties: false },
-        },
-        required: ["receipt"],
-        additionalProperties: false,
-      },
-    },
-    required: ["@call", "args"],
-  },
-} as const;
-
-/** The published catalog document: catalog.ts's components plus the functions above, unless it already declares them. */
 export function exportedCatalog(): Record<string, unknown> {
-  const doc = catalogDocument() as Record<string, unknown>;
-  const own = (doc.functions ?? {}) as Record<string, unknown>;
-  return { ...doc, functions: { ...FUNCTIONS, ...own } };
+  return catalogDocument() as Record<string, unknown>;
 }
 
 let loaded: CatalogApi | undefined;

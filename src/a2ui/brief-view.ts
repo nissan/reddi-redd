@@ -14,7 +14,7 @@
  */
 import { MessageProcessor, STRICT_VALIDATION, basicCatalog, type CatalogApi } from "@a2ui/web_core/v1_0";
 import type { BriefView } from "../view.ts";
-import { dataModelOf, toMessages, validate, type A2uiMessage, type Component } from "./catalog.ts";
+import { dataModelOf, METADATA_EXTENSION, toMessages, validate, type A2uiMessage, type Component } from "./catalog.ts";
 import { BASIC_CATALOG_ID, CATALOG_ID, loadedCatalog } from "./export.ts";
 
 export type Messages = Array<Record<string, unknown>>;
@@ -121,7 +121,7 @@ export function conformanceErrors(catalog: CatalogApi, messages: Messages): stri
   });
 }
 
-/** Build and check the messages for one stored brief in the chosen catalog. */
+/** Build and check the messages for one stored brief in the chosen catalog. `metadata` goes under createSurface.metadata.extensions.reddi_redd. */
 export function briefMessages(view: BriefView, catalogId: string, surfaceId: string, metadata: Record<string, unknown> = {}): Built {
   if (catalogId === CATALOG_ID) {
     const model = dataModelOf(view);
@@ -133,7 +133,7 @@ export function briefMessages(view: BriefView, catalogId: string, surfaceId: str
   }
   if (catalogId === BASIC_CATALOG_ID) {
     const messages: Messages = [
-      { version: "1.0", createSurface: { surfaceId, catalogId, ...(Object.keys(metadata).length ? { metadata } : {}) } },
+      { version: "1.0", createSurface: { surfaceId, catalogId, ...(Object.keys(metadata).length ? { metadata: { extensions: { [METADATA_EXTENSION]: metadata } } } : {}) } },
       { version: "1.0", updateComponents: { surfaceId, components: basicComponents(view) } },
       { version: "1.0", updateDataModel: { surfaceId, path: "/", value: basicDataModel(view) } },
     ];
