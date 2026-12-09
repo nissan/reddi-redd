@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { marked } from "marked";
 import type { Stamped } from "../../../src/events.ts";
-import { fold, hop, networkLabel } from "../../../lib/client/flow.ts";
+import { fold, hop, networkLabel, plural } from "../../../lib/client/flow.ts";
 import { schedule } from "../../../lib/client/replay.ts";
 import { FlowStage } from "../../../components/FlowStage.tsx";
 import { Counter } from "../../../components/Counter.tsx";
@@ -11,6 +11,7 @@ import { EventList } from "../../../components/EventList.tsx";
 import { BriefView } from "../../../components/BriefView.tsx";
 import { Concierge } from "../../../components/Concierge.tsx";
 import type { BriefView as View } from "../../../src/view.ts";
+import "../../../components/report-ready.css";
 
 marked.use({ renderer: { html: () => "" } });
 
@@ -89,6 +90,18 @@ export function RunView({ id }: { id: string }) {
   const nextBeat = replay && shown < events.length ? beats[shown] : undefined;
   const finished = run && run.status !== "running";
   const caughtUp = shown >= events.length;
+  const briefRef = useRef<HTMLDivElement>(null);
+
+  /** The "Report ready" link (#87): scroll to where the brief starts and move focus there. */
+  function readBrief(e: React.MouseEvent) {
+    const el = briefRef.current;
+    if (!el) return;
+    e.preventDefault();
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+    el.focus({ preventScroll: true });
+    history.replaceState(null, "", "#brief");
+  }
 
   return (
     <main className="run">
@@ -119,6 +132,23 @@ export function RunView({ id }: { id: string }) {
               Event {shown} of {events.length}
               {run?.status === "running" ? " (more coming)" : ""}
             </span>
+          </div>
+          <div role="status" aria-live="polite">
+          {state.delivered && (
+            <motion.p
+              className="report-ready"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ type: "spring", stiffness: 320, damping: 26 }}
+            >
+              <span className="report-ready-mark" aria-hidden="true">✓</span>
+              <span>
+                <strong>Report ready.</strong> The Researcher composed the brief and sent it to this page
+                {state.delivered.format === "view" && state.delivered.figures ? `: ${[state.delivered.answers ? plural(state.delivered.answers, "answer") : "", plural(state.delivered.figures, "cited figure")].filter(Boolean).join(", ")}` : ""}.
+              </span>
+              <a href="#brief" onClick={readBrief}>Read the brief ↓</a>
+            </motion.p>
+          )}
           </div>
         </div>
         <aside className="side">
@@ -153,12 +183,12 @@ export function RunView({ id }: { id: string }) {
       </section>
 
       {state.finished && !state.finished.ok && <p className="error">The run failed: {state.finished.error}. {state.kind === "stock" ? "Nothing was paid." : "Anything charged is listed above; the Budget is closed."}</p>}
+      <div id="brief" ref={briefRef} tabIndex={-1} className="brief-anchor">
       {run?.view && caughtUp && (
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
           <BriefView view={run.view} />
         </motion.div>
       )}
-      {run?.view && finished && <Concierge view={run.view} target={{ run: id }} />}
       {!run?.view && run?.briefMarkdown && caughtUp && (
         <motion.section
           className="brief"
@@ -168,6 +198,8 @@ export function RunView({ id }: { id: string }) {
           dangerouslySetInnerHTML={{ __html: marked.parse(run.briefMarkdown) as string }}
         />
       )}
+      </div>
+      {run?.view && finished && <Concierge view={run.view} target={{ run: id }} />}
     </main>
   );
 }
