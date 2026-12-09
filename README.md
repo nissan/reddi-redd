@@ -78,18 +78,20 @@ The claim checker proves a sentence repeats CoinGecko faithfully; it cannot prov
 
 | Specialist | CoinGecko figure | Independent method |
 |---|---|---|
-| Market | price | Jupiter Price API v3; Pyth Hermes when exactly one feed is `Crypto.<TICKER>/USD` (Hermes needs a key for prices: set `PYTH_API_KEY`, otherwise shown unverified) |
+| Market | price | Jupiter Price API v3 (Pyth Hermes only if `PYTH_API_KEY` is set: Hermes has refused keyless prices since 26 Aug 2026, so it is off by default) |
 | Market | 24h change | Jupiter v3 |
 | Market | total supply | Solana RPC `getTokenSupply` |
 | Market | FDV | Jupiter price × on-chain supply |
 | Market | market cap | DexScreener (a sanity check: circulating supply has no on-chain truth) |
+| Market | circulating supply | Jupiter Tokens API v2 `circSupply` (each provider decides which wallets are locked, so the band is wide) |
 | Market | 24h volume | Sum of DexScreener pairs (a lower bound: off-chain venues excluded) |
 | Market, Liquidity | pool price, change, reserve, volume, buys, sells | The same pool on DexScreener |
 | Safety | mint and freeze authority | The mint account over Solana RPC |
-| Safety | top-10 and largest holder share | Solana RPC `getTokenLargestAccounts` ÷ supply (token accounts, not owners) |
-| — | circulating and max supply, holder count, GT score | No free method: listed as `unverified` |
+| Safety | top-10 and largest holder share | Solana RPC `getTokenLargestAccounts` ÷ supply (token accounts, not owners; set `REDD_MAINNET_RPC_URL` to a keyed RPC, the public one rate-limits this call) |
+| Safety | holder count | Jupiter Tokens API v2 `holderCount` |
+| — | max supply, GT score | No free method: listed as `unverified` |
 
-Each independent value and each drift is its own cited observation, appended after CoinGecko's so evidence IDs keep their meaning. A passed finding that cites a conflicting figure, or a figure derived from one, is marked low confidence (drift: medium) and still shown; the Composer sees the marks. A source that fails or times out (6 s) leaves the figure `unverified` and never blocks the brief. `JUPITER_API_KEY` is optional and only raises Jupiter's rate limit.
+Each independent value and each drift is its own cited observation, appended after CoinGecko's so evidence IDs keep their meaning. A passed finding that cites a conflicting figure, or a figure derived from one, is marked low confidence (drift: medium) and still shown; the Composer sees the marks. A source that fails or times out (6 s) leaves the figure `unverified` and never blocks the brief. `JUPITER_API_KEY` is optional and only raises Jupiter's rate limit (both Jupiter APIs answered keyless on 10 Dec).
 
 ## How Solana is used
 

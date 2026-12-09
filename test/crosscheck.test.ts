@@ -32,10 +32,11 @@ async function confirmed(c: CoinGeckoClient, mint: string) {
 }
 
 /** The recorded sources, with one response rewritten. */
-function patched(key: "jupiterPrice" | "dexPairs" | "tokenSupply" | "largestAccounts", edit: (r: SourceResponse) => SourceResponse): IndependentSources {
+function patched(key: "jupiterPrice" | "jupiterToken" | "dexPairs" | "tokenSupply" | "largestAccounts", edit: (r: SourceResponse) => SourceResponse): IndependentSources {
   const base = new FixtureSources(XC);
   const s: IndependentSources = {
     jupiterPrice: (m) => base.jupiterPrice(m),
+    jupiterToken: (m) => base.jupiterToken(m),
     dexPairs: (m) => base.dexPairs(m),
     tokenSupply: (m) => base.tokenSupply(m),
     largestAccounts: (m) => base.largestAccounts(m),
@@ -49,6 +50,7 @@ function patched(key: "jupiterPrice" | "dexPairs" | "tokenSupply" | "largestAcco
 
 const down: IndependentSources = {
   jupiterPrice: async (m) => fail("jupiter", "/price/v3", { ids: m }),
+  jupiterToken: async (m) => fail("jupiter-tokens", "/tokens/v2/search", { query: m }),
   dexPairs: async (m) => fail("dexscreener", `/tokens/v1/solana/${m}`, {}),
   tokenSupply: async (m) => fail("solana-rpc", "getTokenSupply", { account: m }),
   largestAccounts: async (m) => fail("solana-rpc", "getTokenLargestAccounts", { account: m }),
@@ -187,13 +189,31 @@ test("SC-042-04: without sources the brief, its evidence IDs and its checks are 
 test("SC-042-05: figures with no free method are listed as unverified with the reason", async () => {
   const b = await run(LISTED, new FixtureSources(XC));
   const all = b.sections.flatMap((s) => s.crossCheck ?? []);
-  for (const m of ["holder_count", "circulating_supply", "max_supply", "gt_score"]) {
+  for (const m of ["max_supply", "gt_score"]) {
     const k = all.find((x) => x.metric === m)!;
     assert.equal(k.status, "unverified", m);
     assert.equal(k.source, "none");
     assert.ok(k.note.length > 20);
   }
-  assert.match(all.find((x) => x.metric === "holder_count")!.note, /full scan/);
+  assert.match(all.find((x) => x.metric === "max_supply")!.note, /project statement/);
+});
+
+test("Jupiter Tokens checks circulating supply and holder count, matched on the exact mint", async () => {
+  const b = await run(LISTED, new FixtureSources(XC));
+  const all = b.sections.flatMap((s) => s.crossCheck ?? []);
+  const circ = all.find((x) => x.metric === "circulating_supply")!;
+  assert.equal(circ.source, "Jupiter Tokens API v2");
+  assert.equal(circ.independent, 101200000, "the look-alike listed first is ignored");
+  assert.equal(circ.status, "aligned");
+  const holders = all.find((x) => x.metric === "holder_count")!;
+  assert.equal(holders.independent, 21650);
+  assert.equal(holders.status, "drift", "17.5% apart: outside 10%, inside 50%");
+  // Unrecorded mint: unverified with the source named, never a guess.
+  const m = await run(MINT_ONLY, new FixtureSources(XC));
+  for (const k of m.sections.flatMap((s) => s.crossCheck ?? []).filter((x) => x.metric === "holder_count" || x.metric === "circulating_supply")) {
+    assert.equal(k.status, "unverified");
+    assert.equal(k.source, "Jupiter Tokens API v2");
+  }
 });
 
 test("independent figures can be cited by a specialist and pass the unchanged claim checker", async () => {
@@ -250,7 +270,7 @@ test("authorities: CoinGecko's report is checked against the mint account; a dis
 test("Pyth is used only for one exact USD feed of the symbol", async () => {
   const asset = { ...(await confirmed(client(), LISTED)), symbol: "ACMEX" };
   const p = await marketPack(client(), asset);
-  const feeds = (body: unknown): IndependentSources => ({ ...new FixtureSources(XC), jupiterPrice: async (m) => fail("jupiter", "", { m }), dexPairs: async (m) => fail("dexscreener", "", { m }), tokenSupply: async (m) => fail("solana-rpc", "", { m }), largestAccounts: async (m) => fail("solana-rpc", "", { m }), pythLatest: async () => ({ ...fail("pyth", "", {}), status: 200, body: { parsed: [{ price: { price: "1", expo: 0 } }] }, error: undefined }) as SourceResponse, pythFeeds: async () => ({ ...fail("pyth", "", {}), status: 200, body, error: undefined }) as SourceResponse });
+  const feeds = (body: unknown): IndependentSources => ({ jupiterPrice: async (m) => fail("jupiter", "", { m }), jupiterToken: async (m) => fail("jupiter-tokens", "", { m }), dexPairs: async (m) => fail("dexscreener", "", { m }), tokenSupply: async (m) => fail("solana-rpc", "", { m }), largestAccounts: async (m) => fail("solana-rpc", "", { m }), pythLatest: async () => ({ ...fail("pyth", "", {}), status: 200, body: { parsed: [{ price: { price: "1", expo: 0 } }] }, error: undefined }) as SourceResponse, pythFeeds: async () => ({ ...fail("pyth", "", {}), status: 200, body, error: undefined }) as SourceResponse });
   const feed = (id: string, symbol: string) => ({ id, attributes: { symbol, quote_currency: "USD" } });
   const two = [feed("a", "Crypto.ACMEX/USD"), feed("b", "Crypto.ACMEX/USD")];
   assert.ok(!(await crossCheck(p, asset, feeds(two))).checks.some((k) => k.source === "Pyth Hermes"), "ambiguous: skipped");
@@ -302,7 +322,7 @@ test("cross-check observations never carry a secret and stay on the confirmed mi
 
 test("Pyth refusing latest prices without a key is shown as unverified, not skipped silently", async () => {
   const base = new FixtureSources(XC);
-  const s: IndependentSources = { jupiterPrice: (m) => base.jupiterPrice(m), dexPairs: (m) => base.dexPairs(m), tokenSupply: (m) => base.tokenSupply(m),
+  const s: IndependentSources = { jupiterPrice: (m) => base.jupiterPrice(m), jupiterToken: (m) => base.jupiterToken(m), dexPairs: (m) => base.dexPairs(m), tokenSupply: (m) => base.tokenSupply(m),
     largestAccounts: (m) => base.largestAccounts(m), pythFeeds: (x) => base.pythFeeds(x), pythLatest: async (x) => ({ ...fail("pyth", "/v2/updates/price/latest", { "ids[]": x }), status: 401, error: "HTTP 401" }) };
   const b = await run(LISTED, s);
   const k = checksOf(b, "market").find((x) => x.source === "Pyth Hermes")!;
@@ -310,6 +330,20 @@ test("Pyth refusing latest prices without a key is shown as unverified, not skip
   assert.match(k.note, /requires a key/);
   // Jupiter still checks the same price.
   assert.equal(checksOf(b, "market").find((x) => x.metric === "price" && x.source === "Jupiter Price API v3")!.status, "aligned");
+});
+
+test("Jupiter Tokens sends the optional key as x-api-key and keeps it out of the record", async () => {
+  let auth: string | null = null;
+  let url = "";
+  const fetchImpl = (async (u: URL | string, init?: RequestInit) => {
+    url = String(u);
+    auth = new Headers(init?.headers).get("x-api-key");
+    return new Response("[]", { status: 200 });
+  }) as typeof fetch;
+  const r = await new HttpSources({ rpcUrl: "https://rpc.invalid", fetchImpl, jupiterApiKey: "SECRET-JUP" }).jupiterToken("Mint1");
+  assert.equal(url, "https://api.jup.ag/tokens/v2/search?query=Mint1");
+  assert.equal(auth, "SECRET-JUP");
+  assert.ok(!JSON.stringify(r).includes("SECRET-JUP"));
 });
 
 test("Pyth key goes in a Bearer header to the keyed Hermes path and never into the recorded query", async () => {
@@ -323,8 +357,23 @@ test("Pyth key goes in a Bearer header to the keyed Hermes path and never into t
   assert.equal(seen[0]!.url.startsWith("https://pyth.dourolabs.app/hermes/v2/updates/price/latest?"), true);
   assert.equal(seen[0]!.auth, "Bearer SECRET-PYTH");
   assert.ok(!JSON.stringify(r).includes("SECRET-PYTH"));
+  // Without a key or URL Pyth is not called at all (no paid plan; Hermes refuses keyless prices).
   const open = new HttpSources({ rpcUrl: "https://rpc.invalid", fetchImpl });
-  await open.pythFeeds("JUP");
-  assert.equal(seen[1]!.url.startsWith("https://hermes.pyth.network/v2/price_feeds?"), true);
+  const off = await open.pythFeeds("JUP");
+  assert.equal(seen.length, 1);
+  assert.equal(off.error, "not configured");
+  const viaUrl = new HttpSources({ rpcUrl: "https://rpc.invalid", fetchImpl, pythUrl: "https://hermes.example/" });
+  await viaUrl.pythFeeds("JUP");
+  assert.equal(seen[1]!.url.startsWith("https://hermes.example/v2/price_feeds?"), true);
   assert.equal(seen[1]!.auth, null);
+});
+
+test("A Pyth key without entitlement (403) is named as such, not as a missing key", async () => {
+  const base = new FixtureSources(XC);
+  const s: IndependentSources = { jupiterPrice: (m) => base.jupiterPrice(m), jupiterToken: (m) => base.jupiterToken(m), dexPairs: (m) => base.dexPairs(m), tokenSupply: (m) => base.tokenSupply(m),
+    largestAccounts: (m) => base.largestAccounts(m), pythFeeds: (x) => base.pythFeeds(x), pythLatest: async (x) => ({ ...fail("pyth", "/v2/updates/price/latest", { "ids[]": x }), status: 403, error: "HTTP 403" }) };
+  const b = await run(LISTED, s);
+  const k = checksOf(b, "market").find((x) => x.source === "Pyth Hermes")!;
+  assert.equal(k.status, "unverified");
+  assert.match(k.note, /not entitled/);
 });

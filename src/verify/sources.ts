@@ -4,9 +4,10 @@
  * can say which figures were confirmed and which drift. CoinGecko stays the primary
  * source; these never replace a figure, only check it.
  *
- * - Jupiter Price API v3 (api.jup.ag, keyless at a low rate; JUPITER_API_KEY optional)
+ * - Jupiter Price API v3 and Tokens API v2 (api.jup.ag, keyless at a low rate; JUPITER_API_KEY optional)
  * - DexScreener pairs by token (api.dexscreener.com, keyless)
- * - Pyth Hermes price feeds (hermes.pyth.network, keyless)
+ * - Pyth Hermes price feeds, only when PYTH_API_KEY or PYTH_HERMES_URL is set (Hermes has
+ *   refused keyless prices since 26 Aug 2026; the owner has no paid Pyth plan, 10 Dec)
  * - Solana mainnet JSON-RPC (getTokenSupply, getTokenLargestAccounts)
  *
  * A source that fails, times out or has no record gives a response with a non-200
@@ -17,7 +18,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { redactUrl } from "../equity/mint.ts";
 
-export type SourceName = "jupiter" | "dexscreener" | "pyth" | "solana-rpc";
+export type SourceName = "jupiter" | "jupiter-tokens" | "dexscreener" | "pyth" | "solana-rpc";
 
 export interface SourceResponse {
   source: SourceName;
@@ -35,6 +36,8 @@ export interface SourceResponse {
 
 export interface IndependentSources {
   jupiterPrice(mint: string): Promise<SourceResponse>;
+  /** Jupiter's token record: circulating supply, holder count, audit flags. */
+  jupiterToken(mint: string): Promise<SourceResponse>;
   dexPairs(mint: string): Promise<SourceResponse>;
   tokenSupply(mint: string): Promise<SourceResponse>;
   largestAccounts(mint: string): Promise<SourceResponse>;
@@ -45,6 +48,7 @@ export interface IndependentSources {
 
 export const SOURCE_LABEL: Record<SourceName, string> = {
   jupiter: "Jupiter Price API v3",
+  "jupiter-tokens": "Jupiter Tokens API v2",
   dexscreener: "DexScreener",
   pyth: "Pyth Hermes",
   "solana-rpc": "Solana RPC",
@@ -130,6 +134,15 @@ export class HttpSources implements IndependentSources {
     });
   }
 
+  jupiterToken(mint: string) {
+    return this.once(`jupiter-tokens:${mint}`, () => {
+      const url = new URL("https://api.jup.ag/tokens/v2/search");
+      url.searchParams.set("query", mint);
+      const headers: Record<string, string> = this.opts.jupiterApiKey ? { "x-api-key": this.opts.jupiterApiKey } : {};
+      return this.http("jupiter-tokens", url, "/tokens/v2/search", { query: mint }, { headers });
+    });
+  }
+
   dexPairs(mint: string) {
     return this.once(`dexscreener:${mint}`, () =>
       this.http("dexscreener", new URL(`https://api.dexscreener.com/tokens/v1/solana/${mint}`), `/tokens/v1/solana/${mint}`, {}));
@@ -145,7 +158,17 @@ export class HttpSources implements IndependentSources {
     return this.opts.pythApiKey ? { headers: { authorization: `Bearer ${this.opts.pythApiKey}` } } : {};
   }
 
+  /** Pyth is used only when configured: without a key Hermes refuses prices, so don't call it. */
+  private get pythOn(): boolean {
+    return !!(this.opts.pythApiKey || this.opts.pythUrl);
+  }
+
+  private pythOff(endpoint: string, query: Record<string, string>): Promise<SourceResponse> {
+    return Promise.resolve({ source: "pyth", endpoint, query, status: 0, body: null, retrievedAt: new Date().toISOString(), digest: digestOf(null), synthetic: false, error: "not configured" });
+  }
+
   pythFeeds(symbol: string) {
+    if (!this.pythOn) return this.pythOff("/v2/price_feeds", { query: symbol, asset_type: "crypto" });
     return this.once(`pyth:search:${symbol}`, () => {
       const url = this.pythEndpoint("/v2/price_feeds");
       url.searchParams.set("query", symbol);
@@ -155,6 +178,7 @@ export class HttpSources implements IndependentSources {
   }
 
   pythLatest(feedId: string) {
+    if (!this.pythOn) return this.pythOff("/v2/updates/price/latest", { "ids[]": feedId, parsed: "true" });
     return this.once(`pyth:latest:${feedId}`, () => {
       const url = this.pythEndpoint("/v2/updates/price/latest");
       url.searchParams.append("ids[]", feedId);
@@ -189,7 +213,7 @@ interface FixtureIndex {
 
 /**
  * Replays recorded independent responses from a directory with an index.json that maps
- * keys ("jupiter:<mint>", "dexscreener:<mint>", "rpc:getTokenSupply:<mint>",
+ * keys ("jupiter:<mint>", "jupiter-tokens:<mint>", "dexscreener:<mint>", "rpc:getTokenSupply:<mint>",
  * "rpc:getTokenLargestAccounts:<mint>", "pyth:search:<SYMBOL>", "pyth:latest:<id>")
  * to files or bare statuses. A key that is not recorded answers as unreachable.
  */
@@ -211,6 +235,9 @@ export class FixtureSources implements IndependentSources {
 
   jupiterPrice(mint: string) {
     return this.replay(`jupiter:${mint}`, "jupiter", "/price/v3", { ids: mint });
+  }
+  jupiterToken(mint: string) {
+    return this.replay(`jupiter-tokens:${mint}`, "jupiter-tokens", "/tokens/v2/search", { query: mint });
   }
   dexPairs(mint: string) {
     return this.replay(`dexscreener:${mint}`, "dexscreener", `/tokens/v1/solana/${mint}`, {});

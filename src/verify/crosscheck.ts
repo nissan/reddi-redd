@@ -65,6 +65,9 @@ export const TOLERANCE: Record<string, Tolerance> = {
   total_supply: { aligned: 0.5, conflict: 5 },
   fully_diluted_valuation: { aligned: 2, conflict: 10 },
   market_cap: { aligned: 5, conflict: 25 },
+  // Providers draw the locked/unlocked line differently, so supply and holder counts get wide bands.
+  circulating_supply: { aligned: 5, conflict: 25 },
+  holder_count: { aligned: 10, conflict: 50 },
   volume_24h: { aligned: 10, conflict: 50 },
   pool_reserve: { aligned: 5, conflict: 20 },
   pool_volume_24h: { aligned: 10, conflict: 30 },
@@ -76,9 +79,7 @@ export const TOLERANCE: Record<string, Tolerance> = {
 
 /** Figures with no free independent method: listed as unverified with the reason. */
 const NO_METHOD: Record<string, string> = {
-  circulating_supply: "No on-chain truth for circulating supply: it depends on which wallets a project calls locked.",
   max_supply: "A supply cap is a project statement, not an on-chain value for most SPL tokens.",
-  holder_count: "Counting holders needs a full scan of token accounts, which no free source offers reliably.",
   gt_score: "GeckoTerminal's own score; it has no independent equivalent.",
 };
 
@@ -297,6 +298,21 @@ function jupiter(r: SourceResponse, mint: string): { usdPrice: number | null; pr
  * Hermes answers a query with look-alikes ("Crypto.JUPUSD/USD", "Crypto.KBONK/USD", priced per
  * 1,000), and its feeds carry no base field (checked live 10 Dec), so the full symbol must match.
  */
+interface JupiterToken {
+  id?: string;
+  circSupply?: unknown;
+  holderCount?: unknown;
+}
+
+/** Jupiter's token record for exactly this mint (search can return look-alikes). */
+function jupiterTokenRow(r: SourceResponse, mint: string): JupiterToken | undefined {
+  if (!ok(r) || !Array.isArray(r.body)) return undefined;
+  const i = (r.body as JupiterToken[]).findIndex((t) => t?.id === mint);
+  return i < 0 ? undefined : (r.body as JupiterToken[])[i];
+}
+const jupiterTokenIndex = (r: SourceResponse, mint: string) =>
+  Array.isArray(r.body) ? (r.body as JupiterToken[]).findIndex((t) => t?.id === mint) : -1;
+
 function pythFeed(r: SourceResponse, symbol: string): string | undefined {
   if (!ok(r) || !Array.isArray(r.body)) return undefined;
   const want = `CRYPTO.${symbol.trim().toUpperCase()}/USD`;
@@ -351,9 +367,12 @@ async function checkMarket(c: Checker, asset: ConfirmedAsset, s: IndependentSour
       if (pp !== null) c.compare(listed, c.independent(listed, latest, "/parsed/0/price/price", pp,
         `Pyth oracle feed ${id.slice(0, 10)}… matched on symbol ${asset.symbol}; a symbol match, not a mint match.`), SOURCE_LABEL.pyth, "relative");
       // Public Hermes answers feed searches keyless but refuses latest prices (HTTP 401, 10 Dec): say so.
-      else c.unverified(listed, SOURCE_LABEL.pyth, latest.status === 401 || latest.status === 403
+      // A key without a data plan gets 403 "Not entitled" (verified 10 Dec): name that separately.
+      else c.unverified(listed, SOURCE_LABEL.pyth, latest.status === 401
         ? "Pyth Hermes requires a key for latest prices (set PYTH_API_KEY); Jupiter still checks the price."
-        : why(latest));
+        : latest.status === 403
+          ? "The Pyth key is not entitled to this feed (HTTP 403); Jupiter still checks the price."
+          : why(latest));
     }
     // No unique feed is normal for long-tail tokens: Jupiter still checks the price.
   }
@@ -419,10 +438,17 @@ async function checkMarket(c: Checker, asset: ConfirmedAsset, s: IndependentSour
     }
   }
 
-  for (const m of ["circulating_supply", "max_supply"]) {
-    const o = c.obs(m);
-    if (o && o.value !== null) c.unverified(o, "none", NO_METHOD[m]!);
+  // Circulating supply: Jupiter's own estimate (no on-chain truth exists; it depends on which wallets count as locked).
+  const circ = c.obs("circulating_supply");
+  if (isNum(circ)) {
+    const jt = await s.jupiterToken(mint);
+    const v = num(jupiterTokenRow(jt, mint)?.circSupply);
+    if (v !== null) c.compare(circ, c.independent(circ, jt, `/${jupiterTokenIndex(jt, mint)}/circSupply`, v,
+      "Jupiter's circulating supply; each provider decides which wallets count as locked."), SOURCE_LABEL["jupiter-tokens"], "relative");
+    else c.unverified(circ, SOURCE_LABEL["jupiter-tokens"], ok(jt) ? "Jupiter has no circulating supply for this token." : why(jt));
   }
+  const max = c.obs("max_supply");
+  if (max && max.value !== null) c.unverified(max, "none", NO_METHOD.max_supply!);
 }
 
 async function checkLiquidity(c: Checker, asset: ConfirmedAsset, s: IndependentSources, pack: EvidencePack): Promise<void> {
@@ -486,10 +512,17 @@ async function checkSafety(c: Checker, asset: ConfirmedAsset, s: IndependentSour
       } else c.unverified(o, R, why(supply ? big : sup));
     }
   }
-  for (const m of ["holder_count", "gt_score"]) {
-    const o = c.obs(m);
-    if (o && o.value !== null) c.unverified(o, "none", NO_METHOD[m]!);
+  // Holder count: Jupiter's indexed count (it counts owners above dust; CoinGecko's rule may differ).
+  const holders = c.obs("holder_count");
+  if (holders && typeof holders.value === "number") {
+    const jt = await s.jupiterToken(asset.mint);
+    const v = num(jupiterTokenRow(jt, asset.mint)?.holderCount);
+    if (v !== null) c.compare(holders, c.independent(holders, jt, `/${jupiterTokenIndex(jt, asset.mint)}/holderCount`, v,
+      "Jupiter's holder count; providers differ on dust and program-owned accounts."), SOURCE_LABEL["jupiter-tokens"], "relative");
+    else c.unverified(holders, SOURCE_LABEL["jupiter-tokens"], ok(jt) ? "Jupiter has no holder count for this token." : why(jt));
   }
+  const gt = c.obs("gt_score");
+  if (gt && gt.value !== null) c.unverified(gt, "none", NO_METHOD.gt_score!);
 }
 
 /**
