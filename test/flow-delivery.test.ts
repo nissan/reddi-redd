@@ -42,7 +42,7 @@ test("SC-039-01: a finished run ends with a Researcher → browser hop naming wh
   assert.deepEqual([h.from, h.to, h.tone], ["hub", "browser", "ok"]);
   assert.equal(h.label, "composed brief UI → your browser");
   assert.equal(deliveredContents(d), `${d.answers} answers · ${d.sentences} checked sentences · ${d.figures} cited figures`);
-  assert.equal(describe(d), `Researcher composed the brief UI (${deliveredContents(d)}) and sent it to your browser: report ready`);
+  assert.equal(describe(d), `Researcher composed the brief UI from the reddi-ui catalog (${deliveredContents(d)}) and sent it to your browser: report ready`);
 
   const all = [...events, d];
   const s = fold(all);

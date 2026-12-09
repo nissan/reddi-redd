@@ -143,7 +143,7 @@ export function RunView({ id }: { id: string }) {
             >
               <span className="report-ready-mark" aria-hidden="true">✓</span>
               <span>
-                <strong>Report ready.</strong> The Researcher composed the brief and sent it to this page
+                <strong>Report ready.</strong> The Researcher composed the brief{state.delivered.format === "view" ? " from the shared reddi-ui catalog" : ""} and sent it to this page
                 {state.delivered.format === "view" && state.delivered.figures ? `: ${[state.delivered.answers ? plural(state.delivered.answers, "answer") : "", plural(state.delivered.figures, "cited figure")].filter(Boolean).join(", ")}` : ""}.
               </span>
               <a href="#brief" onClick={readBrief}>Read the brief ↓</a>

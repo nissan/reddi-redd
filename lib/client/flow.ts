@@ -70,7 +70,7 @@ export function deliveredContents(e: Extract<Stamped, { type: "brief.delivered" 
 /** The event list's line for the hand-off. */
 export function deliveredSentence(e: Extract<Stamped, { type: "brief.delivered" }>): string {
   const c = deliveredContents(e);
-  return `Researcher composed the brief${c ? ` UI (${c})` : ""} and sent it to your browser: report ready`;
+  return `Researcher composed the brief${e.format === "view" ? ` UI from the reddi-ui catalog${c ? ` (${c})` : ""}` : ""} and sent it to your browser: report ready`;
 }
 
 export function initialNodes(): Record<NodeId, NodeState> {
