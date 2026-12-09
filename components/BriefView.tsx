@@ -13,6 +13,7 @@ import { dataModelOfBrief, type Component } from "@redditech/reddi-ui";
 import { BriefView as PlainBrief, Surface } from "@redditech/reddi-ui/react";
 import "@redditech/reddi-ui/react/styles.css";
 import type { BriefView as View } from "../src/view.ts";
+import type { GlanceSpec } from "../src/a2ui/glance.ts";
 
 export { ChargeStep, ObservationCard, short, sourceName } from "@redditech/reddi-ui/react";
 export { STATUS_LABEL } from "@redditech/reddi-ui";
@@ -20,7 +21,27 @@ export { STATUS_LABEL } from "@redditech/reddi-ui";
 /** The standard brief as catalog data: one component bound to the brief's asset. */
 export const BRIEF_COMPONENTS: Component[] = [{ id: "root", component: "DueDiligenceBrief", asset: { "@path": "/asset" } }];
 
-export function BriefView({ view }: { view: View }) {
+/**
+ * With `glance` (#89), the brief carries visuals an A2UI step composed into its slots: pictures
+ * before "In short" and at the top of each answer's section, every figure bound to evidence.
+ */
+export function BriefView({ view, glance }: { view: View; glance?: GlanceSpec | null }) {
   const model = useMemo(() => dataModelOfBrief(view), [view]);
-  return <Surface components={BRIEF_COMPONENTS} model={model} fallback={<PlainBrief view={view} />} />;
+  const components = glance?.components?.length ? glance.components : BRIEF_COMPONENTS;
+  return (
+    <>
+      {glance && (
+        <p className="glance-note">
+          {glance.source === "model"
+            ? <>Visuals composed by {glance.model} as A2UI components and checked against the evidence.</>
+            : <>Visuals laid out by fixed rules as A2UI components{glance.fallbackReason ? <> ({glance.fallbackReason})</> : null}.</>}
+        </p>
+      )}
+      <Surface
+        components={components}
+        model={model}
+        fallback={<Surface components={BRIEF_COMPONENTS} model={model} fallback={<PlainBrief view={view} />} />}
+      />
+    </>
+  );
 }

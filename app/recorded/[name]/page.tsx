@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { BriefView } from "../../../components/BriefView.tsx";
 import { Concierge } from "../../../components/Concierge.tsx";
-import { RECORDINGS, recordedView } from "../../../lib/server/recordings.ts";
+import { RECORDINGS, recordedGlance, recordedView } from "../../../lib/server/recordings.ts";
 
 export function generateStaticParams() {
   return Object.keys(RECORDINGS).map((name) => ({ name }));
@@ -21,7 +21,7 @@ export default async function Page({ params }: { params: Promise<{ name: string 
         <div className="mode-badge badge-done">Recorded run · {label}</div>
       </header>
       <p className="network">Settlement: Solana devnet (test USDC) · Data: CoinGecko live, Solana mainnet tokens · Inference: free models. Recorded {new Date(rec.recordedAt).toUTCString()}; re-check offline with <code>npm run verify</code>.</p>
-      <BriefView view={view} />
+      <BriefView view={view} glance={recordedGlance(name, view)} />
       <Concierge view={view} target={{ recorded: name }} />
     </main>
   );

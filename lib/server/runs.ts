@@ -2,6 +2,9 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { briefJson } from "../../src/agent.ts";
 import { renderMarkdown, type Brief } from "../../src/brief.ts";
+import { buildView } from "../../src/view.ts";
+import type { GlanceSpec } from "../../src/a2ui/glance.ts";
+import { composeGlance } from "./glance.ts";
 import { RpcMintReader, type MintReader } from "../../src/equity/mint.ts";
 import { EventLog, redact } from "../../src/events.ts";
 import { confirm, resolve } from "../../src/mapping.ts";
@@ -46,6 +49,7 @@ async function execute(id: string, mode: Mode, query: string, mint: string): Pro
   let markdown: string | null = null;
   let json: unknown;
   let done: Brief | null = null;
+  let glance: GlanceSpec | null = null;
   let status: "done" | "failed" = "failed";
   try {
     const client = coingecko(mode);
@@ -62,6 +66,8 @@ async function execute(id: string, mode: Mode, query: string, mint: string): Pro
     json = briefJson(brief);
     done = brief;
     status = "done";
+    // The A2UI step (#89): compose the brief's visuals once and store them with the run.
+    glance = await composeGlance(buildView(brief)).catch(() => null);
   } catch (error) {
     if (!log.events.some((e) => e.type === "run.finished")) {
       log.emit({ type: "run.finished", ok: false, error: redact(error instanceof Error ? error.message : String(error)), totalChargedUsdc: "0.000000" });
@@ -70,7 +76,7 @@ async function execute(id: string, mode: Mode, query: string, mint: string): Pro
   await chain;
   const finished = log.events.findLast((e) => e.type === "run.finished");
   const charged = finished && finished.type === "run.finished" ? finished.totalChargedUsdc : "0";
-  await store().finish(id, status, markdown, charged, json, done);
+  await store().finish(id, status, markdown, charged, json, done, glance);
 }
 
 /**

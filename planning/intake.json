@@ -2089,6 +2089,47 @@
         "package-lock.json",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-09-brief-visuals",
+      "source": "Owner on 9 December 2026 (12:40 Sydney), with a screenshot of the brief's In short and Market sections: 'this is too dense a set of text, can we enhance it with visualisations and render them via A2UI step?' Standing rule: asks are for the submission.",
+      "asks": [
+        {
+          "id": "brief-visuals",
+          "summary": "Show the brief's figures as visuals (market tiles, pool bars, holder concentration, authority checks, indicator gauge) composed by an A2UI step from the shared catalog, bound to cited evidence, stored with the run."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "brief-visuals",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/89",
+          "body_sha256": "bc145b07102cd860eb6d80a93ffab1e8ccead0ed7dfc5a8a6deb88c0a9b09e2f"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 89",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/89",
+      "owned_paths": [
+        "src/a2ui/glance.ts",
+        "lib/server/glance.ts",
+        "lib/server/concierge.ts",
+        "lib/server/store.ts",
+        "lib/server/runs.ts",
+        "lib/server/recordings.ts",
+        "app/api/runs/[[]id]/route.ts",
+        "app/runs/[[]id]/RunView.tsx",
+        "app/recorded/[[]name]/page.tsx",
+        "components/BriefView.tsx",
+        "app/globals.css",
+        "fixtures/glance/*",
+        "test/glance.test.ts",
+        "README.md",
+        "planning/graph.json",
+        "planning/intake.json",
+        "docs/issues/REDD-040.md",
+        "scripts/compose-glance.ts"
+      ]
     }
   ]
 }
