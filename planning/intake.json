@@ -2029,6 +2029,39 @@
         "lib/server/store.ts",
         "app/api/a2ui/card/route.ts"
       ]
+    },
+    {
+      "id": "2026-12-08-supply-sector",
+      "source": "Owner on 9 December 2026 (10:43 to 10:48 Sydney): asked whether an 8-axis due-diligence radar is covered; after the coverage answer, said yes to filing and building the cheap supply/FDV and categories add from the CoinGecko response already fetched.",
+      "asks": [
+        {
+          "id": "2026-12-08-supply-sector",
+          "summary": "Cite circulating, total and max supply, FDV and CoinGecko categories from the contract response already fetched; derive circulating share; flag a share under 15% in the safety answer; list categories in the market answer; no new API call and no brief UI change."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "2026-12-08-supply-sector",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/80",
+          "body_sha256": "5556760626fe2fb347371d9a627c7c32ec87e6e67b62224bf00d8e10026d2690"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 80",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/80",
+      "owned_paths": [
+        "src/packs.ts",
+        "src/answers.ts",
+        "src/claims.ts",
+        "src/specialists/fixture.ts",
+        "scripts/fixtures/make_coingecko.py",
+        "fixtures/coingecko/contract-acmep.json",
+        "test/supply.test.ts",
+        "planning/graph.json",
+        "planning/intake.json",
+        "docs/issues/REDD-037.md"
+      ]
     }
   ]
 }

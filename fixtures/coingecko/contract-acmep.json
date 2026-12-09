@@ -1,5 +1,19 @@
 {
  "id": "acme-protocol-synthetic",
  "symbol": "acme",
- "name": "Acme Protocol"
+ "name": "Acme Protocol",
+ "categories": [
+  "Decentralized Finance (DeFi)",
+  "Solana Ecosystem",
+  "GMCI 30 Index"
+ ],
+ "market_data": {
+  "circulating_supply": 100000000.0,
+  "total_supply": 400000000.0,
+  "max_supply": 1000000000.0,
+  "fully_diluted_valuation": {
+   "usd": 168520000
+  },
+  "market_cap_fdv_ratio": 0.25
+ }
 }
