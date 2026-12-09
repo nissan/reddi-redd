@@ -13,91 +13,10 @@ import { citedIds, sentences } from "./claims.ts";
 import type { Observation } from "./evidence/types.ts";
 import { readable, readableText } from "./format.ts";
 
-export interface ViewObservation {
-  id: string;
-  metric: string;
-  /** Exact value as stored, for the citation. */
-  exact: string;
-  /** Rounded for reading. */
-  readable: string;
-  unit: string;
-  coverage: string;
-  endpoint: string;
-  query: string;
-  pointer: string;
-  retrievedAt: string;
-  observedAt?: string;
-  digest: string;
-  synthetic: boolean;
-  derivation?: string;
-  note?: string;
-  /** x402 data purchase, when this response was bought per call. */
-  payment?: { amountUsdc: string; network: string; transaction?: string; explorer?: string };
-}
-
-export interface ViewClaim {
-  id: string;
-  written: string;
-  observed: string;
-  ok: boolean;
-}
-
-export interface ViewSentence {
-  text: string;
-  /** Observation IDs cited, in order. */
-  ids: string[];
-  status: "ok" | "withheld";
-  /** The checker's reasons, when withheld. Never hidden. */
-  reasons: string[];
-  claims: ViewClaim[];
-  /** Original text before figures were rounded for reading. */
-  original?: string;
-}
-
-export interface ViewSection {
-  role: string;
-  title: string;
-  sentences: ViewSentence[];
-  passed: number;
-  withheld: number;
-}
-
-export interface ViewCharge {
-  role: string;
-  provider: string;
-  status: number;
-  inputTokens: number;
-  outputTokens: number;
-  costUsdc: string;
-  /** The server's verdict when the run happened. The browser re-checks the signature itself. */
-  serverVerified: boolean;
-  /** Canonical receipt bytes the provider signed, and the signature, for in-browser verification. */
-  receipt?: { canonical: string; signature: string; providerId: string };
-}
-
-export interface BriefView {
-  asset: { name: string; symbol: string; mint: string };
-  synthetic: boolean;
-  answers: Answer[];
-  summary?: { status: "ok" | "withheld"; sentences: ViewSentence[]; openQuestions: ViewSentence[]; reasons: string[] };
-  sections: ViewSection[];
-  observations: Record<string, ViewObservation>;
-  pools: Array<{ name: string; dex: string; side: string; reserve: string }>;
-  decisions: string[];
-  quoteUsdc: string;
-  payments?: {
-    network: string;
-    cluster: string;
-    budget: string;
-    openSignature: string;
-    closeSignature?: string;
-    lockedUsdc: string;
-    currency: string;
-    charges: ViewCharge[];
-  };
-  cost: { specialistsUsdc: string; dataUsdc: string; totalUsdc: string };
-  checker: { passed: number; withheld: number };
-}
+// The view's shapes are the shared catalog's (@redditech/reddi-ui, #74 UC-032 step 6), so the
+// brief, the concierge and GapWatch read one definition.
+import type { BriefView, ViewCharge, ViewClaim, ViewObservation, ViewSection, ViewSentence } from "@redditech/reddi-ui";
+export type { BriefView, ViewCharge, ViewClaim, ViewObservation, ViewSection, ViewSentence } from "@redditech/reddi-ui";
 
 const TITLE: Record<string, string> = { market: "Market", liquidity: "Liquidity", safety: "Safety" };
 

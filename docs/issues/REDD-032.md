@@ -19,9 +19,9 @@ As the builder of an agent or an app, I want one validated catalog of due-dilige
 6. Reddi-REDD's `src/view.ts` builds its view through the catalog's types; the brief page looks the same.
 
 ## Preconditions and dependencies
-Post-hackathon. Builds on #58 and #42 (readable brief and sentence audit) and #57 (wrapper comparison). GapWatch's adoption is tracked in nissan/reddi-afterhours. Package home decided 9 Dec: `nissan/reddi-ui`, `@redditech` scope. Publishing to npm is Nissan's action.
+Pre-submission (9 Dec rule). Builds on #58 and #42 (readable brief and sentence audit) and #57 (wrapper comparison). GapWatch's adoption is tracked in nissan/reddi-afterhours. Package home decided 9 Dec: `nissan/reddi-ui`, `@redditech` scope. Publishing to npm is Nissan's action.
 
-**Target window (Sydney)** · after the 22 Dec results.
+**Target window (Sydney)** · before submission (15 Dec 23:59 UTC), per Nissan's 9 Dec standing rule that everything he asks is for the submission unless he says otherwise.
 
 ## Acceptance scenarios · draft for human confirmation
 ```gherkin
@@ -61,7 +61,7 @@ Feature: Shared component catalog
 - [ ] **Verify** · Validation tests on recorded runs; before and after screenshots of the brief.
 
 ## Status
-Readiness: Draft — post-hackathon. Nissan asked on 9 Dec to scope the shared UI proposal into tickets; on 9 Dec he chose a new `nissan/reddi-ui` repository under `@redditech`; scenarios are agent-drafted.
+Readiness: In build — pre-submission (9 Dec standing rule). Package in nissan/reddi-ui PR 1. Nissan asked on 9 Dec to scope the shared UI proposal into tickets; on 9 Dec he chose a new `nissan/reddi-ui` repository under `@redditech`; scenarios are agent-drafted.
 
 [Shared UI proposal, 8 Dec](https://claude.ai/artifact/V7Kp8FP5tP1JPJREnGujQz) · [Delivery tracker](https://github.com/nissan/reddi-redd/issues/1)
 

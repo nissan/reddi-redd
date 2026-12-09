@@ -19,7 +19,7 @@ As another agent or an A2UI host, I want to request a due-diligence view as A2UI
 ## Preconditions and dependencies
 Requires #76 (composed views) and #60 (callable by another agent). Check the A2UI spec and renderer list again at design time; both move quickly.
 
-**Target window (Sydney)** · after the 22 Dec results.
+**Target window (Sydney)** · before the 16 Dec 10:59 am submission deadline. Nissan's 9 Dec standing rule puts every ask into the submission unless he says otherwise.
 
 ## Acceptance scenarios · draft for human confirmation
 ```gherkin
@@ -53,7 +53,7 @@ Feature: A2UI export
 - [ ] **Verify** · Screenshot from the reference renderer; MCP call transcripts for both content types.
 
 ## Status
-Readiness: Draft — post-hackathon. Blocked on #76 and #60.
+Readiness: Ready, pre-submission (moved 9 Dec per Nissan's standing rule). #60 is done (PR 66). #76's composer is in progress in parallel; until it lands, the MCP tool returns a fixed server-built view from the same catalog. The catalog itself (#74) is built in nissan/reddi-ui; this issue loads its JSON through the official `@a2ui/web_core` 1.0 processor.
 
 [Shared UI proposal, 8 Dec](https://claude.ai/artifact/V7Kp8FP5tP1JPJREnGujQz) · [Delivery tracker](https://github.com/nissan/reddi-redd/issues/1)
 

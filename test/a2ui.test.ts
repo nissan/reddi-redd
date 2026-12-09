@@ -1,0 +1,116 @@
+// Ask the brief (#82): catalog validation, the prose rule, rule answers and the A2UI messages.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { signedReceipt } from "../src/receipts.ts";
+import { buildView } from "../src/view.ts";
+import type { Recording } from "../src/verify/recording.ts";
+import { CATALOG_ID, catalogDocument, dataModelOf, toMessages, validate, type Component } from "../src/a2ui/catalog.ts";
+import { checkProse } from "../src/a2ui/check.ts";
+import { checkModelComponents, repairPrompt, parseModelReply, ruleAnswer, SUGGESTED } from "../src/a2ui/concierge.ts";
+
+const rec = JSON.parse(readFileSync(new URL("../fixtures/runs/2026-12-06-jup-devnet.json", import.meta.url), "utf8")) as Recording;
+const payees = new Map(rec.providers.map((p) => [p.role, p.payee]));
+const view = buildView(rec.brief, Object.fromEntries(rec.calls.map((c, i) => [i, signedReceipt(c.receipt, payees.get(c.role) ?? "")])));
+const model = dataModelOf(view);
+const p = (path: string) => ({ "@path": path });
+const safety = view.answers.find((a) => a.key === "safety")!;
+const anId = Object.keys(view.observations)[0]!;
+
+test("SC-038-01: a safety question is answered with the safety verdict and its figures", () => {
+  const comps = ruleAnswer("Why is safety marked caution?", view);
+  const v = validate(comps, model);
+  assert.ok(v.ok, JSON.stringify(v));
+  assert.ok(comps.some((c) => c.component === "VerdictCard" && c.answer["@path"] === "/answers/safety"));
+  const tiles = comps.find((c) => c.component === "FigureTiles");
+  assert.ok(tiles && tiles.component === "FigureTiles" && tiles.items.length >= 1);
+  assert.equal(safety.status, "caution");
+});
+
+test("every suggested question and a nonsense one give a valid rule answer", () => {
+  for (const q of [...SUGGESTED, "tell me a joke", "show me the evidence"]) {
+    const v = checkModelComponents(ruleAnswer(q, view), view);
+    assert.ok(v.ok, `${q}: ${JSON.stringify(v)}`);
+  }
+});
+
+test("SC-038-02: prose stating a number no cited observation supports is rejected", () => {
+  const top10 = Object.values(view.observations).find((o) => /top.?10/i.test(o.metric))!;
+  assert.deepEqual(checkProse(`The ten largest holders own ${top10.readable} [${top10.id}].`, view), []);
+  assert.match(checkProse("The ten largest holders own 99.9% of supply.", view).join(), /99\.9/);
+  assert.match(checkProse(`The ten largest holders own 12.3% [${top10.id}].`, view).join(), /12\.3/);
+  assert.match(checkProse("See [Z9].", view).join(), /Z9/);
+  assert.deepEqual(checkProse(`It cost ${view.cost.totalUsdc} USDC [C1].`, view), []);
+  const bad: Component[] = [{ id: "root", component: "Column", children: ["t"] }, { id: "t", component: "Text", text: "Holders own 99.9% of supply." }];
+  const r = checkModelComponents(bad, view);
+  assert.ok(!r.ok && r.reasons.some((x) => /99\.9/.test(x)));
+});
+
+test("SC-038-03: unknown components, unknown IDs and literal figures are refused", () => {
+  const cases: [unknown, RegExp][] = [
+    [[{ id: "root", component: "Column", children: ["x"] }, { id: "x", component: "Chart", data: [1, 2] }], /not in the catalog/],
+    [[{ id: "root", component: "Column", children: ["x"] }, { id: "x", component: "FigureTiles", items: [p("/observations/Z99")] }], /names nothing/],
+    [[{ id: "root", component: "Column", children: ["x"] }, { id: "x", component: "FigureTiles", items: [{ value: "$1B" }] }], /not a literal/],
+    [[{ id: "root", component: "Column", children: ["x"] }, { id: "x", component: "VerdictCard", answer: p("/observations/" + anId) }], /must point under \/answers\//],
+    [[{ id: "root", component: "Column", children: ["x"] }, { id: "x", component: "VerdictCard", answer: p("/answers/safety"), color: "red" }], /no property color/],
+    [[{ id: "x", component: "Text", text: "hi" }], /no component with id "root"/],
+    [[{ id: "root", component: "Column", children: ["x", "y"] }, { id: "x", component: "Text", text: "hi" }], /child y is not defined/],
+    [[{ id: "root", component: "Column", children: ["root"] }], /twice/],
+    [[{ id: "root", component: "Column", children: [] }, { id: "x", component: "Text", text: "hi" }], /not reachable/],
+    ["nope", /no components/],
+  ];
+  for (const [input, re] of cases) {
+    const v = validate(input, model);
+    assert.ok(!v.ok, JSON.stringify(input));
+    assert.match(v.reasons.join("; "), re);
+  }
+});
+
+test("SC-038-05: answers travel as A2UI 1.0 createSurface, updateComponents, updateDataModel", () => {
+  const comps = ruleAnswer("What did this brief cost?", view);
+  const msgs = toMessages("s1", comps, model, { question: "q" });
+  assert.deepEqual(msgs.map((m) => Object.keys(m).filter((k) => k !== "version")[0]), ["createSurface", "updateComponents", "updateDataModel"]);
+  assert.ok(msgs.every((m) => m.version === "1.0"));
+  const create = msgs[0]!;
+  assert.ok("createSurface" in create && create.createSurface.catalogId === CATALOG_ID);
+  // A2UI 1.0 metadata is a strict object: only extensions.<identifier> is allowed.
+  assert.deepEqual(Object.keys(create.createSurface.metadata ?? {}), ["extensions"]);
+  assert.deepEqual(create.createSurface.metadata?.extensions, { reddi_redd: { question: "q" } });
+  assert.ok("createSurface" in toMessages("s2", comps, model)[0]! && Object.keys((toMessages("s2", comps, model)[0] as { createSurface: { metadata: object } }).createSurface.metadata).length === 0);
+  const data = msgs[2]!;
+  assert.ok("updateDataModel" in data);
+  const value = data.updateDataModel.value as Record<string, unknown>;
+  assert.ok(value.cost && value.payments, "only what the components read, and all of it");
+  assert.equal(value.observations, undefined);
+});
+
+test("model replies are parsed from fenced or bare JSON", () => {
+  assert.deepEqual(parseModelReply('```json\n{"components":[1]}\n```'), [1]);
+  assert.deepEqual(parseModelReply('Sure! {"components":[2]} done'), [2]);
+  assert.equal(parseModelReply("no json"), undefined);
+});
+
+test("the published catalog is an A2UI 1.0 catalog listing every component", () => {
+  const doc = catalogDocument();
+  assert.equal(doc.protocolVersion, "1.0");
+  assert.equal(doc.catalogId, CATALOG_ID);
+  // The shared catalog (@redditech/reddi-ui, #74) keeps the concierge's first eight components and adds the rest.
+  for (const n of ["CitationList", "Column", "CostSummary", "FigureTiles", "ObservationPanel", "PaymentSteps", "Text", "VerdictCard"]) assert.ok(n in doc.components, n);
+  assert.equal(doc.$defs.anyComponent.oneOf.length, Object.keys(doc.components).length);
+  assert.deepEqual(Object.keys(doc.functions).sort(), ["openExplorerLink", "verifyReceipt"]);
+  assert.ok(Object.values(doc.functions).every((f) => (f as { allowedCallers: string }).allowedCallers === "rendererOnly"), "agents can place actions, never call them");
+});
+
+test("a failed model answer gets one repair turn that names the failed checks", () => {
+  const raw = [
+    { id: "root", component: "Column", children: ["t"] },
+    { id: "t", component: "Text", text: "The brief cost 0.001438 USDC." },
+  ];
+  const first = checkModelComponents(raw, view);
+  assert.equal(first.ok, false);
+  const prompt = repairPrompt(first.ok ? [] : first.reasons);
+  assert.match(prompt, /0\.001438/);
+  assert.match(prompt, /JSON only/);
+  const fixed = checkModelComponents([raw[0], { ...raw[1], text: "The brief cost 0.001438 USDC [C1]." }], view);
+  assert.equal(fixed.ok, true, "citing C1 in the same sentence passes");
+});
