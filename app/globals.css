@@ -184,3 +184,7 @@ input, select { font: inherit; background: var(--panel2); color: var(--ink); bor
 .linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--info); text-decoration: underline; cursor: pointer; border-radius: 0; }
 .linkish:disabled { opacity: 0.5; cursor: default; }
 button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+
+/* A2UI preview (#77): an outside host's surface, framed so it reads as someone else's UI. */
+.a2ui-host { border: 1px dashed currentColor; border-radius: 12px; padding: 16px; margin: 16px 0; background: #fff; color: #111; color-scheme: light; }
+.a2ui-json { max-height: 420px; overflow: auto; font-size: 12px; }

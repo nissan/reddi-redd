@@ -4,6 +4,11 @@
  * the same service as `POST /api/brief`. No sessions, no server-sent events.
  */
 
+import type { BriefView } from "./view.ts";
+import { briefMessages } from "./a2ui/brief-view.ts";
+import { A2UI_EXTENSION, A2UI_MIME } from "./a2ui/export.ts";
+import { agentCapabilities, pickCatalog, rendererCatalogs } from "./a2ui/negotiate.ts";
+
 export const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
 export interface ToolResult {
@@ -15,7 +20,16 @@ export interface ToolResult {
 export interface McpTools {
   findToken(args: { query: string; mode?: string }): Promise<ToolResult>;
   brief(args: { mint: string; mode?: string; max_usdc?: number }): Promise<ToolResult>;
+  /**
+   * The stored brief's reading view for a finished due_diligence_brief result, so the answer can
+   * also go out as A2UI (#77). Null when the run is not done or not stored. Optional: without it
+   * the server answers JSON only.
+   */
+  briefView?(body: Record<string, unknown>): Promise<BriefView | null>;
 }
+
+/** Our own `_meta` key: why an A2UI view the client asked for was not sent. */
+export const REDD_A2UI_META = "tech.reddi/a2ui";
 
 const MODE = { type: "string", enum: ["live", "synthetic"], description: "live = CoinGecko live data, specialists paid in devnet test USDC from the app's demo wallet (rate-limited). synthetic = recorded made-up tokens, nothing paid." };
 
@@ -64,7 +78,8 @@ export async function handleMcp(msg: unknown, tools: McpTools, server: { name: s
       const asked = String(m.params?.protocolVersion ?? "");
       return ok({
         protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
-        capabilities: { tools: { listChanged: false } },
+        // A2UI 1.0 MCP extension: the catalogs this server can answer with (legacy servers MAY say so here).
+        capabilities: { tools: { listChanged: false }, extensions: { [A2UI_EXTENSION]: { agentCapabilities: agentCapabilities() } } },
         serverInfo: server,
         instructions: "Find the exact mint with find_token, then call due_diligence_brief with it. Figures in the brief are checked against CoinGecko; withheld items say why.",
       });
@@ -81,9 +96,33 @@ export async function handleMcp(msg: unknown, tools: McpTools, server: { name: s
       else if (name === "due_diligence_brief")
         r = await tools.brief({ mint: String(args.mint ?? ""), mode: args.mode as string | undefined, max_usdc: args.max_usdc === undefined ? undefined : Number(args.max_usdc) });
       else return error(m.id, -32602, `unknown tool ${name}`);
-      return ok({ content: [{ type: "text", text: JSON.stringify(r.body, null, 2) }], structuredContent: r.body, isError: r.isError });
+      const result: Record<string, unknown> = { content: [{ type: "text", text: JSON.stringify(r.body, null, 2) }], structuredContent: r.body, isError: r.isError };
+      if (name === "due_diligence_brief") await addA2ui(result, r, m.params, tools);
+      return ok(result);
     }
     default:
       return error(m.id, -32601, `method not found: ${m.method}`);
   }
+}
+
+/**
+ * Add the brief as an embedded `application/a2ui+json` resource when the client advertised an
+ * A2UI 1.0 catalog we can answer with (A2UI MCP extension, catalog-negotiated tool). The text and
+ * structuredContent stay exactly as for any other client. Errors and unfinished runs get no view.
+ */
+async function addA2ui(result: Record<string, unknown>, r: ToolResult, params: Record<string, unknown> | undefined, tools: McpTools) {
+  const catalogId = pickCatalog(rendererCatalogs(params));
+  if (!catalogId || r.isError || !tools.briefView) return;
+  const id = typeof r.body.id === "string" ? r.body.id : "";
+  const why = (reasons: string[]) => (result._meta = { [REDD_A2UI_META]: { catalogId, withheld: reasons } });
+  if (r.body.status !== "done" || !id) return why(["the brief is still running; its JSON arrives at the poll URL (calling the tool again starts a new run)"]);
+  const view = await tools.briefView(r.body).catch(() => null);
+  if (!view) return why(["the stored brief has no reading view"]);
+  const built = briefMessages(view, catalogId, `brief_${id.replace(/[^A-Za-z0-9_]/g, "_")}`, { runId: id });
+  if (!built.ok) return why(built.reasons);
+  (result.content as unknown[]).push({
+    type: "resource",
+    resource: { uri: `a2ui://reddi-redd/brief/${id}`, mimeType: A2UI_MIME, text: JSON.stringify(built.messages) },
+    annotations: { audience: ["user"] },
+  });
 }
