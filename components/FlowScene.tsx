@@ -10,7 +10,8 @@ import { Float, Html, QuadraticBezierLine, Sparkles, Stars, Trail, useTexture } 
 import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 import { AnimatePresence, motion } from "motion/react";
 import * as THREE from "three";
-import { LOGO, ROLE, type FlowState, type Hop, type NodeId, type NodeState, type Tone } from "../lib/client/flow.ts";
+import type { Stamped } from "../src/events.ts";
+import { LOGO, ROLE, SPECIALIST, explain, type FlowState, type Hop, type NodeId, type NodeState, type Tone } from "../lib/client/flow.ts";
 import { RIDE_FOV, RIDE_TRAVEL_S, homePose, landingPose, rideProgress, ridePose, smoothing } from "../lib/client/ride.ts";
 
 type Vec = [number, number, number];
@@ -135,18 +136,103 @@ function useStatusColour(status: NodeState["status"]) {
   return mat;
 }
 
-function Agent({ id, node }: { id: NodeId; node: NodeState }) {
-  const mat = useStatusColour(node.status);
+/** Each specialist's own emblem (#102 follow-up), so the four read as different agents up close. */
+function Emblem({ role, mat }: { role: keyof typeof SPECIALIST; mat: RefObject<THREE.MeshStandardMaterial | null> }) {
+  const colour = SPECIALIST[role].colour;
+  const m = <meshStandardMaterial ref={mat} color={colour} emissive={colour} roughness={0.3} metalness={0.35} toneMapped={false} />;
+  const ink = <meshBasicMaterial color="#141a33" toneMapped={false} />;
+  switch (role) {
+    case "market": // a rising bar chart
+      return (
+        <group>
+          {[0.22, 0.36, 0.52].map((h, i) => (
+            <mesh key={i} position={[-0.15 + i * 0.15, -0.26 + h / 2, 0]}>
+              <boxGeometry args={[0.11, h, 0.11]} />
+              {m}
+            </mesh>
+          ))}
+        </group>
+      );
+    case "liquidity": // a pool with a drop falling into it
+      return (
+        <group>
+          <mesh rotation={[Math.PI / 2.3, 0, 0]} position={[0, -0.12, 0]}>
+            <torusGeometry args={[0.24, 0.06, 16, 48]} />
+            {m}
+          </mesh>
+          <mesh position={[0, 0.13, 0]} scale={[1, 1.25, 1]}>
+            <sphereGeometry args={[0.1, 24, 24]} />
+            {m}
+          </mesh>
+          <mesh position={[0, 0.27, 0]}>
+            <coneGeometry args={[0.07, 0.14, 24]} />
+            {m}
+          </mesh>
+        </group>
+      );
+    case "safety": // a shield badge
+      return (
+        <group>
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.3, 0.3, 0.08, 6]} />
+            {m}
+          </mesh>
+          <mesh position={[0, 0, 0.045]}>
+            <planeGeometry args={[0.07, 0.3]} />
+            {ink}
+          </mesh>
+          <mesh position={[0, 0.03, 0.046]}>
+            <planeGeometry args={[0.24, 0.07]} />
+            {ink}
+          </mesh>
+        </group>
+      );
+    case "composer": // a written page
+      return (
+        <group rotation={[0, 0, -0.12]}>
+          <mesh>
+            <boxGeometry args={[0.36, 0.46, 0.03]} />
+            {m}
+          </mesh>
+          {[0.13, 0.03, -0.07, -0.17].map((y, i) => (
+            <mesh key={i} position={[-0.02 + (i === 3 ? -0.05 : 0), y, 0.017]}>
+              <planeGeometry args={[i === 3 ? 0.16 : 0.26, 0.035]} />
+              {ink}
+            </mesh>
+          ))}
+        </group>
+      );
+  }
+}
+
+function Agent({ id, node }: { id: keyof typeof SPECIALIST; node: NodeState }) {
+  const halo = useStatusColour(node.status);
+  const mat = useRef<THREE.MeshStandardMaterial>(null);
   const ring = useRef<THREE.Mesh>(null);
-  useFrame((_, dt) => {
+  const spin = useRef<THREE.Group>(null);
+  useFrame(({ clock }, dt) => {
     if (ring.current) ring.current.rotation.z += dt * (node.status === "busy" ? 3 : 0.4);
+    if (spin.current) spin.current.rotation.y = Math.sin(clock.elapsedTime * 0.7 + id.length) * 0.45;
+    if (mat.current) {
+      const base = node.status === "idle" ? 0.25 : node.status === "done" ? 0.75 : 0.5;
+      mat.current.emissiveIntensity = node.status === "busy" ? 0.6 + Math.sin(clock.elapsedTime * 5) * 0.35 : base;
+    }
+    // The halo carries the status colour; keep it faint so the emblem's own colour reads.
+    if (halo.current) {
+      halo.current.transparent = true;
+      halo.current.opacity = node.status === "idle" ? 0.1 : 0.22;
+      halo.current.depthWrite = false;
+    }
   });
   return (
     <group position={NODES[id].pos}>
       <Float speed={2} rotationIntensity={0.2} floatIntensity={0.35}>
+        <group ref={spin}>
+          <Emblem role={id} mat={mat} />
+        </group>
         <mesh>
-          <sphereGeometry args={[0.36, 48, 48]} />
-          <meshStandardMaterial ref={mat} roughness={0.25} metalness={0.4} toneMapped={false} />
+          <sphereGeometry args={[0.44, 32, 32]} />
+          <meshStandardMaterial ref={halo} roughness={0.4} transparent opacity={0.15} depthWrite={false} toneMapped={false} />
         </mesh>
         <mesh ref={ring} rotation={[Math.PI / 2.4, 0, 0]}>
           <torusGeometry args={[0.56, 0.018, 12, 96]} />
@@ -398,18 +484,62 @@ function RideCamera({ hop, look }: { hop: Hop | null; look: RefObject<THREE.Vect
 
 /** The active beam as a soft tube of light, so a camera riding it can see what it is sitting on. */
 function Beam({ id, tone }: { id: Exclude<NodeId, "hub">; tone: Tone }) {
+  // A specialist's beam glows in that specialist's colour; the packet on it keeps the hop's tone.
+  const colour = id in SPECIALIST ? SPECIALIST[id as keyof typeof SPECIALIST].colour : TONE[tone];
   return (
     <mesh>
       <tubeGeometry key={id} args={[CURVES[id], 64, 0.03, 8, false]} />
-      <meshBasicMaterial color={TONE[tone]} transparent opacity={0.4} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+      <meshBasicMaterial color={colour} transparent opacity={0.4} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
     </mesh>
   );
 }
 
 const TITLE = Object.fromEntries((Object.keys(NODES) as NodeId[]).map((id) => [id, NODES[id].title])) as Record<NodeId, string>;
 
-/** What the rider is carrying and where to, as flat text over the canvas (cards would fill the view up close). */
-function RideHud({ hop, animKey, landed, onReadBrief }: { hop: Hop | null; animKey: number; landed: boolean; onReadBrief?: (e: React.MouseEvent) => void }) {
+/** Who sits at the far end of a hop, as the rider's panel describes them. */
+function whoIs(id: NodeId): { name: string; tag: string; job: string; colour?: string } {
+  if (id in SPECIALIST) {
+    const sp = SPECIALIST[id as keyof typeof SPECIALIST];
+    return { name: sp.name, tag: ROLE[id]?.tag ?? "Specialist", job: `It ${sp.job}.`, colour: sp.colour };
+  }
+  if (id === "coingecko") return { name: "CoinGecko API", tag: "Evidence source", job: "Every figure in the brief cites one of its responses.", colour: "#8dc63f" };
+  if (id === "solana") return { name: "Solana", tag: "Payments and on-chain reads", job: "Holds the Budget escrow that pays specialists; mint accounts are read here.", colour: "#9b7bff" };
+  if (id === "browser") return { name: "Your browser", tag: "The reader", job: "Receives the composed, checked brief.", colour: "#3ccf91" };
+  return { name: "Researcher", tag: "Our agent", job: "Runs the CoinGecko workflow and checks every figure.", colour: "#9b7bff" };
+}
+
+/** The far end's name, pinned in the scene so the rider can see who they are flying towards. */
+function RideTag({ id }: { id: NodeId }) {
+  const portal = useContext(Portal);
+  const who = whoIs(id);
+  const [x, y, z] = NODES[id].pos;
+  return (
+    <Html {...(portal ? { portal: portal as RefObject<HTMLElement> } : {})} position={[x, y + 0.72, z]} center zIndexRange={[35, 25]} style={{ pointerEvents: "none" }}>
+      <div className="ride-tag" style={{ ["--who" as string]: who.colour }}>
+        <span className="ride-tag-dot" aria-hidden="true" />
+        {who.name}
+      </div>
+    </Html>
+  );
+}
+
+/** What the rider is carrying, where to, who is there and why, as flat text over the canvas (cards would fill the view up close). */
+function RideHud({
+  hop,
+  animKey,
+  landed,
+  caption,
+  far,
+  onReadBrief,
+}: {
+  hop: Hop | null;
+  animKey: number;
+  landed: boolean;
+  caption: string | null;
+  far: { id: NodeId; node: NodeState } | null;
+  onReadBrief?: (e: React.MouseEvent) => void;
+}) {
+  const who = far ? whoIs(far.id) : null;
   return (
     <div className="ride-hud">
       <AnimatePresence mode="wait">
@@ -419,9 +549,21 @@ function RideHud({ hop, animKey, landed, onReadBrief }: { hop: Hop | null; animK
               {TITLE[hop.from]} <span aria-hidden="true">→</span><span className="sr-only">to</span> {TITLE[hop.to]}
             </div>
             <div className={`hop-chip chip-${hop.tone}`}>{hop.label.length > 90 ? hop.label.slice(0, 89) + "…" : hop.label}</div>
+            {caption && <p className="ride-caption">{caption}</p>}
           </motion.div>
         )}
       </AnimatePresence>
+      {who && far && !landed && (
+        <div className="ride-who" style={{ ["--who" as string]: who.colour }}>
+          <div className="ride-who-head">
+            <span className="ride-tag-dot" aria-hidden="true" />
+            <strong>{who.name}</strong>
+            <span className="ride-who-tag">{who.tag}</span>
+          </div>
+          <div className="ride-who-job">{who.job}</div>
+          {far.node.lines.length > 0 && <div className="ride-who-state">{far.node.lines.slice(0, 3).join(" · ")}</div>}
+        </div>
+      )}
       {landed && (
         <motion.a
           href="#brief"
@@ -442,6 +584,7 @@ export default function FlowScene({
   state,
   current,
   animKey,
+  event,
   ride = false,
   lite = false,
   onReadBrief,
@@ -449,6 +592,8 @@ export default function FlowScene({
   state: FlowState;
   current: Hop | null;
   animKey: number;
+  /** The stored event behind `current`, for the ride caption. */
+  event?: Stamped | null;
   /** First-person camera that rides each hop's beam (#102). */
   ride?: boolean;
   /** Phones: no post-processing, fewer stars and particles, capped pixel ratio. */
@@ -460,6 +605,9 @@ export default function FlowScene({
   const landed = ride && current?.to === "browser" && state.nodes.browser.status === "done";
   // Where the rider looks, kept across hops so a new hop turns the head instead of snapping it.
   const look = useRef<THREE.Vector3 | null>(null);
+  const farId: NodeId | null = active ? active.id : null;
+  const far = farId ? { id: farId, node: state.nodes[farId] } : null;
+  const caption = ride && event ? explain(event, state) : null;
   return (
     <div className="flow3d-shell">
     <div className={`flow3d${ride ? " flow3d-ride" : ""}`} role="img" aria-label={ride ? "Agent flow, riding the beam with each data packet" : "Agent flow, 3D"} ref={wrap}>
@@ -486,6 +634,7 @@ export default function FlowScene({
         <Screen node={state.nodes.browser} still={ride} />
         {current && <Packet key={animKey} hop={current} ride={ride} />}
         <HopLabel hop={current} animKey={animKey} />
+        {ride && farId && <RideTag id={farId} />}
         {ride ? <RideCamera key={animKey} hop={current} look={look} /> : <CameraDrift />}
         {!lite && (
           <EffectComposer>
@@ -497,7 +646,7 @@ export default function FlowScene({
       </Riding.Provider>
       </Portal.Provider>
     </div>
-      {ride && <RideHud hop={current} animKey={animKey} landed={landed} {...(onReadBrief ? { onReadBrief } : {})} />}
+      {ride && <RideHud hop={current} animKey={animKey} landed={landed} caption={caption} far={far} {...(onReadBrief ? { onReadBrief } : {})} />}
     </div>
   );
 }

@@ -237,3 +237,18 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .xc-table td.xc-fig, .xc-table td.xc-agree { grid-column: 1 / -1; }
   .xc-why { max-width: none; }
 }
+/* Ride the beam: who is at the far end of the hop, and what the hop is doing (#102 follow-up). */
+.ride-caption { margin: 2px 0 0; max-width: 520px; font-size: 13px; line-height: 1.45; color: #e8ecff; background: rgba(7, 11, 24, 0.86); padding: 7px 10px; border-radius: 8px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); }
+.ride-tag { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 12px; font-weight: 600; color: #fff; padding: 3px 10px; border-radius: 999px; background: rgba(7, 11, 24, 0.75); border: 1px solid var(--who, #9b7bff); }
+.ride-tag-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--who, #9b7bff); box-shadow: 0 0 8px var(--who, #9b7bff); flex: none; }
+.ride-who { align-self: flex-start; max-width: min(92%, 420px); padding: 9px 12px; border-radius: 10px; background: rgba(7, 11, 24, 0.78); border-left: 3px solid var(--who, #9b7bff); color: #e8ecff; font-size: 12.5px; line-height: 1.4; }
+.ride-who-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 14px; }
+.ride-who-tag { font-size: 11px; color: #aab3d6; border: 1px solid #2c3760; border-radius: 999px; padding: 1px 7px; }
+.ride-who-job { margin-top: 3px; color: #c9d0ee; }
+.ride-who-state { margin-top: 3px; font-family: var(--mono, ui-monospace, monospace); font-size: 11.5px; color: #9fe8c4; }
+@media (max-width: 640px) {
+  /* Phones keep the scene visible: a three-line caption, and the route already names who is there. */
+  .ride-caption { font-size: 11.5px; padding: 5px 8px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .ride-who { display: none; }
+  .ride-tag { font-size: 10.5px; }
+}

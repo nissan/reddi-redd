@@ -151,7 +151,7 @@ export function RunView({ id }: { id: string }) {
 
       <section className="stage">
         <div className="flow-wrap">
-          <FlowStage state={state} current={current} animKey={shown} onRideChange={onRideChange} onReadBrief={readBrief} />
+          <FlowStage state={state} current={current} animKey={shown} event={shown > 0 ? events[shown - 1] : null} onRideChange={onRideChange} onReadBrief={readBrief} />
           {nextBeat?.compressedFromMs && replay?.playing && (
             <div className="thinking">specialist thinking: {(nextBeat.compressedFromMs / 1000).toFixed(1)} s real time, compressed</div>
           )}

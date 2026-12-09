@@ -10,6 +10,7 @@ import dynamic from "next/dynamic";
 import { useReducedMotion } from "motion/react";
 import type { FlowState, Hop } from "../lib/client/flow.ts";
 import { FlowView } from "./FlowView.tsx";
+import type { Stamped } from "../src/events.ts";
 
 type Props = { state: FlowState; current: Hop | null; animKey: number };
 
@@ -38,7 +39,7 @@ class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, {
 
 type View = "2d" | "3d" | "ride";
 
-export function FlowStage({ onRideChange, onReadBrief, ...props }: Props & { onRideChange?: (riding: boolean) => void; onReadBrief?: (e: React.MouseEvent) => void }) {
+export function FlowStage({ onRideChange, onReadBrief, event, ...props }: Props & { event?: Stamped | null; onRideChange?: (riding: boolean) => void; onReadBrief?: (e: React.MouseEvent) => void }) {
   const reduced = useReducedMotion();
   const [mode, setMode] = useState<"pending" | "3d" | "2d">("pending");
   const [narrow, setNarrow] = useState(false);
@@ -66,7 +67,7 @@ export function FlowStage({ onRideChange, onReadBrief, ...props }: Props & { onR
     <div className="flow-stage">
       {view !== "2d" ? (
         <Fallback fallback={flat}>
-          <FlowScene {...props} ride={riding} lite={narrow} {...(onReadBrief ? { onReadBrief } : {})} />
+          <FlowScene {...props} event={event ?? null} ride={riding} lite={narrow} {...(onReadBrief ? { onReadBrief } : {})} />
         </Fallback>
       ) : (
         flat

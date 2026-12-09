@@ -2455,6 +2455,36 @@
         "planning/graph.json",
         "docs/issues/*"
       ]
+    },
+    {
+      "id": "2026-12-10-ride-specialists",
+      "source": "Owner on 10 December 2026 (09:46 Sydney), after checking the live ride-the-beam view: riding the beam to the specialist agents does not say what is happening and they all look the same; they should be more differentiated.",
+      "asks": [
+        {
+          "id": "ride-specialists",
+          "summary": "While riding the beam, say what each hop is doing and make each specialist agent visually distinct."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "ride-specialists",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/102",
+          "body_sha256": "a7dc1961949bb274bb5b44173ecb6b7e7f30218c819191c70b3e49f9f7aba86b"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 102 follow-up",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/102",
+      "owned_paths": [
+        "components/FlowScene.tsx",
+        "components/FlowStage.tsx",
+        "app/runs/[[]id]/RunView.tsx",
+        "lib/client/flow.ts",
+        "test/ride-story.test.ts",
+        "app/globals.css",
+        "planning/intake.json"
+      ]
     }
   ]
 }
