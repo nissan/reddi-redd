@@ -18,9 +18,9 @@ type Pick =
   | { kind: "sentence"; role: string; sentence: ViewSentence }
   | { kind: "observation"; id: string };
 
-const STATUS_LABEL: Record<AnswerStatus, string> = { clear: "Clear", caution: "Caution", unknown: "Unknown" };
+export const STATUS_LABEL: Record<AnswerStatus, string> = { clear: "Clear", caution: "Caution", unknown: "Unknown" };
 
-function short(s: string, head = 4, tail = 4): string {
+export function short(s: string, head = 4, tail = 4): string {
   return s.length > head + tail + 1 ? `${s.slice(0, head)}…${s.slice(-tail)}` : s;
 }
 
@@ -38,7 +38,7 @@ function evidenceLabel(view: View): string {
   return "Live CoinGecko data";
 }
 
-function sourceName(o: ViewObservation): string {
+export function sourceName(o: ViewObservation): string {
   if (o.derivation) return "Derived from CoinGecko figures";
   if (o.endpoint.startsWith("/onchain")) return "CoinGecko onchain (GeckoTerminal)";
   if (o.endpoint.startsWith("solana-rpc")) return "Solana RPC (mint account)";
@@ -109,7 +109,7 @@ function receiptState(c: ViewCharge): string {
 }
 
 /** One step of the payments table: who was hired, what they used, what it cost, and the receipt check. */
-function ChargeStep({ c, budget, cluster }: { c: ViewCharge; budget?: string; cluster: string }) {
+export function ChargeStep({ c, budget, cluster }: { c: ViewCharge; budget?: string; cluster: string }) {
   const { check, run } = useVerify(c, budget);
   return (
     <>
@@ -159,7 +159,7 @@ function ChargeRow({ c, budget, cluster }: { c: ViewCharge; budget?: string; clu
   );
 }
 
-function ObservationCard({ o }: { o: ViewObservation }) {
+export function ObservationCard({ o }: { o: ViewObservation }) {
   return (
     <div className="obs">
       <div className="obs-head"><b>{o.id}</b> {o.metric.replace(/_/g, " ")} <span className="obs-value">{o.readable}</span></div>
