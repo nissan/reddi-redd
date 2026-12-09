@@ -1,1 +1,161 @@
-{}
+{
+  "source": "model",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "components": [
+    {
+      "id": "root",
+      "component": "DueDiligenceBrief",
+      "asset": {
+        "@path": "/asset"
+      },
+      "glance": [
+        "gm1",
+        "gl1",
+        "gs1"
+      ],
+      "visuals": {
+        "market": [
+          "mv1"
+        ],
+        "liquidity": [
+          "lv1",
+          "lv2"
+        ],
+        "safety": [
+          "sv1",
+          "sv2"
+        ]
+      }
+    },
+    {
+      "id": "gm1",
+      "component": "ResultHero",
+      "figure": {
+        "@path": "/observations/M2"
+      },
+      "label": "Price",
+      "trend": [
+        {
+          "@path": "/observations/M5"
+        },
+        {
+          "@path": "/observations/M7"
+        }
+      ]
+    },
+    {
+      "id": "gl1",
+      "component": "ResultHero",
+      "figure": {
+        "@path": "/observations/L1"
+      },
+      "label": "Deepest Pool Reserve"
+    },
+    {
+      "id": "gs1",
+      "component": "AuthorityChecks",
+      "items": [
+        {
+          "@path": "/observations/S1"
+        },
+        {
+          "@path": "/observations/S2"
+        }
+      ]
+    },
+    {
+      "id": "mv1",
+      "component": "FigureTiles",
+      "items": [
+        {
+          "@path": "/observations/M2"
+        },
+        {
+          "@path": "/observations/M3"
+        },
+        {
+          "@path": "/observations/M4"
+        }
+      ]
+    },
+    {
+      "id": "lv1",
+      "component": "PoolBars",
+      "items": [
+        {
+          "@path": "/observations/L1"
+        },
+        {
+          "@path": "/observations/L5"
+        },
+        {
+          "@path": "/observations/L6"
+        },
+        {
+          "@path": "/observations/L7"
+        },
+        {
+          "@path": "/observations/L8"
+        },
+        {
+          "@path": "/observations/L9"
+        },
+        {
+          "@path": "/observations/L10"
+        },
+        {
+          "@path": "/observations/L11"
+        },
+        {
+          "@path": "/observations/L12"
+        },
+        {
+          "@path": "/observations/L13"
+        },
+        {
+          "@path": "/observations/L14"
+        },
+        {
+          "@path": "/observations/L15"
+        }
+      ]
+    },
+    {
+      "id": "lv2",
+      "component": "FigureTiles",
+      "items": [
+        {
+          "@path": "/observations/L1"
+        },
+        {
+          "@path": "/observations/L2"
+        },
+        {
+          "@path": "/observations/L24"
+        }
+      ]
+    },
+    {
+      "id": "sv1",
+      "component": "HolderConcentration",
+      "top10": {
+        "@path": "/observations/S4"
+      },
+      "largest": {
+        "@path": "/observations/S6"
+      },
+      "holders": {
+        "@path": "/observations/S3"
+      }
+    },
+    {
+      "id": "sv2",
+      "component": "ScoreGauge",
+      "score": {
+        "@path": "/observations/S5"
+      },
+      "label": "GeckoTerminal Score"
+    }
+  ],
+  "composedAt": "2026-12-09T03:40:54.105Z"
+}
