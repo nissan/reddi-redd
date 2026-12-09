@@ -2044,7 +2044,7 @@
           "ask": "reddi-ui-visuals",
           "disposition": "issue",
           "issue": "https://github.com/nissan/reddi-redd/issues/74",
-          "body_sha256": "3adceeaa34bcc81795098ab804e42718195450faf06f24ef86e2a58215d670a9"
+          "body_sha256": "344409c3efc830a78ffab1f92ae15307fa84a0ebe1f02b239cc11889b28dfb2e"
         }
       ],
       "state": "working",
