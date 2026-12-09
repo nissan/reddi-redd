@@ -35,7 +35,12 @@ export type RunEvent =
   /** Stock comparison (issue #57): one mint account read from Solana mainnet, no payment. */
   | { type: "mint.read"; mint: string; found: boolean; ms: number }
   | { type: "wrappers.compared"; rwaId: string; name: string; symbol: string; wrappers: WrapperRow[]; closest: string | null; passed: number; withheld: number; reasons: string[] }
-  | { type: "run.finished"; ok: boolean; error?: string; totalChargedUsdc: string };
+  | { type: "run.finished"; ok: boolean; error?: string; totalChargedUsdc: string }
+  /**
+   * The Researcher composed the brief UI and returned it to the browser (#87). Not stored:
+   * the web API derives it from the finished run when it serves the brief (src/delivery.ts).
+   */
+  | { type: "brief.delivered"; format: "view" | "markdown"; answers: number; sentences: number; figures: number; receipts: number };
 
 /** One Solana wrapper of a tokenized stock as the run view shows it; null means CoinGecko had no figure. */
 export interface WrapperRow {

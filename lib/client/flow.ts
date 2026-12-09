@@ -5,7 +5,7 @@
  */
 import type { Stamped } from "../../src/events.ts";
 
-export type NodeId = "hub" | "market" | "liquidity" | "safety" | "composer" | "coingecko" | "solana";
+export type NodeId = "hub" | "market" | "liquidity" | "safety" | "composer" | "coingecko" | "solana" | "browser";
 export type Tone = "info" | "ok" | "pay" | "fail";
 
 export interface Hop {
@@ -52,14 +52,30 @@ export function hop(e: Stamped): Hop | null {
         tone: paid && !e.receiptVerified ? "fail" : paid ? "pay" : "ok",
       };
     }
+    case "brief.delivered":
+      return { from: "hub", to: "browser", label: e.format === "view" ? "composed brief UI → your browser" : "composed brief → your browser", tone: "ok" };
     default:
       return null;
   }
 }
 
+export const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+/** What the Researcher handed to the browser, counted from the view served (#87); empty for a Markdown-only brief. */
+export function deliveredContents(e: Extract<Stamped, { type: "brief.delivered" }>): string {
+  if (e.format === "markdown") return "";
+  return [e.answers ? plural(e.answers, "answer") : "", e.sentences ? plural(e.sentences, "checked sentence") : "", e.figures ? plural(e.figures, "cited figure") : ""].filter(Boolean).join(" · ");
+}
+
+/** The event list's line for the hand-off. */
+export function deliveredSentence(e: Extract<Stamped, { type: "brief.delivered" }>): string {
+  const c = deliveredContents(e);
+  return `Researcher composed the brief${e.format === "view" ? ` UI from the reddi-ui catalog${c ? ` (${c})` : ""}` : ""} and sent it to your browser: report ready`;
+}
+
 export function initialNodes(): Record<NodeId, NodeState> {
   const n = (lines: string[] = []): NodeState => ({ status: "idle", lines });
-  return { hub: n(), market: n(), liquidity: n(), safety: n(), composer: n(), coingecko: n(), solana: n() };
+  return { hub: n(), market: n(), liquidity: n(), safety: n(), composer: n(), coingecko: n(), solana: n(), browser: n() };
 }
 
 export interface FlowState {
@@ -74,6 +90,8 @@ export interface FlowState {
   /** "stock" for a tokenized stock comparison (issue #57): no specialist is hired. */
   kind?: "token" | "stock";
   mintReads?: number;
+  /** Set once the Researcher has handed the composed brief to the browser (#87). */
+  delivered?: { answers: number; sentences: number; figures: number; format: "view" | "markdown" };
 }
 
 /** State of every node after the first `count` events. */
@@ -160,7 +178,17 @@ export function fold(events: Stamped[], count = events.length): FlowState {
         s.nodes.hub.status = e.ok ? "done" : "failed";
         s.nodes.hub.lines = [e.ok ? (s.kind === "stock" ? "comparison ready" : "brief ready") : "run failed", s.kind === "stock" ? "nothing paid" : `charged ${e.totalChargedUsdc} USDC`];
         for (const a of AGENTS) if (s.nodes[a].status === "busy") s.nodes[a].status = "failed";
+        if (!e.ok) s.nodes.browser.lines = ["no brief sent"];
         if (s.nodes.composer.status === "idle" && s.settlement === "none") s.nodes.composer.lines = ["paid runs only"];
+        break;
+      case "brief.delivered":
+        s.delivered = { answers: e.answers, sentences: e.sentences, figures: e.figures, format: e.format };
+        s.nodes.hub.lines = [s.kind === "stock" ? "comparison composed" : "brief UI composed", ...s.nodes.hub.lines.slice(1, 2)];
+        s.nodes.browser.status = "done";
+        s.nodes.browser.lines =
+          e.format === "view" && (e.answers || e.figures)
+            ? ["report ready", [e.answers ? plural(e.answers, "answer") : "", e.figures ? plural(e.figures, "figure") : ""].filter(Boolean).join(" · ")]
+            : ["report ready"];
         break;
     }
   }
