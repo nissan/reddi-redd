@@ -2157,6 +2157,32 @@
         "docs/demo/DEMO-SCRIPT.md",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-09-market-prose-supply",
+      "source": "Owner on 9 December 2026: standing rule that asks are for the submission, plus 'merge PRs when ready'; coordinator relayed the follow-up after live run 9906f133 showed no market prose for the new supply evidence.",
+      "asks": [
+        {
+          "id": "2026-12-09-market-prose-supply",
+          "summary": "Have the Market specialist write cited findings on circulating/total supply, circulating share, FDV and CoinGecko categories (prompt-only change), merge when green and verify on a live run."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "2026-12-09-market-prose-supply",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/80",
+          "body_sha256": "5556760626fe2fb347371d9a627c7c32ec87e6e67b62224bf00d8e10026d2690"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 80",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/80",
+      "owned_paths": [
+        "providers/config/market.devnet.json",
+        "providers/config/market.mainnet.json",
+        "planning/intake.json"
+      ]
     }
   ]
 }
