@@ -2351,7 +2351,8 @@
         "planning/intake.json",
         "planning/graph.json",
         "docs/issues/*",
-        "docs/*"
+        "docs/*",
+        "scripts/crosscheck-probe.mts"
       ]
     }
   ]
