@@ -1868,6 +1868,33 @@
       ]
     },
     {
+      "id": "2026-12-09-concierge-repair-turn",
+      "source": "Owner on 9 December 2026 (11:45 Sydney) asked to merge the concierge and switch on its model; the live check after the key was set showed 2 of 3 model answers rejected by the claim checks for uncited numbers.",
+      "asks": [
+        {
+          "id": "concierge-model-answers",
+          "summary": "Make more concierge answers model-composed: clearer citation rule in the prompt and one repair turn that names the failed checks, with the same checks on the second answer and the rule-based fallback kept."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "concierge-model-answers",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/82",
+          "body_sha256": "d46b196c79a3379d924f66943f0c64f4cf44f51e826c73320fe90d0489db7db4"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 82",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/82",
+      "owned_paths": [
+        "src/a2ui/concierge.ts",
+        "lib/server/concierge.ts",
+        "test/a2ui.test.ts",
+        "planning/intake.json"
+      ]
+    },
+    {
       "id": "2026-12-09-reddi-ui-catalog",
       "source": "Owner on 9 December 2026 (11:25 Sydney) set the standing rule that everything he asks is for the submission unless he says otherwise, and asked for the threads needed to deliver the shared agent-renderable UI; the project coordinator assigned #74 (catalog) and #75 (web renderer) to this thread. Package home nissan/reddi-ui under @redditech was his 9 Dec decision recorded in #74.",
       "asks": [
