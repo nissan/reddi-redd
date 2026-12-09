@@ -73,6 +73,10 @@ test("SC-038-05: answers travel as A2UI 1.0 createSurface, updateComponents, upd
   assert.ok(msgs.every((m) => m.version === "1.0"));
   const create = msgs[0]!;
   assert.ok("createSurface" in create && create.createSurface.catalogId === CATALOG_ID);
+  // A2UI 1.0 metadata is a strict object: only extensions.<identifier> is allowed.
+  assert.deepEqual(Object.keys(create.createSurface.metadata ?? {}), ["extensions"]);
+  assert.deepEqual(create.createSurface.metadata?.extensions, { reddi_redd: { question: "q" } });
+  assert.ok("createSurface" in toMessages("s2", comps, model)[0]! && Object.keys((toMessages("s2", comps, model)[0] as { createSurface: { metadata: object } }).createSurface.metadata).length === 0);
   const data = msgs[2]!;
   assert.ok("updateDataModel" in data);
   const value = data.updateDataModel.value as Record<string, unknown>;
@@ -92,4 +96,6 @@ test("the published catalog is an A2UI 1.0 catalog listing every component", () 
   assert.equal(doc.catalogId, CATALOG_ID);
   assert.deepEqual(Object.keys(doc.components).sort(), ["CitationList", "Column", "CostSummary", "FigureTiles", "ObservationPanel", "PaymentSteps", "Text", "VerdictCard"]);
   assert.equal(doc.$defs.anyComponent.oneOf.length, 8);
+  assert.deepEqual(Object.keys(doc.functions).sort(), ["openExplorerLink", "verifyReceipt"]);
+  assert.ok(Object.values(doc.functions).every((f) => f.allowedCallers === "rendererOnly"), "agents can place actions, never call them");
 });
