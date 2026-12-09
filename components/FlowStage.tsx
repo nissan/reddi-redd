@@ -2,6 +2,8 @@
 /**
  * Picks the flow view: the 3D scene where WebGL is available and the reader has
  * not asked for reduced motion, otherwise the 2D SVG. Both draw the same state.
+ * "Ride the beam" (#102) is the 3D scene with a first-person camera on each hop's beam;
+ * it is never the default.
  */
 import { Component, useEffect, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
@@ -34,11 +36,14 @@ class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, {
   }
 }
 
-export function FlowStage(props: Props) {
+type View = "2d" | "3d" | "ride";
+
+export function FlowStage({ onRideChange, onReadBrief, ...props }: Props & { onRideChange?: (riding: boolean) => void; onReadBrief?: (e: React.MouseEvent) => void }) {
   const reduced = useReducedMotion();
   const [mode, setMode] = useState<"pending" | "3d" | "2d">("pending");
-  const [forced2d, setForced2d] = useState(false);
   const [narrow, setNarrow] = useState(false);
+  // null = the default for this screen: 3D on wide screens, 2D on phones.
+  const [picked, setPicked] = useState<View | null>(null);
   useEffect(() => {
     // Phones get the portrait 2D layout by default; the 3D scene is too small to read there.
     const mq = window.matchMedia("(max-width: 640px)");
@@ -48,14 +53,20 @@ export function FlowStage(props: Props) {
     setMode(webglAvailable() ? "3d" : "2d");
     return () => mq.removeEventListener("change", sync);
   }, []);
-  const [forced3d, setForced3d] = useState(false);
   const flat = <FlowView {...props} compact={narrow} />;
-  const use3d = mode === "3d" && !reduced && (narrow ? forced3d : !forced2d);
+  // Reduced motion or no WebGL: the 2D view only, and no 3D or ride option (#102 SC-043-04).
+  const canMove = mode === "3d" && !reduced;
+  const view: View = !canMove ? "2d" : picked ?? (narrow ? "2d" : "3d");
+  const riding = view === "ride";
+  useEffect(() => {
+    onRideChange?.(riding);
+  }, [riding, onRideChange]);
+  const pick = (v: View) => setPicked(v);
   return (
     <div className="flow-stage">
-      {use3d ? (
+      {view !== "2d" ? (
         <Fallback fallback={flat}>
-          <FlowScene {...props} />
+          <FlowScene {...props} ride={riding} lite={narrow} {...(onReadBrief ? { onReadBrief } : {})} />
         </Fallback>
       ) : (
         flat
@@ -64,10 +75,14 @@ export function FlowStage(props: Props) {
         <div><span className="legend-dot ours" /> <strong>Researcher: our agent.</strong> It runs the CoinGecko workflow and checks every figure in the brief.</div>
         <div><span className="legend-dot rap" /> <strong>Specialists: hired through the Reddi Agent Protocol</strong> for each run. Any of them can be swapped for a better agent without changing the Researcher&apos;s workflow.</div>
       </div>
-      {mode === "3d" && !reduced && (
-        <button className="view-toggle" onClick={() => (narrow ? setForced3d((v) => !v) : setForced2d((v) => !v))} aria-pressed={use3d}>
-          {use3d ? "2D view" : "3D view"}
-        </button>
+      {canMove && (
+        <div className="view-toggle" role="group" aria-label="Flow view">
+          {(["2d", "3d", "ride"] as const).map((v) => (
+            <button key={v} type="button" onClick={() => pick(v)} aria-pressed={view === v}>
+              {v === "2d" ? "2D" : v === "3d" ? "3D" : "Ride the beam"}
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );

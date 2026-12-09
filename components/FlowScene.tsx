@@ -11,6 +11,7 @@ import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 import { AnimatePresence, motion } from "motion/react";
 import * as THREE from "three";
 import { LOGO, ROLE, type FlowState, type Hop, type NodeId, type NodeState, type Tone } from "../lib/client/flow.ts";
+import { RIDE_FOV, RIDE_TRAVEL_S, homePose, landingPose, rideProgress, ridePose, smoothing } from "../lib/client/ride.ts";
 
 type Vec = [number, number, number];
 
@@ -20,6 +21,9 @@ type Vec = [number, number, number];
  * empty; a fixed portal avoids that.
  */
 const Portal = createContext<RefObject<HTMLDivElement | null> | null>(null);
+
+/** Riding the beam (#102): the camera is close to the nodes, so their floating cards give way to a flat HUD. */
+const Riding = createContext(false);
 
 const NODES: Record<NodeId, { pos: Vec; title: string; sub: string; kind: "hub" | "agent" | "data" | "chain" | "screen" }> = {
   hub: { pos: [0, 0, 0], title: "Researcher", sub: "runs the CoinGecko workflow", kind: "hub" },
@@ -85,6 +89,8 @@ function Link({ id, active, tone }: { id: Exclude<NodeId, "hub">; active: boolea
 
 function Card({ id, node }: { id: NodeId; node: NodeState }) {
   const portal = useContext(Portal);
+  const riding = useContext(Riding);
+  if (riding) return null;
   const def = NODES[id];
   const below = def.kind === "chain" || id === "liquidity" || id === "composer";
   return (
@@ -152,7 +158,7 @@ function Agent({ id, node }: { id: NodeId; node: NodeState }) {
   );
 }
 
-function Hub({ node }: { node: NodeState }) {
+function Hub({ node, lite }: { node: NodeState; lite: boolean }) {
   const shell = useRef<THREE.Mesh>(null);
   const core = useStatusColour(node.status);
   useFrame((_, dt) => {
@@ -170,7 +176,7 @@ function Hub({ node }: { node: NodeState }) {
         <icosahedronGeometry args={[0.72, 1]} />
         <meshBasicMaterial color="#9b7bff" wireframe transparent opacity={0.45} toneMapped={false} />
       </mesh>
-      <Sparkles count={40} scale={2.2} size={2} speed={0.4} color="#9b7bff" opacity={0.6} />
+      <Sparkles count={lite ? 16 : 40} scale={2.2} size={2} speed={0.4} color="#9b7bff" opacity={0.6} />
     </group>
   );
 }
@@ -228,18 +234,18 @@ function Vault({ node }: { node: NodeState }) {
 }
 
 /** One glowing packet per hop, travelling the link in the hop's direction, then a ripple where it lands. */
-function Packet({ hop }: { hop: Hop }) {
+function Packet({ hop, ride }: { hop: Hop; ride: boolean }) {
   const link = linkOf(hop);
   const mesh = useRef<THREE.Mesh>(null);
   const ripple = useRef<THREE.Mesh>(null);
   const t0 = useRef<number | null>(null);
   const colour = TONE[hop.tone];
-  const DURATION = 0.9;
+  const DURATION = ride ? RIDE_TRAVEL_S : 0.9;
   useFrame(({ clock }) => {
     if (!link || !mesh.current) return;
     if (t0.current === null) t0.current = clock.elapsedTime;
     const t = Math.min(1, (clock.elapsedTime - t0.current) / DURATION);
-    const eased = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+    const eased = ride ? rideProgress(clock.elapsedTime - t0.current) : t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
     mesh.current.position.copy(CURVES[link.id].getPoint(link.reverse ? 1 - eased : eased));
     mesh.current.visible = t < 1;
     if (ripple.current) {
@@ -253,9 +259,9 @@ function Packet({ hop }: { hop: Hop }) {
   const land = NODES[link.reverse ? "hub" : link.id].pos;
   return (
     <>
-      <Trail width={1.1} length={5} color={colour} attenuation={(w) => w * w}>
+      <Trail width={ride ? 0.25 : 1.1} length={ride ? 2 : 5} color={colour} attenuation={(w) => w * w}>
         <mesh ref={mesh} position={CURVES[link.id].getPoint(link.reverse ? 1 : 0)}>
-          <sphereGeometry args={[0.1, 24, 24]} />
+          {ride ? <octahedronGeometry args={[0.04, 0]} /> : <sphereGeometry args={[0.1, 24, 24]} />}
           <meshBasicMaterial color={colour} toneMapped={false} />
         </mesh>
       </Trail>
@@ -269,8 +275,10 @@ function Packet({ hop }: { hop: Hop }) {
 
 function HopLabel({ hop, animKey }: { hop: Hop | null; animKey: number }) {
   const portal = useContext(Portal);
+  const riding = useContext(Riding);
   const link = hop ? linkOf(hop) : null;
   const at = link ? CURVES[link.id].getPoint(0.5) : null;
+  if (riding) return null;
   return (
     <Html {...(portal ? { portal: portal as RefObject<HTMLElement> } : {})} position={at ?? [0, 0, 0]} center zIndexRange={[40, 30]} style={{ pointerEvents: "none" }}>
       <AnimatePresence mode="wait">
@@ -291,12 +299,15 @@ function HopLabel({ hop, animKey }: { hop: Hop | null; animKey: number }) {
   );
 }
 
+const SCREEN_YAW = -0.35;
+
 /** The reader's browser (#87): a screen that lights up when the Researcher hands it the composed brief. */
-function Screen({ node }: { node: NodeState }) {
+function Screen({ node, still }: { node: NodeState; still: boolean }) {
   const glow = useStatusColour(node.status === "done" ? "done" : "idle");
   const frame = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
-    if (frame.current) frame.current.rotation.y = -0.35 + Math.sin(clock.elapsedTime * 0.6) * 0.06;
+    // Held square while riding, so the landing meets the screen head on.
+    if (frame.current) frame.current.rotation.y = SCREEN_YAW + (still ? 0 : Math.sin(clock.elapsedTime * 0.6) * 0.06);
   });
   const lines = node.status === "done" ? [0.16, 0.02, -0.12] : [];
   return (
@@ -328,7 +339,7 @@ function Screen({ node }: { node: NodeState }) {
 
 /** A slow drift so the scene feels alive without ever hiding a label. */
 function CameraDrift() {
-  useFrame(({ camera, clock, size }) => {
+  useFrame(({ camera, clock, size }, dt) => {
     const t = clock.elapsedTime;
     // Narrow screens pull the camera back so all seven nodes stay in frame.
     const z = 8.4 * Math.max(1, 1.6 / (size.width / size.height));
@@ -336,43 +347,157 @@ function CameraDrift() {
     camera.position.x += (Math.sin(t * 0.12) * 1.1 - camera.position.x) * 0.02;
     camera.position.y += (Math.cos(t * 0.09) * 0.45 + 0.3 - camera.position.y) * 0.02;
     camera.lookAt(0, 0, 0);
+    easeFov(camera, 50, dt);
   });
   return null;
 }
 
-export default function FlowScene({ state, current, animKey }: { state: FlowState; current: Hop | null; animKey: number }) {
+function easeFov(camera: THREE.Camera, fov: number, dt: number) {
+  if (!(camera instanceof THREE.PerspectiveCamera) || Math.abs(camera.fov - fov) < 0.01) return;
+  camera.fov += (fov - camera.fov) * smoothing(dt, 4);
+  camera.updateProjectionMatrix();
+}
+
+/**
+ * Ride the beam (#102): the camera sits on the edge of the active beam, just behind the
+ * packet, and travels with it. Keyed by the hop, so each hop starts its own clock. Between
+ * hops it settles behind the Researcher; the browser hand-off ends inside the lit screen.
+ */
+function RideCamera({ hop, look }: { hop: Hop | null; look: RefObject<THREE.Vector3 | null> }) {
+  const link = hop ? linkOf(hop) : null;
+  const t0 = useRef<number | null>(null);
+  const home = useMemo(() => homePose(new THREE.Vector3(...NODES.hub.pos)), []);
+  const landing = useMemo(() => {
+    const [x, y, z] = NODES.browser.pos;
+    return landingPose(new THREE.Vector3(x, y - 0.03, z), SCREEN_YAW, 0.62);
+  }, []);
+  useFrame(({ camera, clock }, dt) => {
+    if (t0.current === null) t0.current = clock.elapsedTime;
+    const elapsed = clock.elapsedTime - t0.current;
+    let pose = home;
+    let rate = 3;
+    if (link) {
+      const s = rideProgress(elapsed);
+      pose = ridePose(CURVES[link.id], s, link.reverse);
+      rate = 9;
+      // After arriving at the browser, glide into the screen and stay there.
+      if (!link.reverse && link.id === "browser" && elapsed > RIDE_TRAVEL_S) {
+        pose = landing;
+        rate = 2.2;
+      }
+    }
+    const f = smoothing(dt, rate);
+    camera.position.lerp(pose.position, f);
+    look.current ??= pose.look.clone();
+    look.current.lerp(pose.look, f);
+    camera.lookAt(look.current);
+    easeFov(camera, RIDE_FOV, dt);
+  });
+  return null;
+}
+
+/** The active beam as a soft tube of light, so a camera riding it can see what it is sitting on. */
+function Beam({ id, tone }: { id: Exclude<NodeId, "hub">; tone: Tone }) {
+  return (
+    <mesh>
+      <tubeGeometry key={id} args={[CURVES[id], 64, 0.03, 8, false]} />
+      <meshBasicMaterial color={TONE[tone]} transparent opacity={0.4} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
+const TITLE = Object.fromEntries((Object.keys(NODES) as NodeId[]).map((id) => [id, NODES[id].title])) as Record<NodeId, string>;
+
+/** What the rider is carrying and where to, as flat text over the canvas (cards would fill the view up close). */
+function RideHud({ hop, animKey, landed, onReadBrief }: { hop: Hop | null; animKey: number; landed: boolean; onReadBrief?: (e: React.MouseEvent) => void }) {
+  return (
+    <div className="ride-hud">
+      <AnimatePresence mode="wait">
+        {hop && (
+          <motion.div key={animKey} className="ride-hud-hop" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+            <div className="ride-route">
+              {TITLE[hop.from]} <span aria-hidden="true">→</span><span className="sr-only">to</span> {TITLE[hop.to]}
+            </div>
+            <div className={`hop-chip chip-${hop.tone}`}>{hop.label.length > 90 ? hop.label.slice(0, 89) + "…" : hop.label}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {landed && (
+        <motion.a
+          href="#brief"
+          className="ride-landing"
+          onClick={onReadBrief}
+          initial={{ opacity: 0, scale: 0.94 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: RIDE_TRAVEL_S + 0.6, type: "spring", stiffness: 300, damping: 24 }}
+        >
+          <strong>Report ready</strong> · Read the brief ↓
+        </motion.a>
+      )}
+    </div>
+  );
+}
+
+export default function FlowScene({
+  state,
+  current,
+  animKey,
+  ride = false,
+  lite = false,
+  onReadBrief,
+}: {
+  state: FlowState;
+  current: Hop | null;
+  animKey: number;
+  /** First-person camera that rides each hop's beam (#102). */
+  ride?: boolean;
+  /** Phones: no post-processing, fewer stars and particles, capped pixel ratio. */
+  lite?: boolean;
+  onReadBrief?: (e: React.MouseEvent) => void;
+}) {
   const active = current ? linkOf(current) : null;
   const wrap = useRef<HTMLDivElement>(null);
+  const landed = ride && current?.to === "browser" && state.nodes.browser.status === "done";
+  // Where the rider looks, kept across hops so a new hop turns the head instead of snapping it.
+  const look = useRef<THREE.Vector3 | null>(null);
   return (
-    <div className="flow3d" role="img" aria-label="Agent flow, 3D" ref={wrap}>
+    <div className="flow3d-shell">
+    <div className={`flow3d${ride ? " flow3d-ride" : ""}`} role="img" aria-label={ride ? "Agent flow, riding the beam with each data packet" : "Agent flow, 3D"} ref={wrap}>
       <Portal.Provider value={wrap}>
-      <Canvas camera={{ position: [0, 0.3, 8.4], fov: 50 }} dpr={[1, 2]} gl={{ antialias: true, powerPreference: "high-performance" }}>
+      <Riding.Provider value={ride}>
+      <Canvas camera={{ position: [0, 0.3, 8.4], fov: 50 }} dpr={lite ? [1, 1.5] : [1, 2]} gl={{ antialias: !lite, powerPreference: "high-performance" }}>
         <color attach="background" args={["#070b18"]} />
-        <fog attach="fog" args={["#070b18", 9, 18]} />
+        <fog attach="fog" args={["#070b18", ride ? 6 : 9, 18]} />
         <ambientLight intensity={0.35} />
         <pointLight position={[0, 0, 3]} intensity={18} color="#9b7bff" />
         <directionalLight position={[4, 6, 5]} intensity={1.1} />
-        <Stars radius={40} depth={30} count={1800} factor={3} saturation={0} fade speed={0.6} />
+        <Stars radius={40} depth={30} count={lite ? 600 : 1800} factor={3} saturation={0} fade speed={ride ? 1.4 : 0.6} />
         {LINKS.map((id) => (
           <Link key={id} id={id} active={active?.id === id} {...(current ? { tone: current.tone } : {})} />
         ))}
-        <Hub node={state.nodes.hub} />
+        {ride && active && current && <Beam id={active.id} tone={current.tone} />}
+        <Hub node={state.nodes.hub} lite={lite} />
         <Card id="hub" node={state.nodes.hub} />
         {(["market", "liquidity", "safety", "composer"] as const).map((id) => (
           <Agent key={id} id={id} node={state.nodes[id]} />
         ))}
         <DataSource node={state.nodes.coingecko} />
         <Vault node={state.nodes.solana} />
-        <Screen node={state.nodes.browser} />
-        {current && <Packet key={animKey} hop={current} />}
+        <Screen node={state.nodes.browser} still={ride} />
+        {current && <Packet key={animKey} hop={current} ride={ride} />}
         <HopLabel hop={current} animKey={animKey} />
-        <CameraDrift />
-        <EffectComposer>
-          <Bloom mipmapBlur luminanceThreshold={0.25} intensity={1.15} radius={0.7} />
-          <Vignette eskil={false} offset={0.2} darkness={0.75} />
-        </EffectComposer>
+        {ride ? <RideCamera key={animKey} hop={current} look={look} /> : <CameraDrift />}
+        {!lite && (
+          <EffectComposer>
+            <Bloom mipmapBlur luminanceThreshold={0.25} intensity={ride ? 0.9 : 1.15} radius={0.7} />
+            <Vignette eskil={false} offset={0.2} darkness={0.75} />
+          </EffectComposer>
+        )}
       </Canvas>
+      </Riding.Provider>
       </Portal.Provider>
+    </div>
+      {ride && <RideHud hop={current} animKey={animKey} landed={landed} {...(onReadBrief ? { onReadBrief } : {})} />}
     </div>
   );
 }

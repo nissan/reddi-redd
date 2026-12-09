@@ -2354,6 +2354,38 @@
         "docs/*",
         "scripts/crosscheck-probe.mts"
       ]
+    },
+    {
+      "id": "2026-12-10-ride-the-beam",
+      "source": "Owner on 10 December 2026 (08:58 Sydney) asked whether animation and 3D motion could offer a first-person point of view that starts at the Researcher, rides the beam of light out to each API, blockchain or agent carrying the data packet, and lands on the browser UI.",
+      "asks": [
+        {
+          "id": "ride-the-beam",
+          "summary": "Add an optional first-person 3D view that rides each hop's beam with the data packet from the Researcher to each API, chain or agent and back, ending inside the browser screen, on live runs and replays, keeping the existing 3D/2D views as default and fallback, respecting reduced motion and staying light on phones."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "ride-the-beam",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/102",
+          "body_sha256": "a7dc1961949bb274bb5b44173ecb6b7e7f30218c819191c70b3e49f9f7aba86b"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 102",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/102",
+      "owned_paths": [
+        "components/FlowScene.tsx",
+        "components/FlowStage.tsx",
+        "lib/client/ride.ts",
+        "test/ride.test.ts",
+        "app/globals.css",
+        "app/theme.css",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/*"
+      ]
     }
   ]
 }
