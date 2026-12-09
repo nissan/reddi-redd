@@ -7,7 +7,7 @@ import { buildView } from "../src/view.ts";
 import type { Recording } from "../src/verify/recording.ts";
 import { CATALOG_ID, catalogDocument, dataModelOf, toMessages, validate, type Component } from "../src/a2ui/catalog.ts";
 import { checkProse } from "../src/a2ui/check.ts";
-import { checkModelComponents, parseModelReply, ruleAnswer, SUGGESTED } from "../src/a2ui/concierge.ts";
+import { checkModelComponents, repairPrompt, parseModelReply, ruleAnswer, SUGGESTED } from "../src/a2ui/concierge.ts";
 
 const rec = JSON.parse(readFileSync(new URL("../fixtures/runs/2026-12-06-jup-devnet.json", import.meta.url), "utf8")) as Recording;
 const payees = new Map(rec.providers.map((p) => [p.role, p.payee]));
@@ -98,4 +98,18 @@ test("the published catalog is an A2UI 1.0 catalog listing every component", () 
   assert.equal(doc.$defs.anyComponent.oneOf.length, 8);
   assert.deepEqual(Object.keys(doc.functions).sort(), ["openExplorerLink", "verifyReceipt"]);
   assert.ok(Object.values(doc.functions).every((f) => f.allowedCallers === "rendererOnly"), "agents can place actions, never call them");
+});
+
+test("a failed model answer gets one repair turn that names the failed checks", () => {
+  const raw = [
+    { id: "root", component: "Column", children: ["t"] },
+    { id: "t", component: "Text", text: "The brief cost 0.001438 USDC." },
+  ];
+  const first = checkModelComponents(raw, view);
+  assert.equal(first.ok, false);
+  const prompt = repairPrompt(first.ok ? [] : first.reasons);
+  assert.match(prompt, /0\.001438/);
+  assert.match(prompt, /JSON only/);
+  const fixed = checkModelComponents([raw[0], { ...raw[1], text: "The brief cost 0.001438 USDC [C1]." }], view);
+  assert.equal(fixed.ok, true, "citing C1 in the same sentence passes");
 });

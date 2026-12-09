@@ -77,12 +77,17 @@ export function modelPrompt(view: BriefView): string {
   return [
     `You answer questions about a finished due-diligence brief on ${view.asset.name} (${view.asset.symbol}) by composing UI from a fixed component catalog (A2UI 1.0).`,
     "Reply with JSON only: {\"components\": [...]} — a flat list, each {\"id\", \"component\", ...props}. One component must have id \"root\" and be a Column whose children list the other ids in order.",
-    "Rules: bind every figure with {\"@path\": ...}; never put a number into a component except Text. In Text, cite evidence as [S4] and state a number only when it equals an observation cited in that same sentence. Use C1 (total cost), C2 (specialists), C3 (data) to cite costs. Keep Text under 3 sentences. Use 2-5 components. Do not invent IDs.",
+    `Rules: bind every figure with {"@path": ...}; never put a number into a component except Text. Prefer to show figures with FigureTiles, CostSummary or PaymentSteps and keep Text to words. If a Text sentence states any number (counts and ranks included), it must equal an observation whose ID is in square brackets in that same sentence, e.g. "The brief cost ${view.cost.totalUsdc} USDC [C1]." Cite costs as [C1] (total), [C2] (specialists), [C3] (data). Keep Text under 3 sentences. Use 2-5 components. Do not invent IDs.`,
     `Catalog:\n${catalog}`,
     `Rule-based answers (statuses are fixed, do not contradict them):\n${answers}`,
     `Observations (cite by ID, bind with {"@path": "/observations/<ID>"}):\n${obs}`,
     `Costs: C1 total ${view.cost.totalUsdc} USDC; C2 specialists ${view.cost.specialistsUsdc} USDC; C3 CoinGecko data ${view.cost.dataUsdc} USDC. Payments ${view.payments ? "available at /payments" : "none (synthetic run)"}.`,
   ].join("\n\n");
+}
+
+/** The follow-up turn when a model answer fails the checks: the reasons, and one chance to fix them. */
+export function repairPrompt(reasons: string[]): string {
+  return `Your answer failed these checks:\n${reasons.slice(0, 6).map((r) => `- ${r}`).join("\n")}\nReply again with corrected JSON only. Remove any number you cannot cite with a bracketed ID in the same sentence, or show it with a bound component instead.`;
 }
 
 /** Pull the components list out of a model reply that may wrap JSON in prose or fences. */
