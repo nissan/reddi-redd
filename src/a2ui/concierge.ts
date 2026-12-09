@@ -71,7 +71,7 @@ export function ruleAnswer(question: string, view: BriefView): Component[] {
 
 /** The model's instructions: the catalog, the brief's facts it may bind to, and the output contract. */
 export function modelPrompt(view: BriefView): string {
-  const catalog = Object.entries(COMPONENTS).map(([n, c]) => `- ${n}: ${c.description} Props: ${Object.entries(c.props).map(([k, v]) => `${k}: ${v}`).join("; ")}`).join("\n");
+  const catalog = Object.entries(COMPONENTS).map(([n, c]) => `- ${n} {${c!.signature}}: ${c!.description}`).join("\n");
   const obs = Object.values(view.observations).map((o) => `${o.id}: ${o.metric.replace(/_/g, " ")} = ${o.readable} (exact ${o.exact})`).join("\n");
   const answers = view.answers.map((a) => `${a.key}: ${a.status.toUpperCase()} — ${a.headline}`).join("\n");
   return [
