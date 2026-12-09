@@ -1822,6 +1822,50 @@
         "planning/intake.json",
         "docs/issues/REDD-036.md"
       ]
+    },
+    {
+      "id": "2026-12-09-a2ui-concierge",
+      "source": "Owner on 9 December 2026 asked for a concierge in Reddi-REDD that answers questions with dynamically generated UI via A2UI, like the research lab, and chose 'Yes, A2UI concierge now' on a decision card; standing rule that asks ship before submission.",
+      "asks": [
+        {
+          "id": "a2ui-concierge",
+          "summary": "Ask the brief: a concierge on finished briefs that answers with A2UI 1.0 components from a due-diligence catalog, bound to the brief's evidence, claim-checked, with a free-model path and a rule-based fallback."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "a2ui-concierge",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/82",
+          "body_sha256": "d46b196c79a3379d924f66943f0c64f4cf44f51e826c73320fe90d0489db7db4"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 82",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/82",
+      "owned_paths": [
+        "src/a2ui/catalog.ts",
+        "src/a2ui/check.ts",
+        "src/a2ui/concierge.ts",
+        "lib/server/concierge.ts",
+        "lib/server/recordings.ts",
+        "app/api/ask/route.ts",
+        "app/a2ui/catalog/v1.json/route.ts",
+        "components/Concierge.tsx",
+        "components/A2uiSurface.tsx",
+        "components/concierge.css",
+        "components/BriefView.tsx",
+        "app/recorded/[[]name]/page.tsx",
+        "app/runs/[[]id]/RunView.tsx",
+        "test/a2ui.test.ts",
+        ".env.example",
+        "README.md",
+        "planning/graph.json",
+        "planning/intake.json",
+        "docs/issues/REDD-035.md",
+        "docs/issues/REDD-037.md",
+        "docs/issues/REDD-038.md"
+      ]
     }
   ]
 }

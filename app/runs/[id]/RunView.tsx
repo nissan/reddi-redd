@@ -9,6 +9,7 @@ import { Counter } from "../../../components/Counter.tsx";
 import { motion } from "motion/react";
 import { EventList } from "../../../components/EventList.tsx";
 import { BriefView } from "../../../components/BriefView.tsx";
+import { Concierge } from "../../../components/Concierge.tsx";
 import type { BriefView as View } from "../../../src/view.ts";
 
 marked.use({ renderer: { html: () => "" } });
@@ -157,6 +158,7 @@ export function RunView({ id }: { id: string }) {
           <BriefView view={run.view} />
         </motion.div>
       )}
+      {run?.view && finished && <Concierge view={run.view} target={{ run: id }} />}
       {!run?.view && run?.briefMarkdown && caughtUp && (
         <motion.section
           className="brief"
