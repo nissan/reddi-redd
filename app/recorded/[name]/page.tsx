@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { BriefView } from "../../../components/BriefView.tsx";
 import { Concierge } from "../../../components/Concierge.tsx";
 import { RECORDINGS, recordedGlance, recordedView } from "../../../lib/server/recordings.ts";
+import { TopBar } from "../../../components/Brandmark.tsx";
 
 export function generateStaticParams() {
   return Object.keys(RECORDINGS).map((name) => ({ name }));
@@ -15,8 +16,10 @@ export default async function Page({ params }: { params: Promise<{ name: string 
   const view = recordedView(name)!;
   return (
     <main className="run">
+      <TopBar>
+        <a href="/#start" className="btn btn-small">New brief</a>
+      </TopBar>
       <header className="run-head">
-        <a href="/" className="back">← New brief</a>
         <h1>{view.asset.name}</h1>
         <div className="mode-badge badge-done">Recorded run · {label}</div>
       </header>
