@@ -187,7 +187,7 @@ await scene("s4-run", null, async (page) => {
     console.log("run id", runId);
   }
   await page.mouse.move(W - 200, H - 120, { steps: 10 });
-  await page.locator("section.brief").waitFor({ timeout: 8 * 60000 });
+  await page.locator("section.brief2").waitFor({ timeout: 8 * 60000 });
   await sleep(1500);
 });
 writeFileSync(join(OUT, "run-id.txt"), runId + "\n");
@@ -197,26 +197,38 @@ const openFinished = async (page) => {
   await page.locator("input.scrub:not([disabled])").waitFor({ timeout: 60000 }); // disabled until the run has loaded
   await page.locator("input.scrub").focus();
   await page.keyboard.press("End");
-  await page.locator("section.brief").waitFor({ timeout: 30000 });
+  await page.locator("section.brief2").waitFor({ timeout: 30000 });
   await sleep(800);
 };
 
 await scene("s5-brief", null, async (page) => {
   await openFinished(page);
-  const brief = page.locator("section.brief");
-  await scrollTo(page, brief.locator("h2", { hasText: "Market" }));
-  await glide(page, brief.locator("h2", { hasText: "Market" }).locator("xpath=following-sibling::ul[1]/li[1]"));
+  const brief = page.locator("section.brief2");
+  await scrollTo(page, brief.locator("header.result-card"));
+  await glide(page, brief.locator(".rui-glance .rui-tiles"));
+  await sleep(1500);
+  await scrollTo(page, brief.locator(".rui-glance section.rui-pools"));
+  await glide(page, brief.locator(".rui-glance section.rui-pools .cite-value").first());
+  await sleep(1500);
+  await glide(page, brief.locator(".rui-glance section.rui-holders .cite-value").first());
+  await sleep(1200);
+  await scrollTo(page, brief.locator(".answers"));
+  await glide(page, brief.locator(".answers article").last());
+  await sleep(2000);
+  // Open one citation to show the CoinGecko endpoint and field behind a figure.
+  await scrollTo(page, brief.locator("section.summary"));
+  await clickSlow(page, brief.locator("section.summary .cite-value").first());
   await sleep(2500);
-  await scrollTo(page, brief.locator("h2", { hasText: "Evidence" }));
-  await glide(page, brief.locator("h2", { hasText: "Evidence" }).locator("xpath=following-sibling::ul[1]/li[2]"));
 });
 
 await scene("s6-pay", null, async (page) => {
   await openFinished(page);
-  const brief = page.locator("section.brief");
-  await scrollTo(page, brief.locator("h2", { hasText: "Payments" }));
+  const pay = page.locator("section.brief2 .payments");
+  await scrollTo(page, pay);
+  await glide(page, pay.locator(".tablewrap tr").last());
+  await sleep(1500);
   // The Budget account is deleted when it closes, so show the close transaction instead.
-  const closeTx = brief.locator("h2", { hasText: "Payments" }).locator("xpath=following-sibling::ul[1]/li[1]//a[contains(@href,'/tx/')]").last();
+  const closeTx = pay.locator("a[href*='/tx/']", { hasText: "closed" }).first();
   await glide(page, closeTx);
   await sleep(1500);
   const href = await closeTx.getAttribute("href");

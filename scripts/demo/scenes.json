@@ -22,12 +22,12 @@
   {
     "id": "s5-brief",
     "caption": "Brief from the run above",
-    "voice": "Every number in the brief carries a citation, back to the exact CoinGecko endpoint and field. A claim checker withholds any figure that doesn't match its source, and the composer can't add numbers of its own."
+    "voice": "The brief opens with the answers: market tiles, where the liquidity sits, who holds the supply, and a verdict for each question. Every figure is a citation, back to the exact CoinGecko endpoint and field. A claim checker withholds any figure that doesn't match its source, and the composer can't add numbers of its own."
   },
   {
     "id": "s6-pay",
     "caption": "Solana devnet · test USDC",
-    "voice": "When the brief is done, the Budget closes and unused USDC goes back. This run cost a fraction of a cent, and every charge and receipt can be checked on chain."
+    "voice": "When the brief is done, the Budget closes and unused USDC goes back. Each specialist's tokens, charge and signed receipt are listed, this run cost a fraction of a cent, and every payment can be checked on chain."
   },
   {
     "id": "s7-replay",
