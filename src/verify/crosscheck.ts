@@ -351,9 +351,12 @@ async function checkMarket(c: Checker, asset: ConfirmedAsset, s: IndependentSour
       if (pp !== null) c.compare(listed, c.independent(listed, latest, "/parsed/0/price/price", pp,
         `Pyth oracle feed ${id.slice(0, 10)}… matched on symbol ${asset.symbol}; a symbol match, not a mint match.`), SOURCE_LABEL.pyth, "relative");
       // Public Hermes answers feed searches keyless but refuses latest prices (HTTP 401, 10 Dec): say so.
-      else c.unverified(listed, SOURCE_LABEL.pyth, latest.status === 401 || latest.status === 403
+      // A key without a data plan gets 403 "Not entitled" (verified 10 Dec): name that separately.
+      else c.unverified(listed, SOURCE_LABEL.pyth, latest.status === 401
         ? "Pyth Hermes requires a key for latest prices (set PYTH_API_KEY); Jupiter still checks the price."
-        : why(latest));
+        : latest.status === 403
+          ? "The Pyth key is not entitled to this feed (HTTP 403); Jupiter still checks the price."
+          : why(latest));
     }
     // No unique feed is normal for long-tail tokens: Jupiter still checks the price.
   }

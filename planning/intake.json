@@ -2354,6 +2354,32 @@
         "docs/*",
         "scripts/crosscheck-probe.mts"
       ]
+    },
+    {
+      "id": "2026-12-10-crosscheck-pyth-403",
+      "source": "Owner on 10 December 2026 (08:49 Sydney) asked to use Remote Control and remote desktop for the merge, Vercel settings and Pyth checks. The live check found the 1Password Pyth key authenticates but gets HTTP 403 'Not entitled' for every feed; the cross-check note should name that instead of saying a key is missing.",
+      "asks": [
+        {
+          "id": "pyth-403-note",
+          "summary": "Name a Pyth 403 (key without entitlement) separately from a 401 (no key) in the cross-check note."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "pyth-403-note",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/99",
+          "body_sha256": "807adbdd2c0b6cff97e7c3641a7822aa2a8e7231c2522382326b05450434b6c3"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 99",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/99",
+      "owned_paths": [
+        "src/verify/*",
+        "test/*",
+        "planning/intake.json"
+      ]
     }
   ]
 }

@@ -328,3 +328,13 @@ test("Pyth key goes in a Bearer header to the keyed Hermes path and never into t
   assert.equal(seen[1]!.url.startsWith("https://hermes.pyth.network/v2/price_feeds?"), true);
   assert.equal(seen[1]!.auth, null);
 });
+
+test("A Pyth key without entitlement (403) is named as such, not as a missing key", async () => {
+  const base = new FixtureSources(XC);
+  const s: IndependentSources = { jupiterPrice: (m) => base.jupiterPrice(m), dexPairs: (m) => base.dexPairs(m), tokenSupply: (m) => base.tokenSupply(m),
+    largestAccounts: (m) => base.largestAccounts(m), pythFeeds: (x) => base.pythFeeds(x), pythLatest: async (x) => ({ ...fail("pyth", "/v2/updates/price/latest", { "ids[]": x }), status: 403, error: "HTTP 403" }) };
+  const b = await run(LISTED, s);
+  const k = checksOf(b, "market").find((x) => x.source === "Pyth Hermes")!;
+  assert.equal(k.status, "unverified");
+  assert.match(k.note, /not entitled/);
+});
