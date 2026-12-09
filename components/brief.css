@@ -70,3 +70,55 @@
 .obs dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 10px; margin: 6px 0 0; font-size: 13px; }
 .obs dt { color: var(--mute); }
 .obs dd { margin: 0; }
+
+/* Result card, figure tiles and payment step table (#79), after the research lab's layout. */
+.brief2 .kicker { display: inline-block; font: 600 11.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.11em; text-transform: uppercase; color: var(--mute); }
+.result-card { background: linear-gradient(160deg, #16295a 0%, #121c3a 100%); border: 1px solid #2b3d72; border-radius: 14px; padding: 18px 22px 16px; }
+.result-card .kicker { color: #b8cce9; }
+.result-card h2 { margin: 4px 0 0; font-size: 26px; letter-spacing: -0.02em; }
+.result-sub { font-size: 15px; font-weight: 500; color: #b8cce9; letter-spacing: 0; }
+.result-mint { margin: 2px 0 0; color: #b8cce9; }
+.result-metric { margin: 10px 0 0; font-size: clamp(34px, 5vw, 52px); font-weight: 650; letter-spacing: -0.04em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.result-metric small { font: 600 14px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0; color: #c4d6f2; }
+.result-status { margin: 6px 0 0; color: #ccdaec; font-size: 14px; }
+.result-card .synthetic { margin-top: 10px; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0 4px; }
+.tile { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; min-width: 0; }
+.tile strong { display: block; margin-top: 4px; font: 600 19px ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tile strong small { font-size: 12px; color: var(--mute); font-weight: 500; }
+@media (max-width: 700px) {
+  .result-card { padding: 14px 16px; }
+  .tiles { gap: 6px; }
+  .tile { padding: 9px 10px; }
+  .tile strong { font-size: 14px; }
+  .brief2 .tile .kicker { font-size: 10px; letter-spacing: 0.06em; }
+}
+.payments h3 { margin-top: 4px; }
+.payments { margin-top: 22px; }
+.tablewrap { overflow-x: auto; }
+.steps { width: 100%; border-collapse: collapse; font-size: 14px; }
+.steps th, .steps td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.steps thead th { color: var(--mute); font-weight: 550; font-size: 12.5px; }
+.steps th:first-child, .steps td:first-child { padding-left: 0; }
+.steps th:last-child, .steps td:last-child { text-align: right; padding-right: 0; white-space: nowrap; }
+.steps .num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+.steps .unit { color: var(--mute); font-size: 11.5px; }
+.step-role { text-transform: capitalize; font-weight: 600; }
+.step-provider { display: block; text-transform: none; font-weight: 400; margin-top: 2px; }
+.step-verify { display: block; margin-top: 6px; padding: 3px 9px; font-size: 12.5px; }
+.step-result td { font-size: 13px; border-bottom-style: dashed; }
+.steps tfoot th { font-weight: 600; }
+.sentence:focus-visible, .cite:focus-visible, .fold summary:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+.steps .step-result td { white-space: normal; text-align: left; padding-left: 0; }
+@media (max-width: 700px) {
+  .steps, .steps tbody, .steps tfoot { display: block; }
+  .steps thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .steps tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .steps th, .steps td { border: 0; padding: 0; text-align: left; }
+  .steps tr > :last-child { grid-column: 2; grid-row: 1; text-align: right; }
+  .steps tbody tr > :nth-child(2), .steps tbody tr > :nth-child(3) { grid-column: 1 / -1; }
+  .steps tbody tr > :nth-child(2)::before { content: "Tokens "; color: var(--mute); font-family: inherit; }
+  .steps .step-result { display: block; }
+  .steps .step-result td { display: block; }
+}
+@media (max-width: 700px) { .steps .step-result td { text-align: left; grid-column: auto; } }
