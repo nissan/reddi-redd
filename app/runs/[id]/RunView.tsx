@@ -65,6 +65,8 @@ export function RunView({ id }: { id: string }) {
           if (first && body.run.status !== "running") setShown(body.events.length);
         }
         if (body.run.status === "running") timer = setTimeout(tick, 1000);
+        // The model may still be composing the brief's visuals (#89): check again until it stores them.
+        else if (body.run.glance?.pending) timer = setTimeout(tick, 5000);
       } catch (e) {
         if (!stop) setError(e instanceof Error ? e.message : String(e));
       }

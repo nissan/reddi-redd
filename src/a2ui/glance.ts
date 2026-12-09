@@ -22,6 +22,8 @@ export interface GlanceSpec {
   model?: string;
   /** Why the model's layout was not used, when it was not. */
   fallbackReason?: string;
+  /** True while a just-finished run's model layout is still being composed; the rule layout shows meanwhile. */
+  pending?: boolean;
   components: Component[];
 }
 

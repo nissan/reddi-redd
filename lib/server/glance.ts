@@ -5,11 +5,11 @@ import type { BriefView } from "../../src/view.ts";
 import { allowModelCall, callModel, conciergeConfig, type Turn } from "./concierge.ts";
 
 /**
- * The brief waits for this step, so the whole step, repair turn included, stays inside a budget:
- * 60 s at the end of a run (free models need 30-60 s for a full layout), longer for the offline
- * script that composes a recording's layout once.
+ * The whole step, repair turn included, stays inside a budget. It runs after the brief is stored, so
+ * nobody waits on it: free models took 47 s and over 60 s for the JUP layout on 9 Dec 2026.
  */
-const BUDGET_MS = 60_000;
+export const GLANCE_BUDGET_MS = 240_000;
+const BUDGET_MS = GLANCE_BUDGET_MS;
 const MIN_REPAIR_MS = 8_000;
 
 /**

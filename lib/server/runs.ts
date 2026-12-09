@@ -3,8 +3,7 @@ import { randomUUID } from "node:crypto";
 import { briefJson } from "../../src/agent.ts";
 import { renderMarkdown, type Brief } from "../../src/brief.ts";
 import { buildView } from "../../src/view.ts";
-import type { GlanceSpec } from "../../src/a2ui/glance.ts";
-import { composeGlance } from "./glance.ts";
+import { composeGlance, GLANCE_BUDGET_MS } from "./glance.ts";
 import { RpcMintReader, type MintReader } from "../../src/equity/mint.ts";
 import { EventLog, redact } from "../../src/events.ts";
 import { confirm, resolve } from "../../src/mapping.ts";
@@ -12,7 +11,7 @@ import { runLocalBrief, runPaidBrief, watchCoinGecko } from "../../src/runner.ts
 import { findStock } from "../../src/equity/lookup.ts";
 import { runStockComparison } from "../../src/equity/web.ts";
 import { buyer, coingecko, coingeckoRwa, liveConfig, mintReader, type Mode } from "./config.ts";
-import { store } from "./store.ts";
+import { RUN_LIFETIME_MS, store } from "./store.ts";
 
 export class RunRefused extends Error {
   constructor(message: string, readonly status: number, readonly runningId?: string) {
@@ -38,6 +37,7 @@ export async function admit(mode: Mode, query: string, mint: string): Promise<{ 
 }
 
 async function execute(id: string, mode: Mode, query: string, mint: string): Promise<void> {
+  const started = Date.now();
   const log = new EventLog();
   // Keep writes in event order without blocking the run on the database.
   let chain = Promise.resolve();
@@ -49,7 +49,6 @@ async function execute(id: string, mode: Mode, query: string, mint: string): Pro
   let markdown: string | null = null;
   let json: unknown;
   let done: Brief | null = null;
-  let glance: GlanceSpec | null = null;
   let status: "done" | "failed" = "failed";
   try {
     const client = coingecko(mode);
@@ -66,8 +65,6 @@ async function execute(id: string, mode: Mode, query: string, mint: string): Pro
     json = briefJson(brief);
     done = brief;
     status = "done";
-    // The A2UI step (#89): compose the brief's visuals once and store them with the run.
-    glance = await composeGlance(buildView(brief)).catch(() => null);
   } catch (error) {
     if (!log.events.some((e) => e.type === "run.finished")) {
       log.emit({ type: "run.finished", ok: false, error: redact(error instanceof Error ? error.message : String(error)), totalChargedUsdc: "0.000000" });
@@ -76,7 +73,17 @@ async function execute(id: string, mode: Mode, query: string, mint: string): Pro
   await chain;
   const finished = log.events.findLast((e) => e.type === "run.finished");
   const charged = finished && finished.type === "run.finished" ? finished.totalChargedUsdc : "0";
-  await store().finish(id, status, markdown, charged, json, done, glance);
+  await store().finish(id, status, markdown, charged, json, done);
+  // The A2UI step (#89) runs after the brief is out: the reader gets the rule layout at once and the
+  // model's layout replaces it when it passes the checks. A free model can need over a minute, so it
+  // gets what is left of the function's lifetime, up to GLANCE_BUDGET_MS.
+  if (done) {
+    const left = RUN_LIFETIME_MS - (Date.now() - started) - 20_000;
+    if (left >= 20_000) {
+      const glance = await composeGlance(buildView(done), Math.min(GLANCE_BUDGET_MS, left)).catch(() => null);
+      if (glance) await store().setGlance(id, glance).catch(() => {});
+    }
+  }
 }
 
 /**
