@@ -1,6 +1,6 @@
 {
   "synthetic": true,
-  "note": "Synthetic responses shaped like Jupiter Price v3, Jupiter Tokens v2 (search returns a look-alike first), DexScreener tokens/v1, Pyth Hermes and Solana JSON-RPC, for the synthetic ACME mints in fixtures/coingecko. Not live evidence. The Orca ACME/USDC pool is deliberately 22.6% shallower than CoinGecko reports so a conflict shows.",
+  "note": "Synthetic responses shaped like Jupiter Price v3, Jupiter Tokens v2 (search returns a look-alike first), DexScreener token-pairs/v1, Pyth Hermes and Solana JSON-RPC, for the synthetic ACME mints in fixtures/coingecko. Not live evidence. The Orca ACME/USDC pool is deliberately 22.6% shallower than CoinGecko reports so a conflict shows.",
   "retrievedAt": "2026-12-04T09:00:07Z",
   "responses": {
     "jupiter:F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp": {
