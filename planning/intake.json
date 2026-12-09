@@ -2394,6 +2394,34 @@
         "src/verify/*",
         "test/*"
       ]
+    },
+    {
+      "id": "2026-12-10-crosscheck-live-gaps",
+      "source": "Paid devnet JUP run f98ca977 on production (10 Dec, approved by the owner) showed two gaps: DexScreener tokens/v1 returned one JUP pool, leaving most CoinGecko pools unchecked, and getTokenLargestAccounts over the keyed mainnet RPC exceeded the 6 s limit.",
+      "asks": [
+        {
+          "id": "live-gaps",
+          "summary": "Read DexScreener token-pairs/v1 (up to 30 pools) and give the holder scan its own 20 s limit."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "live-gaps",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/99",
+          "body_sha256": "807adbdd2c0b6cff97e7c3641a7822aa2a8e7231c2522382326b05450434b6c3"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 99",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/99",
+      "owned_paths": [
+        "src/verify/*",
+        "test/*",
+        "fixtures/crosscheck/*",
+        "README.md",
+        "planning/intake.json"
+      ]
     }
   ]
 }
