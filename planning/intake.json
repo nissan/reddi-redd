@@ -1874,11 +1874,21 @@
         {
           "id": "a2ui-export",
           "summary": "Publish the catalog as an A2UI 1.0 catalog and let the MCP tool from #60 return application/a2ui+json to clients that advertise it, validated server-side, with figures bound to stored evidence; JSON unchanged for other clients."
+        },
+        {
+          "id": "a2ui-card",
+          "summary": "GapWatch #65 thread (after Nissan approved the DD card on 9 Dec): a free GET that returns the newest stored brief on a mint as a compact, server-validated A2UI card."
         }
       ],
       "mappings": [
         {
           "ask": "a2ui-export",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/77",
+          "body_sha256": "b8cd88509fa8d2ed460ca693cd76a43d47f16278f47a7a6537df8d8da78d510d"
+        },
+        {
+          "ask": "a2ui-card",
           "disposition": "issue",
           "issue": "https://github.com/nissan/reddi-redd/issues/77",
           "body_sha256": "b8cd88509fa8d2ed460ca693cd76a43d47f16278f47a7a6537df8d8da78d510d"
@@ -1902,7 +1912,9 @@
         "package-lock.json",
         "planning/intake.json",
         "planning/graph.json",
-        "docs/issues/REDD-035.md"
+        "docs/issues/REDD-035.md",
+        "lib/server/store.ts",
+        "app/api/a2ui/card/route.ts"
       ]
     }
   ]

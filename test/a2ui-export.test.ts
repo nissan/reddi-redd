@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { z } from "zod";
 import { Catalog, MessageProcessor, STRICT_VALIDATION, basicCatalog, createFunctionImplementation, type CatalogApi } from "@a2ui/web_core/v1_0";
 import { signedReceipt } from "../src/receipts.ts";
@@ -10,7 +11,7 @@ import type { Recording } from "../src/verify/recording.ts";
 import { handleMcp, REDD_A2UI_META, type McpTools } from "../src/mcp.ts";
 import { BASIC_CATALOG_ID, CATALOG_ID, A2UI_MIME, exportedCatalog, loadedCatalog } from "../src/a2ui/export.ts";
 import { MODERN_CAPS_KEY, pickCatalog, rendererCatalogs } from "../src/a2ui/negotiate.ts";
-import { basicDataModel, briefMessages, conformanceErrors } from "../src/a2ui/brief-view.ts";
+import { basicDataModel, briefMessages, cardMessages, conformanceErrors } from "../src/a2ui/brief-view.ts";
 
 const rec = JSON.parse(readFileSync(new URL("../fixtures/runs/2026-12-06-jup-devnet.json", import.meta.url), "utf8")) as Recording;
 const payee = (role: string) => rec.providers.find((p) => p.role === role)!.payee;
@@ -183,6 +184,36 @@ test("negotiation: modern client capabilities win over legacy; ours is preferred
 test("initialize advertises A2UI 1.0 agent capabilities", async () => {
   const init = (await handleMcp({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {} } }, tools, server)) as { result: { capabilities: Record<string, any> } };
   assert.deepEqual(init.result.capabilities.extensions["org.a2ui/ui"].agentCapabilities["1.0"], { supportedCatalogIds: [CATALOG_ID, BASIC_CATALOG_ID], acceptsInlineCatalogs: false });
+});
+
+test("card for another app (GapWatch #65): answers, key figures and sources, checked by the official core", () => {
+  const built = cardMessages(view, "card_1", { runId: RUN });
+  assert.ok(built.ok, built.ok ? "" : built.reasons.join("; "));
+  const comps = (built.messages[1] as { updateComponents: { components: Array<{ component: string }> } }).updateComponents.components.map((c) => c.component);
+  assert.deepEqual([...new Set(comps)].sort(), ["CitationList", "Column", "FigureTiles", "Text", "VerdictCard"]);
+  const model = (built.messages[2] as { updateDataModel: { value: Record<string, unknown> } }).updateDataModel.value;
+  assert.equal(model.payments, undefined, "no payments on the card");
+});
+
+// lib/server/store.ts imports "server-only", which resolves only under the react-server condition.
+test("card lookup: the newest finished run on the mint that stored its brief; nothing for another mint", () => {
+  const script = `
+    delete process.env.REDD_DATABASE_URL;
+    const { store } = await import(${JSON.stringify(new URL("../lib/server/store.ts", import.meta.url).pathname)});
+    const s = store();
+    const M = "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN";
+    for (const id of ["old", "new", "failed", "nobrief"]) await s.create({ id, mode: "live", settlement: "solana-devnet", query: "JUP", mint: M });
+    (await s.get("old")).createdAt = "2026-12-01T00:00:00.000Z";
+    (await s.get("nobrief")).createdAt = "2026-12-31T00:00:00.000Z";
+    await s.finish("old", "done", "md", "0", {}, { synthetic: false });
+    await s.finish("new", "done", "md", "0", {}, { synthetic: false });
+    await s.finish("failed", "failed", null, "0");
+    await s.finish("nobrief", "done", "md", "0", {});
+    console.log(JSON.stringify({ hit: (await s.latestBrief(M))?.id, miss: (await s.latestBrief("So11111111111111111111111111111111111111112"))?.id ?? null }));
+  `;
+  const r = spawnSync(process.execPath, ["--conditions", "react-server", "--import", "tsx", "--input-type=module", "-e", script], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout.trim().split("\n").at(-1)!), { hit: "new", miss: null });
 });
 
 void (null as unknown as CatalogApi);

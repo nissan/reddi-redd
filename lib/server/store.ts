@@ -29,6 +29,8 @@ export interface RunStore {
   /** Live runs since a time: "paid" runs settle on Solana; "free" ones (stock comparisons) settle nothing. */
   liveRunsSince(since: Date, kind?: "paid" | "free"): Promise<number>;
   running(): Promise<RunRow | undefined>;
+  /** The newest finished run on a mint that stored its structured brief (A2UI card, #77). */
+  latestBrief(mint: string): Promise<RunRow | undefined>;
   /** Mark live runs still "running" past STALE_MINUTES as failed (the host killed them); returns their ids. */
   expireStale(): Promise<string[]>;
 }
@@ -70,6 +72,9 @@ class MemoryStore implements RunStore {
   }
   async running() {
     return [...this.runs.values()].find((r) => r.mode === "live" && r.settlement !== "none" && r.status === "running" && Date.now() - new Date(r.createdAt).getTime() < LOCK_MINUTES * 60_000);
+  }
+  async latestBrief(mint: string) {
+    return [...this.runs.values()].filter((r) => r.mint === mint && r.status === "done" && r.brief).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   }
   async expireStale() {
     const stale = [...this.runs.values()].filter((r) => r.mode === "live" && r.status === "running" && Date.now() - new Date(r.createdAt).getTime() >= STALE_MINUTES * 60_000);
@@ -135,6 +140,10 @@ class PgStore implements RunStore {
   }
   async running() {
     const { rows } = await this.pool.query("select * from redd_web.runs where mode = 'live' and settlement <> 'none' and status = 'running' and created_at > now() - make_interval(mins => $1) order by created_at desc limit 1", [LOCK_MINUTES]);
+    return rows[0] ? this.row(rows[0]) : undefined;
+  }
+  async latestBrief(mint: string) {
+    const { rows } = await this.pool.query("select * from redd_web.runs where mint = $1 and status = 'done' and brief->'brief' is not null order by created_at desc limit 1", [mint]);
     return rows[0] ? this.row(rows[0]) : undefined;
   }
   async expireStale() {

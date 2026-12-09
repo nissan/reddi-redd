@@ -142,3 +142,37 @@ export function briefMessages(view: BriefView, catalogId: string, surfaceId: str
   }
   return { ok: false, catalogId, reasons: [`no layout for catalog ${catalogId}`] };
 }
+
+/**
+ * The compact due-diligence card another app shows for a token (GapWatch #65): the three answers,
+ * up to four key figures and the observations the answers cite. No payments or cost.
+ */
+export function cardComponents(view: BriefView): Component[] {
+  const children = ["intro"];
+  const out: Component[] = [{ id: "intro", component: "Text", variant: "caption", text: "Reddi-REDD due diligence. Each figure is bound to a CoinGecko observation the claim checker passed." }];
+  for (const a of view.answers) {
+    out.push({ id: `verdict_${a.key}`, component: "VerdictCard", answer: { "@path": `/answers/${a.key}` } });
+    children.push(`verdict_${a.key}`);
+  }
+  const figures = keyFigures(view);
+  if (figures.length) {
+    out.push({ id: "figures", component: "FigureTiles", items: figures.map((id) => ({ "@path": `/observations/${id}` })) });
+    children.push("figures");
+  }
+  const cited = [...new Set(view.answers.flatMap((a) => a.points.flatMap((p) => p.ids)))].filter((id) => view.observations[id]).slice(0, 12);
+  if (cited.length) {
+    out.push({ id: "sources", component: "CitationList", items: cited.map((id) => ({ "@path": `/observations/${id}` })) });
+    children.push("sources");
+  }
+  return [{ id: "root", component: "Column", children }, ...out];
+}
+
+/** The card as checked A2UI 1.0 messages in our catalog (same checks as briefMessages). */
+export function cardMessages(view: BriefView, surfaceId: string, metadata: Record<string, unknown> = {}): Built {
+  const model = dataModelOf(view);
+  const checked = validate(cardComponents(view), model);
+  if (!checked.ok) return { ok: false, catalogId: CATALOG_ID, reasons: checked.reasons };
+  const messages = toMessages(surfaceId, checked.components, model, metadata) as unknown as Messages;
+  const errors = conformanceErrors(loadedCatalog(), messages);
+  return errors.length ? { ok: false, catalogId: CATALOG_ID, reasons: errors } : { ok: true, catalogId: CATALOG_ID, messages };
+}
