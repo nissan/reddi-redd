@@ -1,0 +1,15 @@
+[
+  { "id": "ACMEfake1111111111111111111111111111111111111", "symbol": "ACME", "name": "ACME look-alike", "circSupply": 999999999, "holderCount": 12 },
+  {
+    "id": "F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp",
+    "name": "Acme Protocol",
+    "symbol": "ACME",
+    "decimals": 6,
+    "circSupply": 101200000,
+    "totalSupply": 250000000,
+    "holderCount": 21650,
+    "audit": { "mintAuthorityDisabled": true, "freezeAuthorityDisabled": true, "topHoldersPercentage": 41.3 },
+    "usdPrice": 0.4221,
+    "updatedAt": "2026-12-04T09:00:05Z"
+  }
+]

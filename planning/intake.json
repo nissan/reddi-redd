@@ -2357,16 +2357,26 @@
     },
     {
       "id": "2026-12-10-crosscheck-pyth-403",
-      "source": "Owner on 10 December 2026 (08:49 Sydney) asked to use Remote Control and remote desktop for the merge, Vercel settings and Pyth checks. The live check found the 1Password Pyth key authenticates but gets HTTP 403 'Not entitled' for every feed; the cross-check note should name that instead of saying a key is missing.",
+      "source": "Owner on 10 December 2026 (08:49 Sydney) asked to use Remote Control and remote desktop for the merge, Vercel settings and Pyth checks. The live check found the 1Password Pyth key authenticates but gets HTTP 403 'Not entitled' for every feed; the cross-check note should name that instead of saying a key is missing. At 09:01 Sydney he said the Pyth trial has expired with no paid plan, so use only what is free, and suggested the Jupiter key in 1Password; Jupiter Tokens API v2 covers circulating supply and holder count, which had no method.",
       "asks": [
         {
           "id": "pyth-403-note",
           "summary": "Name a Pyth 403 (key without entitlement) separately from a 401 (no key) in the cross-check note."
+        },
+        {
+          "id": "free-only-jupiter",
+          "summary": "Stop calling Pyth by default and check circulating supply and holder count against the free Jupiter Tokens API v2."
         }
       ],
       "mappings": [
         {
           "ask": "pyth-403-note",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/99",
+          "body_sha256": "807adbdd2c0b6cff97e7c3641a7822aa2a8e7231c2522382326b05450434b6c3"
+        },
+        {
+          "ask": "free-only-jupiter",
           "disposition": "issue",
           "issue": "https://github.com/nissan/reddi-redd/issues/99",
           "body_sha256": "807adbdd2c0b6cff97e7c3641a7822aa2a8e7231c2522382326b05450434b6c3"
@@ -2376,9 +2386,13 @@
       "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 99",
       "active_issue": "https://github.com/nissan/reddi-redd/issues/99",
       "owned_paths": [
+        ".env.example",
+        "README.md",
+        "fixtures/crosscheck/*",
+        "planning/intake.json",
+        "scripts/crosscheck-probe.mts",
         "src/verify/*",
-        "test/*",
-        "planning/intake.json"
+        "test/*"
       ]
     }
   ]
