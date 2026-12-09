@@ -90,6 +90,8 @@ export interface FlowState {
   /** "stock" for a tokenized stock comparison (issue #57): no specialist is hired. */
   kind?: "token" | "stock";
   mintReads?: number;
+  /** What the plan asked each specialist for (plan.quoted), shown while riding the beam (#102). */
+  asks?: Partial<Record<"market" | "liquidity" | "safety" | "composer", string>>;
   /** Set once the Researcher has handed the composed brief to the browser (#87). */
   delivered?: { answers: number; sentences: number; figures: number; format: "view" | "markdown" };
 }
@@ -123,6 +125,11 @@ export function fold(events: Stamped[], count = events.length): FlowState {
         break;
       case "plan.quoted":
         s.quote = e.quoteUsdc;
+        s.asks = {};
+        for (const st of e.steps) {
+          if (st.role === "safety_deep") s.asks.safety = `${s.asks.safety ?? "authorities and holders"}, plus a deep pass because ${st.reason}`;
+          else if (st.role === "market" || st.role === "liquidity" || st.role === "safety" || st.role === "composer") s.asks[st.role] = s.asks[st.role] ? `${st.reason}, ${s.asks[st.role]}` : st.reason;
+        }
         s.nodes.hub.lines = [`quote ${e.quoteUsdc} USDC`, ...e.decisions.slice(0, 1)];
         break;
       case "coingecko.call":
@@ -234,3 +241,51 @@ export const ROLE: Partial<Record<NodeId, { tag: string; kind: "ours" | "rap" }>
   safety: { tag: "Hired via RAP · swappable", kind: "rap" },
   composer: { tag: "Hired via RAP · swappable", kind: "rap" },
 };
+
+
+/**
+ * Each specialist's identity in the flow views (#102 follow-up): a name, an accent colour
+ * that is not a status colour, and one line on what the role does in every run.
+ */
+export const SPECIALIST: Record<"market" | "liquidity" | "safety" | "composer", { name: string; colour: string; job: string }> = {
+  market: { name: "Market specialist", colour: "#ff7ac6", job: "reads price, volume, supply and FDV evidence" },
+  liquidity: { name: "Liquidity specialist", colour: "#2ee6d6", job: "reads pool depth, volume and trade counts" },
+  safety: { name: "Safety specialist", colour: "#e6edf7", job: "reads mint and freeze authority and holder concentration" },
+  composer: { name: "Composer", colour: "#b79bff", job: "writes the summary from the findings that passed the checker" },
+};
+
+const isSpecialist = (r: string): r is keyof typeof SPECIALIST => r in SPECIALIST;
+
+/**
+ * One plain sentence on what a hop is doing and why, for the ride-the-beam caption (#102).
+ * Built only from the event and the run's own plan; null for events that are not hops.
+ */
+export function explain(e: Stamped, s: FlowState): string | null {
+  switch (e.type) {
+    case "specialist.request": {
+      const sp = SPECIALIST[e.role];
+      const ask = s.asks?.[e.role];
+      return `Hiring the ${sp.name} through the Reddi Agent Protocol${ask ? ` for ${ask}` : ""}. It ${sp.job}, and every sentence it writes must cite that evidence.`;
+    }
+    case "specialist.response": {
+      const sp = SPECIALIST[e.role];
+      if (e.status !== 200) return `The ${sp.name} failed, so nothing is charged and its section is left out of the brief.`;
+      if (e.provider === "local-fixture") return `The ${sp.name} answered (synthetic run, no charge). The Researcher now checks every sentence against the evidence.`;
+      return `The ${sp.name} answered in ${(e.ms / 1000).toFixed(1)} s: ${e.outputTokens} tokens, paid ${e.costUsdc} USDC from the Budget, receipt ${e.receiptVerified ? "verified" : "NOT verified"}. The Researcher now checks every sentence against the evidence.`;
+    }
+    case "coingecko.call": {
+      const forWhom = e.role === "planner" ? "to plan the run" : isSpecialist(e.role) ? `for the ${SPECIALIST[e.role].name}'s evidence pack` : "";
+      return `Fetching ${endpointLabel(e.endpoint)} from the CoinGecko API ${forWhom}${e.x402 ? `, paid ${e.x402.amountUsdc} USDC over x402` : ""}${e.status >= 400 ? ` (HTTP ${e.status}, not used)` : ""}.`;
+    }
+    case "budget.opened":
+      return `Locking ${e.totalUsdc} ${e.currency} in a Budget escrow on Solana. Specialists are paid from it per call, against signed receipts.`;
+    case "budget.closed":
+      return "Closing the Budget on Solana: unspent USDC returns to the buyer.";
+    case "mint.read":
+      return `Reading the token's mint account directly from Solana mainnet${e.found ? "" : " (not found)"}. No payment.`;
+    case "brief.delivered":
+      return "Handing the composed, fully checked brief to your browser.";
+    default:
+      return null;
+  }
+}
