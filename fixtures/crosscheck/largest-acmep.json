@@ -1,0 +1,95 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "context": {
+      "slot": 389000000
+    },
+    "value": [
+      {
+        "address": "Acct00111111111111111111111111111111111111",
+        "amount": "31000000000000",
+        "decimals": 6,
+        "uiAmount": 31000000.0,
+        "uiAmountString": "31000000"
+      },
+      {
+        "address": "Acct01111111111111111111111111111111111111",
+        "amount": "14200000000000",
+        "decimals": 6,
+        "uiAmount": 14200000.0,
+        "uiAmountString": "14200000"
+      },
+      {
+        "address": "Acct02111111111111111111111111111111111111",
+        "amount": "9800000000000",
+        "decimals": 6,
+        "uiAmount": 9800000.0,
+        "uiAmountString": "9800000"
+      },
+      {
+        "address": "Acct03111111111111111111111111111111111111",
+        "amount": "8100000000000",
+        "decimals": 6,
+        "uiAmount": 8100000.0,
+        "uiAmountString": "8100000"
+      },
+      {
+        "address": "Acct04111111111111111111111111111111111111",
+        "amount": "7400000000000",
+        "decimals": 6,
+        "uiAmount": 7400000.0,
+        "uiAmountString": "7400000"
+      },
+      {
+        "address": "Acct05111111111111111111111111111111111111",
+        "amount": "6600000000000",
+        "decimals": 6,
+        "uiAmount": 6600000.0,
+        "uiAmountString": "6600000"
+      },
+      {
+        "address": "Acct06111111111111111111111111111111111111",
+        "amount": "5900000000000",
+        "decimals": 6,
+        "uiAmount": 5900000.0,
+        "uiAmountString": "5900000"
+      },
+      {
+        "address": "Acct07111111111111111111111111111111111111",
+        "amount": "4300000000000",
+        "decimals": 6,
+        "uiAmount": 4300000.0,
+        "uiAmountString": "4300000"
+      },
+      {
+        "address": "Acct08111111111111111111111111111111111111",
+        "amount": "2700000000000",
+        "decimals": 6,
+        "uiAmount": 2700000.0,
+        "uiAmountString": "2700000"
+      },
+      {
+        "address": "Acct09111111111111111111111111111111111111",
+        "amount": "2400000000000",
+        "decimals": 6,
+        "uiAmount": 2400000.0,
+        "uiAmountString": "2400000"
+      },
+      {
+        "address": "Acct10111111111111111111111111111111111111",
+        "amount": "2100000000000",
+        "decimals": 6,
+        "uiAmount": 2100000.0,
+        "uiAmountString": "2100000"
+      },
+      {
+        "address": "Acct11111111111111111111111111111111111111",
+        "amount": "1900000000000",
+        "decimals": 6,
+        "uiAmount": 1900000.0,
+        "uiAmountString": "1900000"
+      }
+    ]
+  }
+}

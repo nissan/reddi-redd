@@ -167,6 +167,11 @@ export function fold(events: Stamped[], count = events.length): FlowState {
         }
         break;
       }
+      case "crosscheck.done": {
+        const parts = [`${e.aligned} aligned`, e.drift ? `${e.drift} drift` : "", e.conflict ? `${e.conflict} conflict` : ""].filter(Boolean);
+        s.nodes.hub.lines = [...s.nodes.hub.lines.slice(0, 1), `cross-check ${e.role}: ${parts.join(" · ")}`];
+        break;
+      }
       case "summary.checked": {
         const failed = e.status !== "ok" && (e.failed ?? e.reasons.some((r) => /unavailable|not valid summary JSON|call failed/.test(r)));
         s.nodes.composer.status = e.status === "ok" ? "done" : failed ? "failed" : "caught";

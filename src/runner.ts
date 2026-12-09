@@ -14,6 +14,7 @@ import { DEVNET_FLOOR } from "./tariff.ts";
 import type { MintReader } from "./equity/mint.ts";
 import { RECORDING_FORMAT, type Recording } from "./verify/recording.ts";
 import { signedReceipt } from "./receipts.ts";
+import type { IndependentSources } from "./verify/sources.ts";
 
 export const PAID_ROLES = ["market", "liquidity", "safety", "composer"] as const;
 
@@ -23,9 +24,9 @@ export function watchCoinGecko(client: CoinGeckoClient, emit: EventSink): void {
 }
 
 /** Keyless run: local fixture specialists, no Budget, no charge. */
-export async function runLocalBrief(client: CoinGeckoClient, asset: ConfirmedAsset, emit: EventSink, budgetMicro = 1_000_000): Promise<Brief> {
+export async function runLocalBrief(client: CoinGeckoClient, asset: ConfirmedAsset, emit: EventSink, budgetMicro = 1_000_000, sources?: IndependentSources): Promise<Brief> {
   try {
-    const brief = await runBrief(client, asset, { rates: DEVNET_FLOOR, budgetMicro, events: emit });
+    const brief = await runBrief(client, asset, { rates: DEVNET_FLOOR, budgetMicro, events: emit, ...(sources ? { sources } : {}) });
     emit({ type: "run.finished", ok: true, totalChargedUsdc: "0.000000" });
     return brief;
   } catch (error) {
@@ -50,6 +51,8 @@ export interface PaidRunInput {
   record?: (recording: Recording) => void;
   /** Reads the asset's mint on Solana mainnet so the brief cites its authorities on chain (#58). */
   mintReader?: MintReader;
+  /** Free sources independent of CoinGecko for the cross-check (#99). */
+  sources?: IndependentSources;
 }
 
 /** Paid run: open a RAP Budget, hire the four providers, close the Budget, attach the payment record. */
@@ -66,7 +69,7 @@ export async function runPaidBrief(input: PaidRunInput): Promise<Brief> {
   let brief: Brief | undefined;
   let failure: unknown;
   try {
-    brief = await runBrief(client, asset, { rates: DEVNET_FLOOR, budgetMicro: Number(session.total), specialists: rapSpecialists(session, asset), events: emit, ...(input.mintReader ? { mintReader: input.mintReader } : {}) });
+    brief = await runBrief(client, asset, { rates: DEVNET_FLOOR, budgetMicro: Number(session.total), specialists: rapSpecialists(session, asset), events: emit, ...(input.mintReader ? { mintReader: input.mintReader } : {}), ...(input.sources ? { sources: input.sources } : {}) });
   } catch (error) {
     failure = error;
   }

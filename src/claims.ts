@@ -17,6 +17,17 @@ export interface Finding {
 export interface CheckedFinding extends Finding {
   status: "ok" | "withheld";
   reasons: string[];
+  /**
+   * The Researcher's confidence after the independent cross-check (#99): the worst agreement
+   * among the figures the finding cites. Set only on passed findings; never changes status.
+   */
+  confidence?: FindingConfidence;
+}
+
+export interface FindingConfidence {
+  level: "high" | "medium" | "low" | "unchecked";
+  /** Each drifting or conflicting figure behind the level, in plain words. */
+  reasons: string[];
 }
 
 /**

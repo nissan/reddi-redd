@@ -8,6 +8,8 @@ import type { Brief } from "./brief.ts";
 import type { MintReader } from "./equity/mint.ts";
 import type { Rates } from "./tariff.ts";
 import { redact, usdc, type AgentRole, type EventSink } from "./events.ts";
+import { confidenceOf, crossCheck, tally } from "./verify/crosscheck.ts";
+import type { IndependentSources } from "./verify/sources.ts";
 
 export interface Specialists {
   market(p: EvidencePack): Promise<Finding[]>;
@@ -21,7 +23,7 @@ export interface Specialists {
 export interface ComposerInput {
   asset: ConfirmedAsset;
   decisions: string[];
-  sections: Array<{ role: string; findings: Finding[] }>;
+  sections: Array<{ role: string; findings: Array<Finding & { confidence?: string }> }>;
 }
 
 /** A summary to check, or a note saying why there is none. */
@@ -40,7 +42,15 @@ export const fixtureSpecialists: Specialists = {
 export async function runBrief(
   client: CoinGeckoClient,
   asset: ConfirmedAsset,
-  opts: { rates: Rates; budgetMicro: number; specialists?: Specialists; events?: EventSink; mintReader?: MintReader },
+  opts: {
+    rates: Rates;
+    budgetMicro: number;
+    specialists?: Specialists;
+    events?: EventSink;
+    mintReader?: MintReader;
+    /** Free sources independent of CoinGecko (#99). Absent: no cross-check, and the brief is as before. */
+    sources?: IndependentSources;
+  },
 ): Promise<Brief> {
   const emit: EventSink = opts.events ?? (() => {});
   // Fixture specialists answer locally; announce them as hops so the flow view still draws them.
@@ -54,20 +64,35 @@ export async function runBrief(
     liquidityPack(client, asset),
     deep ? safetyPack(client, asset, { deep: true, mintReader: opts.mintReader }) : Promise.resolve(baseline),
   ]);
-  const packs = [market, liquidity, safety];
+  // Verification layer (#99): recompute each pack's figures from independent sources before the
+  // specialists see it, so they can cite the agreement and the Researcher can weigh their findings.
+  const checked = await Promise.all([market, liquidity, safety].map(async (p) => {
+    if (!opts.sources) return { pack: p, checks: undefined };
+    const started = Date.now();
+    const r = await crossCheck(p, asset, opts.sources);
+    const used = [...new Set(r.checks.flatMap((k) => k.source.split(" × ")).filter((x) => x !== "none"))];
+    emit({ type: "crosscheck.done", role: p.role, sources: used, ...tally(r.checks), ms: Date.now() - started });
+    return r;
+  }));
+  const packs = checked.map((c) => c.pack);
   const check = (f: Finding[]): CheckedFinding[] => checkFindings(f, packs, asset.mint);
-  const section = async (role: "market" | "liquidity" | "safety", pack: EvidencePack) => {
-    const findings = check(await specialists[role](pack));
+  const section = async (role: "market" | "liquidity" | "safety", i: number) => {
+    const crossChecks = checked[i]!.checks;
+    const findings = check(await specialists[role](packs[i]!)).map((f) => {
+      const confidence = crossChecks ? confidenceOf(f, crossChecks, packs[i]!.observations) : undefined;
+      return confidence ? { ...f, confidence } : f;
+    });
     const withheld = findings.filter((f) => f.status !== "ok");
     const failed = findings.some((f) => f.failure);
     emit({ type: "findings.checked", role, passed: findings.length - withheld.length, withheld: withheld.length, reasons: withheld.flatMap((f) => f.reasons), ...(failed ? { failed } : {}) });
-    return { role, findings };
+    return { role, findings, ...(crossChecks ? { crossCheck: crossChecks } : {}) };
   };
-  const sections = [await section("market", market), await section("liquidity", liquidity), await section("safety", safety)];
+  const sections: Brief["sections"] = [await section("market", 0), await section("liquidity", 1), await section("safety", 2)];
   let summary: Brief["summary"];
   let composerFailed = false;
   if (specialists.composer) {
-    const passed = sections.map((s) => ({ role: s.role, findings: s.findings.filter((f) => f.status === "ok").map(({ text, claims }) => ({ text, claims })) }));
+    // The composer sees each passed finding's confidence, so it can say which figures an independent source disputes.
+    const passed = sections.map((s) => ({ role: s.role, findings: s.findings.filter((f) => f.status === "ok").map(({ text, claims, confidence }) => ({ text, claims, ...(confidence ? { confidence: confidence.level } : {}) })) }));
     // A failed composer call must not cost the researcher the checked findings.
     const out = await specialists.composer({ asset, decisions: plan.decisions, sections: passed }).catch(
       (e: unknown) => ({ unavailable: `composer call failed (${redact(e instanceof Error ? e.message : String(e))})` }),

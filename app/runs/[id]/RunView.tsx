@@ -10,7 +10,8 @@ import { motion } from "motion/react";
 import { EventList } from "../../../components/EventList.tsx";
 import { BriefView } from "../../../components/BriefView.tsx";
 import { Concierge } from "../../../components/Concierge.tsx";
-import type { BriefView as View } from "../../../src/view.ts";
+import type { BriefView as View, CrossCheckView } from "../../../src/view.ts";
+import { CrossCheckPanel } from "../../../components/CrossCheckPanel.tsx";
 import type { GlanceSpec } from "../../../src/a2ui/glance.ts";
 import "../../../components/report-ready.css";
 import { TopBar } from "../../../components/Brandmark.tsx";
@@ -25,6 +26,8 @@ interface Run {
   briefMarkdown: string | null;
   /** The structured reading view; null for runs stored before #58, which fall back to Markdown. */
   view?: View | null;
+  /** The independent cross-check (#99); absent for runs stored before it. */
+  crossCheck?: CrossCheckView | null;
   /** The brief's visuals as composed by the A2UI step (#89). */
   glance?: GlanceSpec | null;
   chargedUsdc: string;
@@ -195,6 +198,7 @@ export function RunView({ id }: { id: string }) {
       {run?.view && caughtUp && (
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
           <BriefView view={run.view} glance={run.glance} />
+          {run.crossCheck && <CrossCheckPanel data={run.crossCheck} />}
         </motion.div>
       )}
       {!run?.view && run?.briefMarkdown && caughtUp && (

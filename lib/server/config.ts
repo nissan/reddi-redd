@@ -5,12 +5,15 @@ import { readFileSync } from "node:fs";
 import { FixtureMintReader, RpcMintReader, type MintReader } from "../../src/equity/mint.ts";
 import { CoinGeckoClient } from "../../src/evidence/coingecko.ts";
 import { FixtureTransport, HttpTransport, type Plan } from "../../src/evidence/transport.ts";
+import { FixtureSources, HttpSources, type IndependentSources } from "../../src/verify/sources.ts";
 
 export type Mode = "live" | "fixture";
 
 export const FIXTURES = join(process.cwd(), "fixtures", "coingecko");
 /** Synthetic tokenized stock fixtures (acme-corp, initech, globex) for synthetic stock runs. */
 export const RWA_FIXTURES = join(process.cwd(), "fixtures", "rwa");
+/** Synthetic independent-source responses for the synthetic ACME mints (#99). */
+export const CROSSCHECK_FIXTURES = join(process.cwd(), "fixtures", "crosscheck");
 const PUBLIC_MAINNET_RPC = "https://api.mainnet-beta.solana.com";
 
 /** What this deployment can do. Live runs need every setting; synthetic runs need none. */
@@ -58,4 +61,18 @@ export function mintReader(mode: Mode): MintReader {
     return new FixtureMintReader(RWA_FIXTURES, true, manifest.retrievedAt);
   }
   return new RpcMintReader(process.env.REDD_MAINNET_RPC_URL || PUBLIC_MAINNET_RPC);
+}
+
+/**
+ * Free sources independent of CoinGecko for the cross-check (#99): Jupiter, DexScreener, Pyth
+ * and Solana mainnet RPC live, or recorded synthetic responses. No key is required;
+ * JUPITER_API_KEY only raises Jupiter's rate limit. Each call gives up after 6 s.
+ */
+export function independentSources(mode: Mode): IndependentSources {
+  if (mode === "fixture") return new FixtureSources(CROSSCHECK_FIXTURES);
+  return new HttpSources({
+    rpcUrl: process.env.REDD_MAINNET_RPC_URL || PUBLIC_MAINNET_RPC,
+    timeoutMs: 6000,
+    ...(process.env.JUPITER_API_KEY ? { jupiterApiKey: process.env.JUPITER_API_KEY } : {}),
+  });
 }

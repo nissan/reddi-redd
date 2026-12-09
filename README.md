@@ -72,6 +72,25 @@ The tokenized stock brief (`--stock`) compares every Solana wrapper of a stock t
 
 Attribution: the web app footer and every brief name CoinGecko as the data source.
 
+### Independent cross-check of the CoinGecko figures
+
+The claim checker proves a sentence repeats CoinGecko faithfully; it cannot prove CoinGecko is right. So before the specialists answer, the Researcher recomputes each figure it can from free, keyless sources and returns, with each specialist's section, the drift and an agreement flag per figure (`aligned`, `drift`, `conflict` or `unverified`, against per-metric tolerances in [`src/verify/crosscheck.ts`](src/verify/crosscheck.ts)). CoinGecko stays the figure the brief reports.
+
+| Specialist | CoinGecko figure | Independent method |
+|---|---|---|
+| Market | price | Jupiter Price API v3; Pyth Hermes when exactly one USD feed has the symbol |
+| Market | 24h change | Jupiter v3 |
+| Market | total supply | Solana RPC `getTokenSupply` |
+| Market | FDV | Jupiter price × on-chain supply |
+| Market | market cap | DexScreener (a sanity check: circulating supply has no on-chain truth) |
+| Market | 24h volume | Sum of DexScreener pairs (a lower bound: off-chain venues excluded) |
+| Market, Liquidity | pool price, change, reserve, volume, buys, sells | The same pool on DexScreener |
+| Safety | mint and freeze authority | The mint account over Solana RPC |
+| Safety | top-10 and largest holder share | Solana RPC `getTokenLargestAccounts` ÷ supply (token accounts, not owners) |
+| — | circulating and max supply, holder count, GT score | No free method: listed as `unverified` |
+
+Each independent value and each drift is its own cited observation, appended after CoinGecko's so evidence IDs keep their meaning. A passed finding that cites a conflicting figure, or a figure derived from one, is marked low confidence (drift: medium) and still shown; the Composer sees the marks. A source that fails or times out (6 s) leaves the figure `unverified` and never blocks the brief. `JUPITER_API_KEY` is optional and only raises Jupiter's rate limit.
+
 ## How Solana is used
 
 - **The subject.** Every brief is about a Solana asset: a mint and its pools on Solana mainnet, read through CoinGecko's on-chain endpoints. That, the CoinGecko evidence and the claim checker are the hackathon project.

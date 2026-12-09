@@ -1,0 +1,37 @@
+{
+  "synthetic": true,
+  "note": "Synthetic responses shaped like Jupiter Price v3, DexScreener tokens/v1, Pyth Hermes and Solana JSON-RPC, for the synthetic ACME mints in fixtures/coingecko. Not live evidence. The Orca ACME/USDC pool is deliberately 22.6% shallower than CoinGecko reports so a conflict shows.",
+  "retrievedAt": "2026-12-04T09:00:07Z",
+  "responses": {
+    "jupiter:F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp": {
+      "file": "jupiter-acmep.json"
+    },
+    "jupiter:7Mt9dQr4hN8U2jDy22qiixiBYJNv7LybExtBRVY6wtYz": {
+      "file": "jupiter-acmem.json"
+    },
+    "dexscreener:F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp": {
+      "file": "dex-acmep.json"
+    },
+    "dexscreener:7Mt9dQr4hN8U2jDy22qiixiBYJNv7LybExtBRVY6wtYz": {
+      "file": "dex-acmem.json"
+    },
+    "rpc:getTokenSupply:F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp": {
+      "file": "supply-acmep.json"
+    },
+    "rpc:getTokenSupply:7Mt9dQr4hN8U2jDy22qiixiBYJNv7LybExtBRVY6wtYz": {
+      "file": "supply-acmem.json"
+    },
+    "rpc:getTokenLargestAccounts:F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp": {
+      "file": "largest-acmep.json"
+    },
+    "rpc:getTokenLargestAccounts:7Mt9dQr4hN8U2jDy22qiixiBYJNv7LybExtBRVY6wtYz": {
+      "status": 429
+    },
+    "pyth:search:ACME": {
+      "file": "pyth-search-acme.json"
+    },
+    "pyth:latest:5f1a0c3e7b9d2a4c6e8f0a1b3c5d7e9f1a2b3c4d5e6f708192a3b4c5d6e7f809": {
+      "file": "pyth-latest-acme.json"
+    }
+  }
+}

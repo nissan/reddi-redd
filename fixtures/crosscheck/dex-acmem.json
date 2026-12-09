@@ -1,0 +1,62 @@
+[
+  {
+    "chainId": "solana",
+    "dexId": "meteora",
+    "pairAddress": "A7acWurLNrxUUS9b1PSvr2T8t1CkqTvZ4Q2H6L7kRcuJ",
+    "baseToken": {
+      "address": "7Mt9dQr4hN8U2jDy22qiixiBYJNv7LybExtBRVY6wtYz",
+      "symbol": "ACME"
+    },
+    "quoteToken": {
+      "address": "So11111111111111111111111111111111111111112",
+      "symbol": "SOL"
+    },
+    "priceNative": "0.00000671",
+    "priceUsd": "0.000915",
+    "txns": {
+      "h24": {
+        "buys": 990,
+        "sells": 1100
+      }
+    },
+    "volume": {
+      "h24": 58000
+    },
+    "priceChange": {
+      "h24": 18.1
+    },
+    "liquidity": {
+      "usd": 41000
+    }
+  },
+  {
+    "chainId": "solana",
+    "dexId": "pumpswap",
+    "pairAddress": "9aq8vFsDDtjF6Y27gPnsCyUZMAct8epTF8xAuevDuX6Q",
+    "baseToken": {
+      "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "symbol": "USDC"
+    },
+    "quoteToken": {
+      "address": "7Mt9dQr4hN8U2jDy22qiixiBYJNv7LybExtBRVY6wtYz",
+      "symbol": "ACME"
+    },
+    "priceNative": "1093.5",
+    "priceUsd": "1.0",
+    "txns": {
+      "h24": {
+        "buys": 0,
+        "sells": 0
+      }
+    },
+    "volume": {
+      "h24": 0
+    },
+    "priceChange": {
+      "h24": 0
+    },
+    "liquidity": {
+      "usd": 88500
+    }
+  }
+]

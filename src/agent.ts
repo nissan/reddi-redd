@@ -67,7 +67,9 @@ export interface BriefJson {
   synthetic: boolean;
   planner: { steps: Array<{ role: string; reason: string }>; decisions: string[]; quoteUsdc: string };
   summary: { status: "ok" | "withheld"; text: string; checkNext: string[]; reasons: string[] } | null;
-  findings: Array<{ role: string; text: string; citations: string[] }>;
+  findings: Array<{ role: string; text: string; citations: string[]; confidence?: { level: string; reasons: string[] } }>;
+  /** The Researcher's independent cross-check of CoinGecko figures (#99); absent when none ran. */
+  crossCheck?: Array<{ role: string; metric: string; observationId: string; independentId?: string; driftId?: string; source: string; coingecko: number | string | null; independent: number | string | null; drift?: number; driftUnit?: string; status: string; note: string }>;
   withheld: Array<{ role: string; text: string | null; reasons: string[] }>;
   evidence: Array<{ id: string; metric: string; value: Observation["value"]; unit: string; coverage: string; source: string; retrievedAt: string; synthetic: boolean }>;
   charges: {
@@ -90,11 +92,18 @@ export function briefJson(b: Brief): BriefJson {
       if (f.status === "ok") {
         const citations = [...new Set([...f.claims.map((c) => c.observationId), ...citedIds(f.text)])];
         citations.forEach((c) => cited.add(c));
-        findings.push({ role: s.role, text: f.text, citations });
+        findings.push({ role: s.role, text: f.text, citations, ...(f.confidence ? { confidence: f.confidence } : {}) });
       } else withheld.push({ role: s.role, text: f.text || null, reasons: f.reasons });
     }
   }
   if (b.summary?.status === "ok") citedIds(b.summary.text).forEach((c) => cited.add(c));
+  const crossCheck: NonNullable<BriefJson["crossCheck"]> = b.sections.flatMap((s) => (s.crossCheck ?? []).map((k) => ({ role: s.role, ...k })))
+    .map(({ role, metric, observationId, independentId, driftId, source, coingecko, independent, drift, driftUnit, status, note }) => ({
+      role, metric, observationId, ...(independentId ? { independentId } : {}), ...(driftId ? { driftId } : {}), source, coingecko, independent,
+      ...(drift !== undefined ? { drift } : {}), ...(driftUnit ? { driftUnit } : {}), status, note,
+    }));
+  // Every observation a cross-check names is evidence a reader may need, cited or not.
+  for (const k of crossCheck) for (const id of [k.observationId, k.independentId, k.driftId]) if (id) cited.add(id);
   const evidence = b.packs
     .flatMap((p) => p.observations)
     .filter((o, i, all) => cited.has(o.id) && all.findIndex((x) => x.id === o.id) === i)
@@ -120,6 +129,7 @@ export function briefJson(b: Brief): BriefJson {
     findings,
     withheld,
     evidence,
+    ...(crossCheck.length ? { crossCheck } : {}),
     charges: {
       network: p?.network ?? "none",
       currency: p?.currency ?? "USDC",
