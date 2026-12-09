@@ -21,7 +21,7 @@ type Vec = [number, number, number];
  */
 const Portal = createContext<RefObject<HTMLDivElement | null> | null>(null);
 
-const NODES: Record<NodeId, { pos: Vec; title: string; sub: string; kind: "hub" | "agent" | "data" | "chain" }> = {
+const NODES: Record<NodeId, { pos: Vec; title: string; sub: string; kind: "hub" | "agent" | "data" | "chain" | "screen" }> = {
   hub: { pos: [0, 0, 0], title: "Researcher", sub: "runs the CoinGecko workflow", kind: "hub" },
   market: { pos: [-3.1, 1.45, -0.5], title: "Market", sub: "specialist agent", kind: "agent" },
   liquidity: { pos: [-3.1, -1.45, 0.5], title: "Liquidity", sub: "specialist agent", kind: "agent" },
@@ -29,6 +29,7 @@ const NODES: Record<NodeId, { pos: Vec; title: string; sub: string; kind: "hub" 
   composer: { pos: [3.1, -1.45, 0.5], title: "Composer", sub: "writes the summary", kind: "agent" },
   coingecko: { pos: [0, 2.55, -1.1], title: "CoinGecko API", sub: "evidence source", kind: "data" },
   solana: { pos: [0, -2.55, -0.3], title: "Solana", sub: "Budget escrow", kind: "chain" },
+  browser: { pos: [4.6, 0, 0.3], title: "Your browser", sub: "waits for the brief", kind: "screen" },
 };
 
 const LINKS = (Object.keys(NODES) as NodeId[]).filter((id) => id !== "hub");
@@ -290,6 +291,41 @@ function HopLabel({ hop, animKey }: { hop: Hop | null; animKey: number }) {
   );
 }
 
+/** The reader's browser (#87): a screen that lights up when the Researcher hands it the composed brief. */
+function Screen({ node }: { node: NodeState }) {
+  const glow = useStatusColour(node.status === "done" ? "done" : "idle");
+  const frame = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (frame.current) frame.current.rotation.y = -0.35 + Math.sin(clock.elapsedTime * 0.6) * 0.06;
+  });
+  const lines = node.status === "done" ? [0.16, 0.02, -0.12] : [];
+  return (
+    <group position={NODES.browser.pos}>
+      <group ref={frame}>
+        <mesh>
+          <boxGeometry args={[1.05, 0.72, 0.06]} />
+          <meshStandardMaterial color="#1b2448" metalness={0.5} roughness={0.35} />
+        </mesh>
+        <mesh position={[0, -0.03, 0.035]}>
+          <planeGeometry args={[0.95, 0.56]} />
+          <meshStandardMaterial ref={glow} roughness={0.4} toneMapped={false} />
+        </mesh>
+        <mesh position={[0, 0.3, 0.036]}>
+          <planeGeometry args={[0.95, 0.07]} />
+          <meshBasicMaterial color="#2c3760" toneMapped={false} />
+        </mesh>
+        {lines.map((y, i) => (
+          <mesh key={i} position={[-0.1 + i * 0.04, y, 0.04]}>
+            <planeGeometry args={[0.6 - i * 0.12, 0.05]} />
+            <meshBasicMaterial color="#e8fff4" transparent opacity={0.85} toneMapped={false} />
+          </mesh>
+        ))}
+      </group>
+      <Card id="browser" node={node} />
+    </group>
+  );
+}
+
 /** A slow drift so the scene feels alive without ever hiding a label. */
 function CameraDrift() {
   useFrame(({ camera, clock, size }) => {
@@ -327,6 +363,7 @@ export default function FlowScene({ state, current, animKey }: { state: FlowStat
         ))}
         <DataSource node={state.nodes.coingecko} />
         <Vault node={state.nodes.solana} />
+        <Screen node={state.nodes.browser} />
         {current && <Packet key={animKey} hop={current} />}
         <HopLabel hop={current} animKey={animKey} />
         <CameraDrift />

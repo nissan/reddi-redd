@@ -1945,6 +1945,42 @@
       ]
     },
     {
+      "id": "2026-12-09-report-handoff",
+      "source": "Owner on 9 December 2026: the web visualisation does not show the Researcher composing the UI and returning it to the browser, nor a 'report ready' message with an in-page link to where the report starts; standing rule that asks ship before submission.",
+      "asks": [
+        {
+          "id": "report-handoff",
+          "summary": "End the run flow (2D and 3D) with a Researcher -> browser hop for the composed brief UI and show a 'Report ready' message whose in-page link scrolls to the start of the brief."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "report-handoff",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/87",
+          "body_sha256": "789c7b5859d72ca35f09c64dc5298720c8ac252a155e3e66904a125a7752c1e9"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 87",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/87",
+      "owned_paths": [
+        "src/events.ts",
+        "src/delivery.ts",
+        "app/api/runs/[[]id]/route.ts",
+        "lib/client/flow.ts",
+        "components/FlowView.tsx",
+        "components/FlowScene.tsx",
+        "components/EventList.tsx",
+        "components/report-ready.css",
+        "app/runs/[[]id]/RunView.tsx",
+        "test/flow-delivery.test.ts",
+        "planning/graph.json",
+        "planning/intake.json",
+        "docs/issues/REDD-039.md"
+      ]
+    },
+    {
       "id": "2026-12-09-a2ui-export",
       "source": "Owner on 9 December 2026 (11:25 Sydney) asked for the threads needed to deliver the shared agent-renderable UI and ruled that every ask is pre-submission unless he says otherwise; the coordinator assigned #77 to this thread.",
       "asks": [

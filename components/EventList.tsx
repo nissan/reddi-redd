@@ -1,11 +1,12 @@
 "use client";
 import type { Stamped } from "../src/events.ts";
-import { hop, specialistFailed } from "../lib/client/flow.ts";
+import { deliveredSentence, hop, specialistFailed } from "../lib/client/flow.ts";
 import { motion } from "motion/react";
 
 const EXPLORER = (sig: string, cluster: string) => `https://explorer.solana.com/tx/${sig}${cluster}`;
 
 export function describe(e: Stamped): string {
+  if (e.type === "brief.delivered") return deliveredSentence(e);
   const h = hop(e);
   if (h) return h.label;
   switch (e.type) {
