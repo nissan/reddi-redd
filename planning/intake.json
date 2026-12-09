@@ -2378,6 +2378,7 @@
       "owned_paths": [
         "components/FlowScene.tsx",
         "components/FlowStage.tsx",
+        "app/runs/[[]id]/RunView.tsx",
         "lib/client/ride.ts",
         "test/ride.test.ts",
         "app/globals.css",
