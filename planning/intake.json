@@ -2209,6 +2209,31 @@
         "scripts/compose-glance.ts",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-09-glance-fixture-jup",
+      "source": "Owner on 9 December 2026 (14:35 Sydney) asked to retry composing the recorded JUP brief's visuals with the model from his Mac using the 1Password key.",
+      "asks": [
+        {
+          "id": "glance-fixture-jup",
+          "summary": "Commit the model-composed visuals layout for the recorded JUP devnet brief."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "glance-fixture-jup",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/89",
+          "body_sha256": "bc145b07102cd860eb6d80a93ffab1e8ccead0ed7dfc5a8a6deb88c0a9b09e2f"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 89",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/89",
+      "owned_paths": [
+        "fixtures/glance/jup-devnet.json",
+        "planning/intake.json"
+      ]
     }
   ]
 }
