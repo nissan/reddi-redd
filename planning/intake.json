@@ -2485,6 +2485,49 @@
         "app/globals.css",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-10-assemble",
+      "source": "Owner on 10 December 2026 (10:26 Sydney) asked for a fun 3D tab beside Ride the beam where the agents come together to form a robot (the final web report) with the CoinGecko and Solana logos on the chest plate, and at 10:27 for energetic music generated with Suno. Coordinator noted to keep the design original and respect brand guidelines.",
+      "asks": [
+        {
+          "id": "assemble",
+          "summary": "Add an Assemble tab where each hired agent's part docks onto one robot as its answer arrives, with chest sockets for CoinGecko and Solana, ending with the robot delivering the report."
+        },
+        {
+          "id": "assemble-music",
+          "summary": "Add opt-in energetic music to the Assemble tab from an owner-generated Suno track."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "assemble",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/106",
+          "body_sha256": "e14bcddbfeddc58cb4c4340985d976801d6d6a8a8f4568e254ef179a93d2d5f0"
+        },
+        {
+          "ask": "assemble-music",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/106",
+          "body_sha256": "e14bcddbfeddc58cb4c4340985d976801d6d6a8a8f4568e254ef179a93d2d5f0"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 106",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/106",
+      "owned_paths": [
+        "components/FlowScene.tsx",
+        "components/FlowStage.tsx",
+        "app/runs/[[]id]/RunView.tsx",
+        "lib/client/assemble.ts",
+        "test/assemble.test.ts",
+        "app/globals.css",
+        "public/audio/*",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/*"
+      ]
     }
   ]
 }
