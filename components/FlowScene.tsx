@@ -12,6 +12,7 @@ import { AnimatePresence, motion } from "motion/react";
 import * as THREE from "three";
 import type { Stamped } from "../src/events.ts";
 import { LOGO, ROLE, SPECIALIST, explain, type FlowState, type Hop, type NodeId, type NodeState, type Tone } from "../lib/client/flow.ts";
+import { PARTS, ROBOT_SCALE, ROBOT_Z, SLOTS, dockState, type Part } from "../lib/client/assemble.ts";
 import { RIDE_FOV, RIDE_TRAVEL_S, homePose, landingPose, rideProgress, ridePose, smoothing } from "../lib/client/ride.ts";
 
 type Vec = [number, number, number];
@@ -580,12 +581,154 @@ function RideHud({
   );
 }
 
+/**
+ * Assemble (#106): one of the specialists as a robot part. It waits at its own spot, powers up
+ * and edges in when hired, and flies to its slot on the robot when its answer comes back.
+ * A failed part glows red and stays out. Every move follows the folded run state.
+ */
+function RobotPart({ role, status }: { role: Part; status: NodeState["status"] }) {
+  const g = useRef<THREE.Group>(null);
+  const mat = useRef<THREE.MeshStandardMaterial>(null);
+  const ripple = useRef<THREE.Mesh>(null);
+  const dockedAt = useRef<number | null>(null);
+  const home = useMemo(() => {
+    const [x, y, z] = NODES[role].pos;
+    return new THREE.Vector3(x / ROBOT_SCALE, y / ROBOT_SCALE, (z - ROBOT_Z) / ROBOT_SCALE);
+  }, [role]);
+  const slot = useMemo(() => new THREE.Vector3(...SLOTS[role].pos), [role]);
+  const tint = useMemo(() => ({ own: new THREE.Color(SPECIALIST[role].colour), fail: new THREE.Color(TONE.fail) }), [role]);
+  const dock = dockState(status);
+  useFrame(({ clock }, dt) => {
+    const obj = g.current;
+    if (!obj) return;
+    const t = clock.elapsedTime;
+    const target = dock === "docked" ? slot : dock === "powering" ? home.clone().lerp(slot, 0.3) : home;
+    const f = smoothing(dt, dock === "docked" ? 3.2 : 2.5);
+    obj.position.lerp(target, f);
+    const scale = dock === "docked" ? SLOTS[role].scale : 1;
+    obj.scale.setScalar(obj.scale.x + (scale - obj.scale.x) * f);
+    // Loose parts turn; a docked part squares up to face the viewer.
+    if (dock === "docked") obj.rotation.y += (0 - obj.rotation.y) * f;
+    else obj.rotation.y = Math.sin(t * 0.8 + role.length) * 0.6;
+    if (dock !== "docked") obj.position.y += Math.sin(t * 1.6 + role.length) * 0.003;
+    if (mat.current) {
+      mat.current.emissive.copy(dock === "out" ? tint.fail : tint.own);
+      mat.current.emissiveIntensity = dock === "powering" ? 0.7 + Math.sin(t * 7) * 0.4 : dock === "docked" ? 0.85 : dock === "out" ? 0.7 : 0.2;
+    }
+    // A ring flashes once where the part locks on.
+    const arrived = dock === "docked" && obj.position.distanceTo(slot) < 0.08;
+    if (arrived && dockedAt.current === null) dockedAt.current = t;
+    if (dock !== "docked") dockedAt.current = null;
+    if (ripple.current) {
+      const r = dockedAt.current === null ? 1 : (t - dockedAt.current) / 0.8;
+      ripple.current.visible = r < 1;
+      ripple.current.scale.setScalar(0.5 + r * 1.8);
+      (ripple.current.material as THREE.MeshBasicMaterial).opacity = 1 - r;
+    }
+  });
+  return (
+    <>
+      <group ref={g} position={home}>
+        <Emblem role={role} mat={mat} />
+      </group>
+      <mesh ref={ripple} position={SLOTS[role].pos} visible={false}>
+        <ringGeometry args={[0.42, 0.5, 48]} />
+        <meshBasicMaterial color={SPECIALIST[role].colour} transparent side={THREE.DoubleSide} toneMapped={false} depthWrite={false} />
+      </mesh>
+    </>
+  );
+}
+
+/** A chest socket that lights when the Researcher has read that source. Labelled in text, not with the brand mark. */
+function Socket({ x, colour, lit, label, above }: { x: number; colour: string; lit: boolean; label: string; above: boolean }) {
+  const portal = useContext(Portal);
+  const disc = useRef<THREE.MeshBasicMaterial>(null);
+  useFrame(({ clock }) => {
+    if (disc.current) disc.current.opacity = lit ? 0.75 + Math.sin(clock.elapsedTime * 3 + x) * 0.2 : 0.12;
+  });
+  return (
+    <group position={[x, 0.2, 0.29]}>
+      <mesh>
+        <torusGeometry args={[0.12, 0.022, 12, 40]} />
+        <meshStandardMaterial color="#8b93b8" metalness={0.8} roughness={0.25} />
+      </mesh>
+      <mesh position={[0, 0, 0.005]}>
+        <circleGeometry args={[0.1, 32]} />
+        <meshBasicMaterial ref={disc} color={colour} transparent toneMapped={false} />
+      </mesh>
+      <Html {...(portal ? { portal: portal as RefObject<HTMLElement> } : {})} position={[0, above ? 0.22 : -0.22, 0]} center zIndexRange={[30, 20]} style={{ pointerEvents: "none" }}>
+        <div className={`socket-tag${lit ? " socket-lit" : ""}`} style={{ ["--who" as string]: colour }}>{label}</div>
+      </Html>
+    </group>
+  );
+}
+
+/** The Researcher as the robot's torso, with the CoinGecko and Solana sockets on its chest plate. */
+function Robot({ state }: { state: FlowState }) {
+  const core = useStatusColour(state.nodes.hub.status);
+  const visor = useRef<THREE.MeshBasicMaterial>(null);
+  const burst = useRef<THREE.Mesh>(null);
+  const complete = Boolean(state.delivered);
+  const since = useRef<number | null>(null);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (complete && since.current === null) since.current = t;
+    if (!complete) since.current = null;
+    if (visor.current) visor.current.opacity = complete ? 0.85 + Math.sin(t * 4) * 0.15 : 0;
+    if (burst.current) {
+      const r = since.current === null ? 1 : (t - since.current) / 1.4;
+      burst.current.visible = r < 1;
+      burst.current.scale.setScalar(0.6 + r * 4);
+      (burst.current.material as THREE.MeshBasicMaterial).opacity = (1 - r) * 0.8;
+    }
+  });
+  const armour = <meshStandardMaterial color="#2a3368" metalness={0.65} roughness={0.3} emissive="#3b2f8f" emissiveIntensity={0.25} />;
+  return (
+    <group position={[0, 0, ROBOT_Z]} scale={ROBOT_SCALE}>
+      <mesh>
+        <boxGeometry args={[1.15, 1.0, 0.55]} />
+        {armour}
+      </mesh>
+      <mesh position={[0, 0.44, 0]}>
+        <boxGeometry args={[1.7, 0.16, 0.42]} />
+        {armour}
+      </mesh>
+      <mesh position={[0, -0.6, 0]}>
+        <boxGeometry args={[0.7, 0.24, 0.42]} />
+        {armour}
+      </mesh>
+      <mesh position={[0, 0.8, 0]}>
+        <boxGeometry args={[0.5, 0.42, 0.42]} />
+        {armour}
+      </mesh>
+      <mesh position={[0, -0.12, 0.3]}>
+        <icosahedronGeometry args={[0.17, 1]} />
+        <meshStandardMaterial ref={core} flatShading roughness={0.3} metalness={0.5} toneMapped={false} />
+      </mesh>
+      <Socket x={-0.33} colour="#8dc63f" lit={state.nodes.coingecko.status !== "idle"} label="CoinGecko API" above />
+      <Socket x={0.33} colour="#9b7bff" lit={state.nodes.solana.status !== "idle"} label="Solana" above={false} />
+      <mesh position={[0, 0.84, 0.215]}>
+        <planeGeometry args={[0.38, 0.08]} />
+        <meshBasicMaterial ref={visor} color="#3ccf91" transparent opacity={0} toneMapped={false} />
+      </mesh>
+      <mesh ref={burst} visible={false}>
+        <ringGeometry args={[0.9, 1.0, 64]} />
+        <meshBasicMaterial color="#3ccf91" transparent side={THREE.DoubleSide} toneMapped={false} depthWrite={false} />
+      </mesh>
+      {PARTS.map((p) => (
+        <RobotPart key={p} role={p} status={state.nodes[p].status} />
+      ))}
+    </group>
+  );
+}
+
 export default function FlowScene({
   state,
   current,
   animKey,
   event,
   ride = false,
+  assemble = false,
   lite = false,
   onReadBrief,
 }: {
@@ -596,23 +739,27 @@ export default function FlowScene({
   event?: Stamped | null;
   /** First-person camera that rides each hop's beam (#102). */
   ride?: boolean;
+  /** Assemble (#106): the hired agents combine into one robot that delivers the report. */
+  assemble?: boolean;
   /** Phones: no post-processing, fewer stars and particles, capped pixel ratio. */
   lite?: boolean;
   onReadBrief?: (e: React.MouseEvent) => void;
 }) {
   const active = current ? linkOf(current) : null;
   const wrap = useRef<HTMLDivElement>(null);
-  const landed = ride && current?.to === "browser" && state.nodes.browser.status === "done";
+  const hud = ride || assemble;
+  const landed = hud && current?.to === "browser" && state.nodes.browser.status === "done";
   // Where the rider looks, kept across hops so a new hop turns the head instead of snapping it.
   const look = useRef<THREE.Vector3 | null>(null);
   const farId: NodeId | null = active ? active.id : null;
   const far = farId ? { id: farId, node: state.nodes[farId] } : null;
-  const caption = ride && event ? explain(event, state) : null;
+  const caption = hud && event ? explain(event, state) : null;
+  const specialistHop = Boolean(active && active.id in SPECIALIST);
   return (
     <div className="flow3d-shell">
-    <div className={`flow3d${ride ? " flow3d-ride" : ""}`} role="img" aria-label={ride ? "Agent flow, riding the beam with each data packet" : "Agent flow, 3D"} ref={wrap}>
+    <div className={`flow3d${ride ? " flow3d-ride" : ""}${assemble ? " flow3d-assemble" : ""}`} role="img" aria-label={ride ? "Agent flow, riding the beam with each data packet" : assemble ? "Agent flow: each hired agent docks onto one robot as its answer arrives" : "Agent flow, 3D"} ref={wrap}>
       <Portal.Provider value={wrap}>
-      <Riding.Provider value={ride}>
+      <Riding.Provider value={hud}>
       <Canvas camera={{ position: [0, 0.3, 8.4], fov: 50 }} dpr={lite ? [1, 1.5] : [1, 2]} gl={{ antialias: !lite, powerPreference: "high-performance" }}>
         <color attach="background" args={["#070b18"]} />
         <fog attach="fog" args={["#070b18", ride ? 6 : 9, 18]} />
@@ -620,21 +767,27 @@ export default function FlowScene({
         <pointLight position={[0, 0, 3]} intensity={18} color="#9b7bff" />
         <directionalLight position={[4, 6, 5]} intensity={1.1} />
         <Stars radius={40} depth={30} count={lite ? 600 : 1800} factor={3} saturation={0} fade speed={ride ? 1.4 : 0.6} />
-        {LINKS.map((id) => (
+        {LINKS.filter((id) => !assemble || !(id in SPECIALIST)).map((id) => (
           <Link key={id} id={id} active={active?.id === id} {...(current ? { tone: current.tone } : {})} />
         ))}
         {ride && active && current && <Beam id={active.id} tone={current.tone} />}
-        <Hub node={state.nodes.hub} lite={lite} />
-        <Card id="hub" node={state.nodes.hub} />
-        {(["market", "liquidity", "safety", "composer"] as const).map((id) => (
-          <Agent key={id} id={id} node={state.nodes[id]} />
-        ))}
+        {assemble ? (
+          <Robot state={state} />
+        ) : (
+          <>
+            <Hub node={state.nodes.hub} lite={lite} />
+            <Card id="hub" node={state.nodes.hub} />
+            {(["market", "liquidity", "safety", "composer"] as const).map((id) => (
+              <Agent key={id} id={id} node={state.nodes[id]} />
+            ))}
+          </>
+        )}
         <DataSource node={state.nodes.coingecko} />
         <Vault node={state.nodes.solana} />
         <Screen node={state.nodes.browser} still={ride} />
-        {current && <Packet key={animKey} hop={current} ride={ride} />}
+        {current && !(assemble && specialistHop) && <Packet key={animKey} hop={current} ride={ride} />}
         <HopLabel hop={current} animKey={animKey} />
-        {ride && farId && <RideTag id={farId} />}
+        {hud && farId && <RideTag id={farId} />}
         {ride ? <RideCamera key={animKey} hop={current} look={look} /> : <CameraDrift />}
         {!lite && (
           <EffectComposer>
@@ -646,7 +799,7 @@ export default function FlowScene({
       </Riding.Provider>
       </Portal.Provider>
     </div>
-      {ride && <RideHud hop={current} animKey={animKey} landed={landed} caption={caption} far={far} {...(onReadBrief ? { onReadBrief } : {})} />}
+      {hud && <RideHud hop={current} animKey={animKey} landed={landed} caption={caption} far={far} {...(onReadBrief ? { onReadBrief } : {})} />}
     </div>
   );
 }
