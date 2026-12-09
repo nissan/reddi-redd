@@ -12,7 +12,7 @@ const TIMEOUT_MS = 20_000;
 const BUDGET_MS = 27_000;
 const MIN_REPAIR_MS = 8_000;
 
-type Turn = { role: "system" | "user" | "assistant"; content: string };
+export type Turn = { role: "system" | "user" | "assistant"; content: string };
 
 export type Target = { recorded: string } | { run: string };
 
@@ -26,7 +26,7 @@ export async function loadView(target: Target): Promise<BriefView | null> {
 
 /** Model calls per minute across this instance; past it, the rules answer. */
 const window: number[] = [];
-function allowModelCall(): boolean {
+export function allowModelCall(): boolean {
   const now = Date.now();
   while (window.length && now - window[0]! > 60_000) window.shift();
   if (window.length >= Number(process.env.REDD_CONCIERGE_PER_MINUTE ?? "10")) return false;
@@ -40,7 +40,7 @@ export function conciergeConfig() {
   return { model, key, modelReady: Boolean(key) && model.endsWith(":free") };
 }
 
-async function callModel(messages: Turn[], model: string, key: string, timeoutMs = TIMEOUT_MS): Promise<string> {
+export async function callModel(messages: Turn[], model: string, key: string, timeoutMs = TIMEOUT_MS, maxTokens = 1200): Promise<string> {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -51,7 +51,7 @@ async function callModel(messages: Turn[], model: string, key: string, timeoutMs
       body: JSON.stringify({
         model,
         temperature: 0.2,
-        max_tokens: 1200,
+        max_tokens: maxTokens,
         response_format: { type: "json_object" },
         messages,
       }),

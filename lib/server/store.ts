@@ -2,6 +2,7 @@ import "server-only";
 import pg from "pg";
 import type { Stamped } from "../../src/events.ts";
 import type { Brief } from "../../src/brief.ts";
+import type { GlanceSpec } from "../../src/a2ui/glance.ts";
 
 export interface RunRow {
   id: string;
@@ -16,13 +17,15 @@ export interface RunRow {
   briefJson: unknown | null;
   /** The structured brief behind the reading view (#58, #42); older runs have none. */
   brief: Brief | null;
+  /** The brief's visuals as composed when the run finished (A2UI step, #89); older runs have none. */
+  glance?: GlanceSpec | null;
   chargedUsdc: string;
 }
 
 export interface RunStore {
   create(run: Omit<RunRow, "createdAt" | "briefMarkdown" | "briefJson" | "brief" | "chargedUsdc" | "status">): Promise<void>;
   append(id: string, e: Stamped): Promise<void>;
-  finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string, briefJson?: unknown, brief?: Brief | null): Promise<void>;
+  finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string, briefJson?: unknown, brief?: Brief | null, glance?: GlanceSpec | null): Promise<void>;
   get(id: string): Promise<RunRow | undefined>;
   events(id: string, afterSeq: number): Promise<Stamped[]>;
   recent(limit: number): Promise<RunRow[]>;
@@ -54,9 +57,9 @@ class MemoryStore implements RunStore {
   async append(id: string, e: Stamped) {
     this.log.get(id)?.push(e);
   }
-  async finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string, briefJson?: unknown, brief: Brief | null = null) {
+  async finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string, briefJson?: unknown, brief: Brief | null = null, glance: GlanceSpec | null = null) {
     const r = this.runs.get(id);
-    if (r) Object.assign(r, { status, briefMarkdown, briefJson: briefJson ?? null, brief, chargedUsdc });
+    if (r) Object.assign(r, { status, briefMarkdown, briefJson: briefJson ?? null, brief, glance, chargedUsdc });
   }
   async get(id: string) {
     return this.runs.get(id);
@@ -102,6 +105,7 @@ class PgStore implements RunStore {
       briefMarkdown: ((r.brief as { markdown?: string } | null)?.markdown) ?? null,
       briefJson: ((r.brief as { json?: unknown } | null)?.json) ?? null,
       brief: ((r.brief as { brief?: Brief } | null)?.brief) ?? null,
+      glance: ((r.brief as { glance?: GlanceSpec } | null)?.glance) ?? null,
       chargedUsdc: String(r.charged_usdc),
     };
   }
@@ -111,13 +115,14 @@ class PgStore implements RunStore {
   async append(id: string, e: Stamped) {
     await this.pool.query("insert into redd_web.events (run_id, seq, at, event) values ($1, $2, $3, $4)", [id, e.seq, e.at, JSON.stringify(e)]);
   }
-  async finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string, briefJson?: unknown, brief: Brief | null = null) {
+  async finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string, briefJson?: unknown, brief: Brief | null = null, glance: GlanceSpec | null = null) {
     // The brief column is jsonb: the markdown, plus the machine-readable brief since issue #60 and the
     // structured brief behind the reading view since #58 (no migration needed).
     const stored = briefMarkdown === null ? null : JSON.stringify({
       markdown: briefMarkdown,
       ...(briefJson === undefined ? {} : { json: briefJson }),
       ...(brief ? { brief } : {}),
+      ...(glance ? { glance } : {}),
     });
     await this.pool.query("update redd_web.runs set status = $2, brief = $3, charged_usdc = $4 where id = $1", [id, status, stored, chargedUsdc]);
   }
