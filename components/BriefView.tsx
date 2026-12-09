@@ -34,7 +34,9 @@ export function BriefView({ view, glance }: { view: View; glance?: GlanceSpec | 
         <p className="glance-note">
           {glance.source === "model"
             ? <>Visuals composed by {glance.model} as A2UI components and checked against the evidence.</>
-            : <>Visuals laid out by fixed rules as A2UI components{glance.fallbackReason ? <> ({glance.fallbackReason})</> : null}.</>}
+            : glance.pending
+              ? <>Visuals laid out by fixed rules for now; a model is composing its own layout, which replaces this when it passes the checks.</>
+              : <>Visuals laid out by fixed rules as A2UI components{glance.fallbackReason ? <> ({glance.fallbackReason})</> : null}.</>}
         </p>
       )}
       <Surface

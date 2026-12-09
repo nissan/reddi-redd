@@ -74,10 +74,17 @@ const replayScript = `
   const b = "00000000-0000-4000-8000-000000000090";
   await s.create({ id: b, mode: "fixture", settlement: "none", query: "JUP", mint: null });
   await s.finish(b, "done", "# JUP", "0", undefined, rec.brief);
-  console.log(JSON.stringify({ a: await get(a), b: (await get(b)).source }));
+  const before = await get(b);
+  await s.setGlance(b, stored);
+  const after = await get(b);
+  const c = "00000000-0000-4000-8000-000000000091";
+  await s.create({ id: c, mode: "fixture", settlement: "none", query: "JUP", mint: null });
+  await s.finish(c, "failed", null, "0");
+  await s.setGlance(c, stored);
+  console.log(JSON.stringify({ a: await get(a), b: before.source, bPending: before.pending === true, bAfter: after.source, c: (await s.get(c)).glance ?? null }));
 `;
 
-test("SC-040-03: a finished run serves its stored layout unchanged; an older run gets the rule layout", () => {
+test("SC-040-03: a finished run serves its stored layout unchanged; a just-finished run shows rules marked pending until the model's layout is stored", () => {
   const r = spawnSync(process.execPath, ["--conditions", "react-server", "--import", "tsx", "--input-type=module", "-e", replayScript], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   const out = JSON.parse(r.stdout.trim().split("\n").at(-1)!);
@@ -85,4 +92,7 @@ test("SC-040-03: a finished run serves its stored layout unchanged; an older run
   assert.equal(out.a.model, "test/model:free");
   assert.deepEqual(out.a.components[0].glance, ["t"]);
   assert.equal(out.b, "rules");
+  assert.equal(out.bPending, true);
+  assert.equal(out.bAfter, "model");
+  assert.equal(out.c, null, "a failed run without a brief never gets visuals");
 });

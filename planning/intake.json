@@ -2234,6 +2234,39 @@
         "fixtures/glance/jup-devnet.json",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-09-glance-after-finish",
+      "source": "Owner on 9 December 2026 (15:15 Sydney) approved a live devnet run to confirm new runs get model-composed visuals; run ee974b75 fell back to rules because the model call passed the 60 s budget.",
+      "asks": [
+        {
+          "id": "glance-after-finish",
+          "summary": "Compose the visuals after the brief is stored, with up to 240 s inside the run function's lifetime; the page shows the rule layout as pending and swaps in the model's layout."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "glance-after-finish",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/89",
+          "body_sha256": "bc145b07102cd860eb6d80a93ffab1e8ccead0ed7dfc5a8a6deb88c0a9b09e2f"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 89",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/89",
+      "owned_paths": [
+        "lib/server/glance.ts",
+        "lib/server/runs.ts",
+        "lib/server/store.ts",
+        "app/api/runs/[[]id]/route.ts",
+        "app/runs/[[]id]/RunView.tsx",
+        "components/BriefView.tsx",
+        "src/a2ui/glance.ts",
+        "test/glance.test.ts",
+        "README.md",
+        "planning/intake.json"
+      ]
     }
   ]
 }

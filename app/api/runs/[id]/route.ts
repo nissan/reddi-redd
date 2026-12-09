@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { store } from "../../../../lib/server/store.ts";
+import { RUN_LIFETIME_MS, store } from "../../../../lib/server/store.ts";
 import { buildView } from "../../../../src/view.ts";
 import { deliveredEvent } from "../../../../src/delivery.ts";
 import { ruleGlance, type GlanceSpec } from "../../../../src/a2ui/glance.ts";
@@ -18,8 +18,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   // The machine-readable brief has its own endpoint (/api/brief/[id]); don't send it on every poll.
   const { brief, briefJson: _json, glance: stored, ...rest } = run;
   const view = brief ? buildView(brief) : null;
-  // The brief's visuals (#89): as composed when the run finished, else the rule layout for older runs.
-  const glance: GlanceSpec | null = view ? (stored ?? { source: "rules", components: ruleGlance(view) }) : null;
+  // The brief's visuals (#89): as composed after the run finished, else the rule layout. A run still
+  // inside its function's lifetime may yet get the model's layout, so the page keeps asking.
+  const composing = run.status === "done" && !stored && Date.now() - Date.parse(run.createdAt) < RUN_LIFETIME_MS;
+  const glance: GlanceSpec | null = view ? (stored ?? { source: "rules", components: ruleGlance(view), ...(composing ? { pending: true } : {}) }) : null;
   if (run.status === "running") return NextResponse.json({ run: { ...rest, view }, events: await store().events(id, after) });
   // A finished run's stream ends with the hand-off of the brief UI to this browser (#87),
   // derived here from what is being served, never stored.

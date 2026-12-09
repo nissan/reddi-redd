@@ -26,6 +26,8 @@ export interface RunStore {
   create(run: Omit<RunRow, "createdAt" | "briefMarkdown" | "briefJson" | "brief" | "chargedUsdc" | "status">): Promise<void>;
   append(id: string, e: Stamped): Promise<void>;
   finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string, briefJson?: unknown, brief?: Brief | null, glance?: GlanceSpec | null): Promise<void>;
+  /** Store visuals composed after the run finished (#89); a run without a stored brief is left alone. */
+  setGlance(id: string, glance: GlanceSpec): Promise<void>;
   get(id: string): Promise<RunRow | undefined>;
   events(id: string, afterSeq: number): Promise<Stamped[]>;
   recent(limit: number): Promise<RunRow[]>;
@@ -45,6 +47,8 @@ export interface RunStore {
  */
 export const LOCK_MINUTES = 14;
 export const STALE_MINUTES = 15;
+/** The run function's maxDuration (app/api/runs): work after the brief, such as the visuals step, must end inside it. */
+export const RUN_LIFETIME_MS = 800_000;
 export const STALE_ERROR = "The run passed the hosting time limit before it finished. Its brief was not written; start a new run.";
 
 class MemoryStore implements RunStore {
@@ -60,6 +64,10 @@ class MemoryStore implements RunStore {
   async finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string, briefJson?: unknown, brief: Brief | null = null, glance: GlanceSpec | null = null) {
     const r = this.runs.get(id);
     if (r) Object.assign(r, { status, briefMarkdown, briefJson: briefJson ?? null, brief, glance, chargedUsdc });
+  }
+  async setGlance(id: string, glance: GlanceSpec) {
+    const r = this.runs.get(id);
+    if (r && r.briefMarkdown !== null) r.glance = glance;
   }
   async get(id: string) {
     return this.runs.get(id);
@@ -125,6 +133,9 @@ class PgStore implements RunStore {
       ...(glance ? { glance } : {}),
     });
     await this.pool.query("update redd_web.runs set status = $2, brief = $3, charged_usdc = $4 where id = $1", [id, status, stored, chargedUsdc]);
+  }
+  async setGlance(id: string, glance: GlanceSpec) {
+    await this.pool.query("update redd_web.runs set brief = brief || jsonb_build_object('glance', $2::jsonb) where id = $1 and brief is not null", [id, JSON.stringify(glance)]);
   }
   async get(id: string) {
     const { rows } = await this.pool.query("select * from redd_web.runs where id = $1", [id]);
