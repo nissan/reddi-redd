@@ -2094,7 +2094,8 @@
         "README.md",
         "planning/graph.json",
         "planning/intake.json",
-        "docs/issues/REDD-040.md"
+        "docs/issues/REDD-040.md",
+        "scripts/compose-glance.ts"
       ]
     }
   ]
