@@ -35,10 +35,25 @@ function gaps(pack: EvidencePack): Finding[] {
     .map((o) => ({ text: `${o.metric.replace(/_/g, " ")}: unavailable (${o.coverage.replace(/_/g, " ")}) [${o.id}]. ${o.note ?? ""}`.trim(), claims: [] }));
 }
 
+function noMax(p: EvidencePack): Finding | undefined {
+  const o = p.observations.find((x) => x.metric === "max_supply" && typeof x.value === "string");
+  return o ? { text: `CoinGecko reports no maximum supply [${o.id}].`, claims: [] } : undefined;
+}
+
+/** Category names are quoted as CoinGecko lists them; digits inside a name are not figures (#80). */
+function categories(p: EvidencePack): Finding | undefined {
+  const o = p.observations.find((x) => x.metric === "coingecko_categories" && typeof x.value === "string");
+  return o ? { text: `CoinGecko files it under ${(o.value as string).split("; ").join(", ")} [${o.id}].`, claims: [] } : undefined;
+}
+
 export function marketFindings(p: EvidencePack): Finding[] {
   return [
     sentence([["listed price", num(p, "price")], ["24h change", num(p, "price_change_24h")], ["24h volume", num(p, "volume_24h")], ["reported market cap", num(p, "market_cap")]]),
     sentence([["sample pool price", num(p, "pool_price")], ["pool 24h change", num(p, "pool_price_change_24h")]]),
+    sentence([["circulating supply", num(p, "circulating_supply")], ["total supply", num(p, "total_supply")], ["max supply", num(p, "max_supply")], ["fully diluted valuation", num(p, "fully_diluted_valuation")]]),
+    sentence([["circulating share of total supply", num(p, "circulating_share")]], "; CoinGecko gives no unlock schedule"),
+    noMax(p),
+    categories(p),
     ...gaps(p),
   ].filter(Boolean) as Finding[];
 }
