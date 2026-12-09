@@ -4,8 +4,12 @@ import { checkGlance, glancePrompt, ruleGlance, type GlanceSpec } from "../../sr
 import type { BriefView } from "../../src/view.ts";
 import { allowModelCall, callModel, conciergeConfig, type Turn } from "./concierge.ts";
 
-/** The brief waits for this step, so the whole step, repair turn included, stays inside this. */
-const BUDGET_MS = 25_000;
+/**
+ * The brief waits for this step, so the whole step, repair turn included, stays inside a budget:
+ * 60 s at the end of a run (free models need 30-60 s for a full layout), longer for the offline
+ * script that composes a recording's layout once.
+ */
+const BUDGET_MS = 60_000;
 const MIN_REPAIR_MS = 8_000;
 
 /**
@@ -13,7 +17,7 @@ const MIN_REPAIR_MS = 8_000;
  * its layout passes every check (one repair turn allowed), otherwise the fixed rules. The result
  * is stored with the run, so reopening it never calls the model again.
  */
-export async function composeGlance(view: BriefView): Promise<GlanceSpec> {
+export async function composeGlance(view: BriefView, budgetMs = BUDGET_MS): Promise<GlanceSpec> {
   const rules = (fallbackReason: string): GlanceSpec => ({ source: "rules", fallbackReason, components: ruleGlance(view) });
   const { model, key, modelReady } = conciergeConfig();
   if (!modelReady) return rules(key ? "the configured model is not a free model" : "no model is configured on this deployment");
@@ -24,9 +28,9 @@ export async function composeGlance(view: BriefView): Promise<GlanceSpec> {
   ];
   const started = Date.now();
   try {
-    const reply = await callModel(turns, model, key, BUDGET_MS, 4000);
+    const reply = await callModel(turns, model, key, budgetMs, 4000);
     let checked = checkGlance(parseModelReply(reply), view);
-    const left = BUDGET_MS - (Date.now() - started);
+    const left = budgetMs - (Date.now() - started);
     if (!checked.ok && left >= MIN_REPAIR_MS) {
       const second = await callModel([...turns, { role: "assistant", content: reply }, { role: "user", content: repairPrompt(checked.reasons) }], model, key, left, 4000);
       checked = checkGlance(parseModelReply(second), view);

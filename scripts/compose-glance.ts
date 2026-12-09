@@ -13,7 +13,8 @@ import { composeGlance } from "../lib/server/glance.ts";
 const name = process.argv[2] ?? "jup-devnet";
 const view = recordedView(name);
 if (!view) throw new Error(`no recording named ${name}`);
-const spec = await composeGlance(view);
+// Offline, so the free model may take its time: up to 3 minutes, repair turn included.
+const spec = await composeGlance(view, 180_000);
 if (spec.source !== "model") {
   console.error(`Not written: ${spec.fallbackReason ?? "the rules composed it"}`);
   process.exit(1);
