@@ -1,6 +1,7 @@
 import { addressFromId, num, resources, type CgResponse, type CoinGeckoClient } from "./evidence/coingecko.ts";
 import type { ConfirmedAsset, Coverage, EvidencePack, Observation, ObservationValue, Source } from "./evidence/types.ts";
 import { issuerControls, type MintReader } from "./equity/mint.ts";
+import { sanitizeUpstreamText } from "./claims.ts";
 
 function source(res: CgResponse, pointer: string): Source {
   return {
@@ -196,6 +197,36 @@ function locatePool(body: unknown, mint: string, address: string): { index: numb
 }
 
 /**
+ * Supply and sector from the contract response the market pack already fetched (issue #80):
+ * no extra call. Absent fields stay missing; a null max supply stays null (no cap reported).
+ */
+function supplyAndSector(b: PackBuilder, contract: CgResponse, coinId: string): void {
+  const md = "/market_data";
+  if (readPointer(contract.body, md).coverage !== "present") return;
+  const circ = b.add(contract, `${md}/circulating_supply`, "circulating_supply", "count", { numeric: true, coinId,
+    note: "Tokens CoinGecko counts as circulating; may rest on the project's own report." });
+  const total = b.add(contract, `${md}/total_supply`, "total_supply", "count", { numeric: true, coinId });
+  b.add(contract, `${md}/max_supply`, "max_supply", "count", { numeric: true, coinId, nullMeans: "no maximum reported" });
+  b.add(contract, `${md}/fully_diluted_valuation/usd`, "fully_diluted_valuation", "USD", { numeric: true, coinId,
+    note: "Price times total (or max) supply as CoinGecko computes it; not a market price." });
+  if (typeof circ.value === "number" && typeof total.value === "number" && total.value > 0 && circ.value >= 0) {
+    const share = Math.round((circ.value / total.value) * 10000) / 100;
+    b.derived("circulating_share", "percent", share, `${circ.id} / ${total.id} × 100`, [circ, total], "2 decimal places",
+      "Circulating as a share of total supply. CoinGecko gives no unlock schedule, so when the rest unlocks is unknown.");
+  }
+  const cats = readPointer(contract.body, "/categories");
+  if (cats.coverage === "present" && Array.isArray(cats.value)) {
+    const names = cats.value.filter((c): c is string => typeof c === "string" && c.trim() !== "")
+      .map((c) => sanitizeUpstreamText(c).text.trim()).slice(0, 8);
+    if (names.length) {
+      const o = b.add(contract, "/categories", "coingecko_categories", "text", { coinId,
+        note: "Sectors CoinGecko files the coin under, as listed; not a judgement of the narrative." });
+      o.value = names.join("; ");
+    }
+  }
+}
+
+/**
  * Market pack: aggregate listed-coin figures when CoinGecko lists the mint,
  * otherwise the deepest pool's own price for the confirmed side.
  */
@@ -238,6 +269,8 @@ export async function marketPack(client: CoinGeckoClient, asset: ConfirmedAsset)
       });
     }
   }
+  // Appended last so existing evidence IDs (M1 to M7) keep their meaning in recorded briefs.
+  if (coinId) supplyAndSector(b, contract, coinId);
   return b.pack();
 }
 

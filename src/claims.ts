@@ -118,6 +118,23 @@ export function sentences(text: string): string[] {
 }
 
 /**
+ * Text values a sentence cites (issue #80), such as a CoinGecko category "Layer 1 (L1)":
+ * digits inside a quoted value are part of a name, not a figure. Only exact occurrences of a
+ * cited text observation's own parts are removed; any other number is still checked.
+ */
+export function withoutCitedText(text: string, ids: string[], obs: (id: string) => Observation | undefined): string {
+  let out = text;
+  for (const id of ids) {
+    const o = obs(id);
+    if (!o || o.unit !== "text" || typeof o.value !== "string") continue;
+    for (const part of o.value.split("; ").filter((p) => /\d/.test(p)).sort((a, b) => b.length - a.length)) {
+      out = out.split(part).join(" ");
+    }
+  }
+  return out;
+}
+
+/**
  * The composer may only restate findings that passed the checker. It cites only
  * evidence IDs those findings cite. It may state a number only when that number
  * equals, after the rounding written, the value of an observation cited in the
@@ -134,13 +151,14 @@ export function checkSummary(summary: { text: string; openQuestions: string[] },
   };
   for (const p of packs) for (const o of p.observations) if (allowed.has(o.id)) add(o.id, o.value);
   for (const f of ok) for (const c of f.claims) if (!values.has(c.observationId)) add(c.observationId, c.value);
+  const textObs = new Map(packs.flatMap((p) => p.observations).map((o) => [o.id, o] as const));
   const reasons: string[] = [];
   if (!summary.text.trim()) reasons.push("summary is empty");
   for (const t of [summary.text, ...summary.openQuestions]) {
     for (const id of citedIds(t)) if (!allowed.has(id)) reasons.push(`cites ${id}, which no passed finding cites`);
     for (const sentence of sentences(t)) {
       const cited = citedIds(sentence).filter((id) => allowed.has(id));
-      for (const m of proseNumbers(sentence)) {
+      for (const m of proseNumbers(withoutCitedText(sentence, cited, (id) => textObs.get(id)))) {
         const n = parseWritten(m);
         // "fell 3.2%" may restate -3.2; a written "-3.2%" must match the sign.
         const match = cited.some((id) => (values.get(id) ?? []).some((v) => closeEnough(n, v, m) || (n >= 0 && closeEnough(n, Math.abs(v), m))));
@@ -174,7 +192,8 @@ export function checkFindings(findings: Finding[], packs: EvidencePack[], mint: 
       else if (!closeEnough(c.value, o.value)) reasons.push(`${c.observationId} is ${o.value}, claim says ${c.value}`);
     }
     // Every number in the prose must be one of the claimed values, or an evidence ID like [M3].
-    for (const m of proseNumbers(f.text)) {
+    const cited = [...new Set([...f.claims.map((c) => c.observationId), ...citedIds(f.text)])];
+    for (const m of proseNumbers(withoutCitedText(f.text, cited, (id) => obs.get(id)))) {
       const n = parseWritten(m);
       if (!Number.isFinite(n)) continue;
       if (f.claims.some((c) => closeEnough(n, c.value, m))) continue;

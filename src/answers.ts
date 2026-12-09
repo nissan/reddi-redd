@@ -43,6 +43,8 @@ export const RULES = {
   maxTop10Pct: 50,
   /** One address above this share of supply is concentrated. */
   maxLargestHolderPct: 20,
+  /** Circulating supply below this share of total is a low float: later unlocks can dilute holders (#80). */
+  minCirculatingSharePct: 15,
 } as const;
 
 const usd = (n: number) => readable(n, "USD", "total");
@@ -101,6 +103,10 @@ function market(packs: EvidencePack[]): Answer {
     points.push(gap > RULES.maxListedVsPoolGapPct
       ? { text: `Listed and pool prices disagree by ${readable(gap, "percent")} (${readable(lp, "USD", "price")} vs ${readable(pp, "USD", "price")}).`, ids: [price.id, poolPrice.id], flag: true }
       : { text: `Listed and deepest-pool prices agree within ${readable(gap, "percent")}.`, ids: [price.id, poolPrice.id] });
+  }
+  const cats = first("coingecko_categories");
+  if (cats && typeof cats.value === "string" && cats.value) {
+    points.push({ text: `CoinGecko files it under: ${cats.value.split("; ").join(", ")}.`, ids: [cats.id] });
   }
   if (p === undefined && priceObs) points.push({ text: `No price: ${priceObs.coverage.replace(/_/g, " ")}.`, ids: [priceObs.id] });
   const known = p !== undefined && v !== undefined;
@@ -176,6 +182,14 @@ function safety(packs: EvidencePack[]): Answer {
     points.push(l > RULES.maxLargestHolderPct
       ? { text: `One address holds ${readable(l, "percent")}, over ${RULES.maxLargestHolderPct}% (it may be a pool or exchange).`, ids: [largest.id], flag: true }
       : { text: `The largest address holds ${readable(l, "percent")}.`, ids: [largest.id] });
+  }
+  const circ = first("circulating_share");
+  const cs = num(circ);
+  if (cs !== undefined && circ) {
+    head.push(`${readable(cs, "percent")} circulating`);
+    points.push(cs < RULES.minCirculatingSharePct
+      ? { text: `Low float: only ${readable(cs, "percent")} of total supply circulates, under ${RULES.minCirculatingSharePct}%. CoinGecko gives no unlock schedule, so when the rest can reach the market is unknown.`, ids: [circ.id], flag: true }
+      : { text: `${readable(cs, "percent")} of total supply circulates. CoinGecko gives no unlock schedule.`, ids: [circ.id] });
   }
   const holders = first("holder_count");
   if (num(holders) !== undefined && holders) points.push({ text: `${readable(num(holders)!, "count")} holders reported.`, ids: [holders.id] });
