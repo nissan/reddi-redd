@@ -51,7 +51,7 @@ function patched(key: "jupiterPrice" | "jupiterToken" | "dexPairs" | "tokenSuppl
 const down: IndependentSources = {
   jupiterPrice: async (m) => fail("jupiter", "/price/v3", { ids: m }),
   jupiterToken: async (m) => fail("jupiter-tokens", "/tokens/v2/search", { query: m }),
-  dexPairs: async (m) => fail("dexscreener", `/tokens/v1/solana/${m}`, {}),
+  dexPairs: async (m) => fail("dexscreener", `/token-pairs/v1/solana/${m}`, {}),
   tokenSupply: async (m) => fail("solana-rpc", "getTokenSupply", { account: m }),
   largestAccounts: async (m) => fail("solana-rpc", "getTokenLargestAccounts", { account: m }),
   pythFeeds: async (x) => fail("pyth", "/v2/price_feeds", { query: x }),
@@ -154,6 +154,10 @@ test("SC-042-03: a live source that times out or answers an RPC error is reporte
   const r = await s.jupiterPrice(LISTED);
   assert.equal(r.status, 0);
   assert.equal(r.error, "no answer within 20 ms");
+  // The holder scan gets its own, longer limit.
+  const s1 = new HttpSources({ rpcUrl: "https://rpc.example.com/?api-key=SECRET", fetchImpl: slow, timeoutMs: 20, largestAccountsTimeoutMs: 60 });
+  assert.equal((await s1.largestAccounts(LISTED)).error, "no answer within 60 ms");
+  assert.equal((await s1.tokenSupply(LISTED)).error, "no answer within 20 ms");
   const rpcErr: typeof fetch = async () => new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, error: { code: -32005, message: "busy" } }), { status: 200 });
   const s2 = new HttpSources({ rpcUrl: "https://rpc.example.com/?api-key=SECRET", fetchImpl: rpcErr });
   const sup = await s2.tokenSupply(LISTED);

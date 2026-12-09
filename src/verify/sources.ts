@@ -5,7 +5,8 @@
  * source; these never replace a figure, only check it.
  *
  * - Jupiter Price API v3 and Tokens API v2 (api.jup.ag, keyless at a low rate; JUPITER_API_KEY optional)
- * - DexScreener pairs by token (api.dexscreener.com, keyless)
+ * - DexScreener pools of a token (api.dexscreener.com/token-pairs/v1, keyless; up to 30 pools.
+ *   tokens/v1 returned only one JUP pool on 10 Dec, so it is not used)
  * - Pyth Hermes price feeds, only when PYTH_API_KEY or PYTH_HERMES_URL is set (Hermes has
  *   refused keyless prices since 26 Aug 2026; the owner has no paid Pyth plan, 10 Dec)
  * - Solana mainnet JSON-RPC (getTokenSupply, getTokenLargestAccounts)
@@ -63,12 +64,17 @@ export interface HttpSourcesOptions {
   fetchImpl?: Fetch;
   /** Per-call limit; a slow source must not hold a paid run open. */
   timeoutMs?: number;
+  /** Limit for getTokenLargestAccounts, which is much slower than the rest (default 20 s). */
+  largestAccountsTimeoutMs?: number;
   jupiterApiKey?: string;
   /** Hermes base URL. Default: pyth.dourolabs.app/hermes with a key, else public hermes.pyth.network. */
   pythUrl?: string;
   /** Pyth API key, sent as `Authorization: Bearer` (Hermes needs one for prices since 26 Aug 2026). */
   pythApiKey?: string;
 }
+
+/** getTokenLargestAccounts limit; runs in parallel with the other checks, inside the run's lifetime. */
+export const LARGEST_ACCOUNTS_TIMEOUT_MS = 20_000;
 
 export const PYTH_KEYED_HERMES = "https://pyth.dourolabs.app/hermes";
 export const PYTH_PUBLIC_HERMES = "https://hermes.pyth.network";
@@ -92,7 +98,7 @@ export class HttpSources implements IndependentSources {
     return hit;
   }
 
-  private async http(source: SourceName, url: URL, endpoint: string, query: Record<string, string>, init: RequestInit = {}): Promise<SourceResponse> {
+  private async http(source: SourceName, url: URL, endpoint: string, query: Record<string, string>, init: RequestInit = {}, timeoutMs = this.timeoutMs): Promise<SourceResponse> {
     const retrievedAt = new Date().toISOString();
     // Our own timer (not AbortSignal.timeout, whose timer does not hold the process open) bounds
     // the whole call, body included, even if a fetch implementation ignores the abort signal.
@@ -102,7 +108,7 @@ export class HttpSources implements IndependentSources {
       timer = setTimeout(() => {
         ctl.abort();
         reject(Object.assign(new Error("timeout"), { name: "TimeoutError" }));
-      }, this.timeoutMs);
+      }, timeoutMs);
     });
     try {
       const { res, text } = await Promise.race([
@@ -118,7 +124,7 @@ export class HttpSources implements IndependentSources {
       return { source, endpoint, query, status: res.status, body, retrievedAt, digest: digestOf(body), synthetic: false, ...(res.ok ? {} : { error: `HTTP ${res.status}` }) };
     } catch (e) {
       const name = e instanceof Error ? e.name : "";
-      const error = name === "TimeoutError" || name === "AbortError" ? `no answer within ${this.timeoutMs} ms` : "request failed";
+      const error = name === "TimeoutError" || name === "AbortError" ? `no answer within ${timeoutMs} ms` : "request failed";
       return { source, endpoint, query, status: 0, body: null, retrievedAt, digest: digestOf(null), synthetic: false, error };
     } finally {
       clearTimeout(timer);
@@ -145,7 +151,7 @@ export class HttpSources implements IndependentSources {
 
   dexPairs(mint: string) {
     return this.once(`dexscreener:${mint}`, () =>
-      this.http("dexscreener", new URL(`https://api.dexscreener.com/tokens/v1/solana/${mint}`), `/tokens/v1/solana/${mint}`, {}));
+      this.http("dexscreener", new URL(`https://api.dexscreener.com/token-pairs/v1/solana/${mint}`), `/token-pairs/v1/solana/${mint}`, {}));
   }
 
   /** Joins a Hermes path onto the base, keeping any base path (e.g. /hermes). */
@@ -188,20 +194,21 @@ export class HttpSources implements IndependentSources {
     });
   }
 
-  private rpc(method: string, mint: string) {
+  private rpc(method: string, mint: string, timeoutMs = this.timeoutMs) {
     return this.once(`rpc:${method}:${mint}`, () =>
       this.http("solana-rpc", new URL(this.opts.rpcUrl), method, { account: mint, rpc: redactUrl(this.opts.rpcUrl) }, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: [mint, { commitment: "confirmed" }] }),
-      }).then((r) => (r.status === 200 && (r.body as { error?: unknown })?.error ? { ...r, status: 502, error: "RPC returned an error" } : r)));
+      }, timeoutMs).then((r) => (r.status === 200 && (r.body as { error?: unknown })?.error ? { ...r, status: 502, error: "RPC returned an error" } : r)));
   }
 
   tokenSupply(mint: string) {
     return this.rpc("getTokenSupply", mint);
   }
+  /** Scans every token account of the mint: slow for widely held tokens (over 6 s for JUP on 10 Dec), so it gets more time. */
   largestAccounts(mint: string) {
-    return this.rpc("getTokenLargestAccounts", mint);
+    return this.rpc("getTokenLargestAccounts", mint, this.opts.largestAccountsTimeoutMs ?? Math.max(this.timeoutMs, LARGEST_ACCOUNTS_TIMEOUT_MS));
   }
 }
 
@@ -240,7 +247,7 @@ export class FixtureSources implements IndependentSources {
     return this.replay(`jupiter-tokens:${mint}`, "jupiter-tokens", "/tokens/v2/search", { query: mint });
   }
   dexPairs(mint: string) {
-    return this.replay(`dexscreener:${mint}`, "dexscreener", `/tokens/v1/solana/${mint}`, {});
+    return this.replay(`dexscreener:${mint}`, "dexscreener", `/token-pairs/v1/solana/${mint}`, {});
   }
   tokenSupply(mint: string) {
     return this.replay(`rpc:getTokenSupply:${mint}`, "solana-rpc", "getTokenSupply", { account: mint, rpc: "fixture" });
