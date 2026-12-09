@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { marked } from "marked";
 import type { Stamped } from "../../../src/events.ts";
 import { fold, hop, networkLabel, plural } from "../../../lib/client/flow.ts";
 import { schedule } from "../../../lib/client/replay.ts";
+import { rideDelay } from "../../../lib/client/ride.ts";
 import { FlowStage } from "../../../components/FlowStage.tsx";
 import { Counter } from "../../../components/Counter.tsx";
 import { motion } from "motion/react";
@@ -47,6 +48,8 @@ export function RunView({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   const [replay, setReplay] = useState<{ speed: number; playing: boolean } | null>(null);
   const [speed, setSpeed] = useState(0.2);
+  /** Riding the beam (#102): each hop stays on screen long enough for the camera to ride it. */
+  const [riding, setRiding] = useState(false);
   const lastSeq = useRef(0);
 
   // Poll the stored event stream until the run finishes.
@@ -88,10 +91,11 @@ export function RunView({ id }: { id: string }) {
   useEffect(() => {
     if (shown >= events.length) return;
     if (replay && !replay.playing) return;
-    const delay = replay ? beats[shown]?.delayMs ?? 800 : shown === 0 ? 0 : 450;
+    const base = replay ? beats[shown]?.delayMs ?? 800 : shown === 0 ? 0 : 450;
+    const delay = rideDelay(base, riding, shown > 0 && hop(events[shown - 1]!) !== null);
     const t = setTimeout(() => setShown((n) => Math.min(n + 1, events.length)), delay);
     return () => clearTimeout(t);
-  }, [shown, events.length, replay, beats]);
+  }, [shown, events.length, replay, beats, riding, events]);
 
   const state = useMemo(() => fold(events, shown), [events, shown]);
   const current = shown > 0 ? hop(events[shown - 1]!) : null;
@@ -100,6 +104,21 @@ export function RunView({ id }: { id: string }) {
   const finished = run && run.status !== "running";
   const caughtUp = shown >= events.length;
   const briefRef = useRef<HTMLDivElement>(null);
+
+  // Turning on "Ride the beam" for a run that has already finished replays it from the start,
+  // so there is something to ride. A paused or running replay is left where it is.
+  const latest = useRef({ finished, caughtUp, replay, speed });
+  useEffect(() => {
+    latest.current = { finished, caughtUp, replay, speed };
+  });
+  const onRideChange = useCallback((on: boolean) => {
+    setRiding(on);
+    const now = latest.current;
+    if (on && now.finished && now.caughtUp && !now.replay?.playing) {
+      setReplay({ speed: now.speed, playing: true });
+      setShown(0);
+    }
+  }, []);
 
   /** The "Report ready" link (#87): scroll to where the brief starts and move focus there. */
   function readBrief(e: React.MouseEvent) {
@@ -132,7 +151,7 @@ export function RunView({ id }: { id: string }) {
 
       <section className="stage">
         <div className="flow-wrap">
-          <FlowStage state={state} current={current} animKey={shown} />
+          <FlowStage state={state} current={current} animKey={shown} onRideChange={onRideChange} onReadBrief={readBrief} />
           {nextBeat?.compressedFromMs && replay?.playing && (
             <div className="thinking">specialist thinking: {(nextBeat.compressedFromMs / 1000).toFixed(1)} s real time, compressed</div>
           )}
