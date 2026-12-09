@@ -94,8 +94,9 @@ test("the published catalog is an A2UI 1.0 catalog listing every component", () 
   const doc = catalogDocument();
   assert.equal(doc.protocolVersion, "1.0");
   assert.equal(doc.catalogId, CATALOG_ID);
-  assert.deepEqual(Object.keys(doc.components).sort(), ["CitationList", "Column", "CostSummary", "FigureTiles", "ObservationPanel", "PaymentSteps", "Text", "VerdictCard"]);
-  assert.equal(doc.$defs.anyComponent.oneOf.length, 8);
+  // The shared catalog (@redditech/reddi-ui, #74) keeps the concierge's first eight components and adds the rest.
+  for (const n of ["CitationList", "Column", "CostSummary", "FigureTiles", "ObservationPanel", "PaymentSteps", "Text", "VerdictCard"]) assert.ok(n in doc.components, n);
+  assert.equal(doc.$defs.anyComponent.oneOf.length, Object.keys(doc.components).length);
   assert.deepEqual(Object.keys(doc.functions).sort(), ["openExplorerLink", "verifyReceipt"]);
-  assert.ok(Object.values(doc.functions).every((f) => f.allowedCallers === "rendererOnly"), "agents can place actions, never call them");
+  assert.ok(Object.values(doc.functions).every((f) => (f as { allowedCallers: string }).allowedCallers === "rendererOnly"), "agents can place actions, never call them");
 });
