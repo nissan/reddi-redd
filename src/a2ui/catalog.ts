@@ -173,14 +173,18 @@ export function slice(model: DataModel, components: Component[]): Partial<DataMo
 }
 
 export type A2uiMessage =
-  | { version: "1.0"; createSurface: { surfaceId: string; catalogId: string; metadata?: Record<string, unknown> } }
+  | { version: "1.0"; createSurface: { surfaceId: string; catalogId: string; metadata?: { extensions?: Record<string, unknown> } } }
   | { version: "1.0"; updateComponents: { surfaceId: string; components: Component[] } }
   | { version: "1.0"; updateDataModel: { surfaceId: string; path: string; value: unknown } };
 
+/** Key for this app's own surface metadata. A2UI 1.0 only allows metadata under extensions.<identifier>. */
+export const METADATA_EXTENSION = "reddi_redd";
+
 /** An answer as the A2UI 1.0 stream the page renders: create the surface, send components, send their data. */
-export function toMessages(surfaceId: string, components: Component[], model: DataModel, metadata: Record<string, unknown>): A2uiMessage[] {
+export function toMessages(surfaceId: string, components: Component[], model: DataModel, metadata: Record<string, unknown> = {}): A2uiMessage[] {
+  const meta = Object.keys(metadata).length ? { extensions: { [METADATA_EXTENSION]: metadata } } : {};
   return [
-    { version: A2UI_VERSION, createSurface: { surfaceId, catalogId: CATALOG_ID, metadata } },
+    { version: A2UI_VERSION, createSurface: { surfaceId, catalogId: CATALOG_ID, metadata: meta } },
     { version: A2UI_VERSION, updateComponents: { surfaceId, components } },
     { version: A2UI_VERSION, updateDataModel: { surfaceId, path: "/", value: slice(model, components) } },
   ];
@@ -215,7 +219,22 @@ export function catalogDocument() {
     description: "Components for answers about a CoinGecko-checked due-diligence brief. Values are bound to the brief's data model; literal figures appear only in Text, which the server claim-checks.",
     instructions: "Answer with a Column root. Bind every figure with {\"@path\"}; never write a number into a component. In Text, cite evidence as [ID] and state a number only when it equals a cited observation.",
     components,
-    functions: {},
+    // Renderer-only actions: the page runs them on a person's tap; an agent can place them but never call them.
+    functions: {
+      openExplorerLink: {
+        description: "Open a Solana explorer page for a cited transaction or account.",
+        parameters: { type: "object", properties: { url: { type: "string", format: "uri", pattern: "^https://(explorer\\.solana\\.com|solscan\\.io)/" } }, required: ["url"], additionalProperties: false },
+        returnType: "void",
+        allowedCallers: "rendererOnly",
+        requiresUserActivation: true,
+      },
+      verifyReceipt: {
+        description: "Check a payment receipt's signature in the browser.",
+        parameters: { type: "object", properties: { receipt: bound("/payments") }, required: ["receipt"], additionalProperties: false },
+        returnType: "boolean",
+        allowedCallers: "rendererOnly",
+      },
+    },
     $defs: { anyComponent: { oneOf: (Object.keys(components) as ComponentName[]).map((n) => ({ $ref: `#/components/${n}` })), discriminator: { propertyName: "component" } } },
   };
 }

@@ -5,7 +5,7 @@
  */
 import { useMemo, useState } from "react";
 import type { Answer } from "../src/answers.ts";
-import type { A2uiMessage, Bound, Component, DataModel } from "../src/a2ui/catalog.ts";
+import { METADATA_EXTENSION, type A2uiMessage, type Bound, type Component, type DataModel } from "../src/a2ui/catalog.ts";
 import type { BriefView, ViewObservation } from "../src/view.ts";
 import { proseParts } from "../lib/client/prose.ts";
 import { ChargeStep, ObservationCard, STATUS_LABEL, sourceName } from "./BriefView.tsx";
@@ -28,7 +28,7 @@ export function surfaceOf(messages: A2uiMessage[]): { id: string; components: Ma
   const components = new Map<string, Component>();
   let model: Model = {};
   for (const m of messages) {
-    if ("createSurface" in m) { id = m.createSurface.surfaceId; metadata = m.createSurface.metadata ?? {}; }
+    if ("createSurface" in m) { id = m.createSurface.surfaceId; metadata = (m.createSurface.metadata?.extensions?.[METADATA_EXTENSION] as Record<string, unknown> | undefined) ?? {}; }
     else if ("updateComponents" in m && m.updateComponents.surfaceId === id) for (const c of m.updateComponents.components) components.set(c.id, c);
     else if ("updateDataModel" in m && m.updateDataModel.surfaceId === id && m.updateDataModel.path === "/") model = m.updateDataModel.value as Model;
   }
