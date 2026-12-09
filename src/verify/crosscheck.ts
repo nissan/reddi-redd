@@ -197,9 +197,10 @@ class Checker {
       note = drift <= tol.aligned
         ? `${source} sees ${b <= a ? "at most" : "about"} CoinGecko's figure, as expected: it counts on-chain pairs only, CoinGecko also counts off-chain venues.`
         : `${source} sees more on-chain than CoinGecko reports in total.`;
+      // A small on-chain share is normal for a coin traded on exchanges (JUP live, 10 Dec: about 3%),
+      // so it is reported, not counted against the figure.
       if (status === "aligned" && a > 0 && b / a < 0.05) {
-        status = "drift";
-        note = `On-chain pairs show under 5% of CoinGecko's figure: most reported volume is off-chain, or CoinGecko counts venues the chain cannot confirm.`;
+        note = `On-chain pairs show under 5% of CoinGecko's figure: most reported volume is on exchanges the chain cannot confirm.`;
       }
     } else {
       status = grade(drift, tol);
@@ -291,12 +292,16 @@ function jupiter(r: SourceResponse, mint: string): { usdPrice: number | null; pr
   return { usdPrice: num(row?.usdPrice), priceChange24h: num(row?.priceChange24h) };
 }
 
-/** The one Pyth USD feed whose base symbol matches exactly; undefined when none or several. */
+/**
+ * The one Pyth USD feed for exactly this ticker ("Crypto.JUP/USD"); undefined when none or several.
+ * Hermes answers a query with look-alikes ("Crypto.JUPUSD/USD", "Crypto.KBONK/USD", priced per
+ * 1,000), and its feeds carry no base field (checked live 10 Dec), so the full symbol must match.
+ */
 function pythFeed(r: SourceResponse, symbol: string): string | undefined {
   if (!ok(r) || !Array.isArray(r.body)) return undefined;
-  const want = symbol.trim().toUpperCase();
-  const hits = (r.body as Array<{ id?: string; attributes?: { base?: string; quote_currency?: string } }>).filter(
-    (f) => typeof f.id === "string" && f.attributes?.base?.toUpperCase() === want && f.attributes?.quote_currency?.toUpperCase() === "USD",
+  const want = `CRYPTO.${symbol.trim().toUpperCase()}/USD`;
+  const hits = (r.body as Array<{ id?: string; attributes?: { symbol?: string; quote_currency?: string } }>).filter(
+    (f) => typeof f.id === "string" && f.attributes?.symbol?.toUpperCase() === want && f.attributes?.quote_currency?.toUpperCase() === "USD",
   );
   return hits.length === 1 ? hits[0]!.id : undefined;
 }

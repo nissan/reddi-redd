@@ -251,9 +251,13 @@ test("Pyth is used only for one exact USD feed of the symbol", async () => {
   const asset = { ...(await confirmed(client(), LISTED)), symbol: "ACMEX" };
   const p = await marketPack(client(), asset);
   const feeds = (body: unknown): IndependentSources => ({ ...new FixtureSources(XC), jupiterPrice: async (m) => fail("jupiter", "", { m }), dexPairs: async (m) => fail("dexscreener", "", { m }), tokenSupply: async (m) => fail("solana-rpc", "", { m }), largestAccounts: async (m) => fail("solana-rpc", "", { m }), pythLatest: async () => ({ ...fail("pyth", "", {}), status: 200, body: { parsed: [{ price: { price: "1", expo: 0 } }] }, error: undefined }) as SourceResponse, pythFeeds: async () => ({ ...fail("pyth", "", {}), status: 200, body, error: undefined }) as SourceResponse });
-  const two = [{ id: "a", attributes: { base: "ACMEX", quote_currency: "USD" } }, { id: "b", attributes: { base: "ACMEX", quote_currency: "USD" } }];
+  const feed = (id: string, symbol: string) => ({ id, attributes: { symbol, quote_currency: "USD" } });
+  const two = [feed("a", "Crypto.ACMEX/USD"), feed("b", "Crypto.ACMEX/USD")];
   assert.ok(!(await crossCheck(p, asset, feeds(two))).checks.some((k) => k.source === "Pyth Hermes"), "ambiguous: skipped");
-  const one = [{ id: "a", attributes: { base: "acmex", quote_currency: "USD" } }];
+  // Look-alikes Hermes returns for the query (live, 10 Dec: JUPUSD, KBONK priced per 1,000) never match.
+  const decoys = [feed("c", "Crypto.ACMEXUSD/USD"), feed("d", "Crypto.KACMEX/USD")];
+  assert.ok(!(await crossCheck(p, asset, feeds(decoys))).checks.some((k) => k.source === "Pyth Hermes"), "decoys: skipped");
+  const one = [feed("a", "crypto.acmex/usd"), ...decoys];
   const r = await crossCheck(p, asset, feeds(one));
   assert.equal(r.checks.find((k) => k.source === "Pyth Hermes")!.status, "conflict");
 });
@@ -268,7 +272,9 @@ test("tolerances: grade, and volume is a lower bound", async () => {
     return (await run(LISTED, s)).sections[0]!.crossCheck!.find((k) => k.metric === "volume_24h")!;
   };
   assert.equal((await vol(1_000_000)).status, "aligned");
-  assert.equal((await vol(50_000)).status, "drift", "under 5% on-chain");
+  const small = await vol(50_000);
+  assert.equal(small.status, "aligned", "a small on-chain share is normal for an exchange-traded coin");
+  assert.match(small.note, /under 5%/);
   assert.equal((await vol(4_000_000)).status, "conflict");
 });
 
