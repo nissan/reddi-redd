@@ -20,6 +20,7 @@
     "@types/node": "^22.10.0",
     "@types/pg": "8.23.1",
     "@types/react": "19.2.0",
+    "@types/react-dom": "^19.2.0",
     "@types/three": "^0.187.0",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0"
@@ -32,6 +33,7 @@
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",
     "@redditech/agent-protocol": "^0.4.0",
+    "@redditech/reddi-ui": "file:vendor/redditech-reddi-ui-0.1.0.tgz",
     "@redditech/x402-solana": "^0.2.2",
     "@solana-mobile/wallet-standard-mobile": "0.7.1",
     "@solana/kit": "8.6.0",
