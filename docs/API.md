@@ -109,6 +109,23 @@ curl -s https://reddi-redd-web.vercel.app/api/mcp -H 'content-type: application/
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
+### The brief as A2UI 1.0 (#77)
+
+A client that renders [A2UI 1.0](https://a2ui.org/specification/v1.0-mcp-extension-specification/) can ask for the finished brief as `application/a2ui+json`. It says which catalogs it renders on each `tools/call`, in either place the A2UI MCP extension defines:
+
+```json
+"_meta": { "io.modelcontextprotocol/clientCapabilities": { "extensions": { "org.a2ui/ui": {
+  "rendererCapabilities": { "1.0": { "supportedCatalogIds": ["https://reddi-redd-web.vercel.app/a2ui/catalog/v1.json"] } } } } } }
+```
+
+or the legacy `"_meta": { "a2ui": { "rendererCapabilities": { "1.0": { "supportedCatalogIds": [...] } } } }`. The server is stateless, so capabilities sent only at `initialize` are not remembered; `initialize` reports what the server offers under `capabilities.extensions["org.a2ui/ui"].agentCapabilities`.
+
+- Listing Reddi-REDD's catalog ([`/a2ui/catalog/v1.json`](https://reddi-redd-web.vercel.app/a2ui/catalog/v1.json)) gets verdict cards, figure tiles, payment steps and the cost summary. Listing only the A2UI basic catalog (`https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json`) gets the same brief built from `Column`, `Card`, `Text` and `Button`, which any 1.0 renderer draws.
+- The view arrives as an extra `content` item, `{"type": "resource", "resource": {"uri": "a2ui://reddi-redd/brief/<run id>", "mimeType": "application/a2ui+json", "text": "<createSurface, updateComponents, updateDataModel>"}}`. The text item and `structuredContent` are the same as for any other client.
+- No component carries a figure. Each value is a `{"@path"}` binding into a data model the server builds from the stored run. Before the view is sent, it runs through the official A2UI core (`@a2ui/web_core` 0.17, strict validation). A view the core refuses is not sent; `_meta["tech.reddi/a2ui"].withheld` says why. A run that is still going, an error or a run without a stored view gets no A2UI.
+- The catalog's two functions only run in the host. An agent can't trigger them: `openExplorerLink` needs a click (`requiresUserActivation`) and `verifyReceipt` is `rendererOnly`.
+- [`/a2ui`](https://reddi-redd-web.vercel.app/a2ui) shows the recorded JUP brief as the official A2UI React renderer draws it with the basic catalog.
+
 ## Not included yet
 
 - A scheduled re-check of a saved mint that reports what changed (stretch item 5 of #60) is not built.
