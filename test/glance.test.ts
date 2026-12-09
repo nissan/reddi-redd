@@ -18,13 +18,13 @@ test("SC-040-01: the recorded JUP brief gets market tiles, pool bars and holders
   const m = byId(cs);
   const root = m.get("root")!;
   assert.equal(root.component, "DueDiligenceBrief");
-  assert.deepEqual(root.glance, ["g-market", "g-pools", "g-holders"]);
-  assert.deepEqual(root.visuals, { market: ["v-market"], liquidity: ["v-pools"], safety: ["v-auth", "v-score"] });
-  assert.equal(m.get("g-pools")!.component, "PoolBars");
-  assert.deepEqual(m.get("g-pools")!.total, { "@path": "/observations/L24" });
-  assert.deepEqual(m.get("v-auth")!.items, [{ "@path": "/observations/S1" }, { "@path": "/observations/S2" }]);
-  assert.deepEqual(m.get("v-score")!.score, { "@path": "/observations/S5" });
-  assert.deepEqual(m.get("g-holders"), { id: "g-holders", component: "HolderConcentration", top10: { "@path": "/observations/S4" }, largest: { "@path": "/observations/S6" }, holders: { "@path": "/observations/S3" } });
+  assert.deepEqual(root.glance, ["g_market", "g_pools", "g_holders"]);
+  assert.deepEqual(root.visuals, { market: ["v_market"], liquidity: ["v_pools"], safety: ["v_auth", "v_score"] });
+  assert.equal(m.get("g_pools")!.component, "PoolBars");
+  assert.deepEqual(m.get("g_pools")!.total, { "@path": "/observations/L24" });
+  assert.deepEqual(m.get("v_auth")!.items, [{ "@path": "/observations/S1" }, { "@path": "/observations/S2" }]);
+  assert.deepEqual(m.get("v_score")!.score, { "@path": "/observations/S5" });
+  assert.deepEqual(m.get("g_holders"), { id: "g_holders", component: "HolderConcentration", top10: { "@path": "/observations/S4" }, largest: { "@path": "/observations/S6" }, holders: { "@path": "/observations/S3" } });
 });
 
 test("SC-040-04: a brief missing pools, holders and a score lays out only what it has, and stays valid", () => {
@@ -32,8 +32,8 @@ test("SC-040-04: a brief missing pools, holders and a score lays out only what i
   const thin: BriefView = { ...view, observations: Object.fromEntries(Object.entries(view.observations).filter(([, o]) => keep.has(o.metric))) };
   const cs = ruleGlance(thin);
   const root = byId(cs).get("root")!;
-  assert.deepEqual(root.glance, ["g-market"]);
-  assert.deepEqual(root.visuals, { safety: ["v-auth"] });
+  assert.deepEqual(root.glance, ["g_market"]);
+  assert.deepEqual(root.visuals, { safety: ["v_auth"] });
   assert.ok(checkGlance(cs, thin).ok);
   const bare: BriefView = { ...view, observations: {} };
   assert.deepEqual(ruleGlance(bare), PLAIN_BRIEF.map((c) => ({ ...c })), "no data, no slots: the standard brief");
@@ -45,11 +45,11 @@ test("SC-040-02: a composed layout is rejected for an unsupported figure, a miss
   const prose = checkGlance(withText("Top holders own 99.9% of supply [S4]."), view);
   assert.equal(prose.ok, false);
   assert.ok(checkGlance(withText("Top ten holders own 64.7% of supply [S4]."), view).ok, "a cited, matching figure passes");
-  const missing = base.map((c) => (c.id === "v-score" ? { ...c, score: { "@path": "/observations/Z9" } } : c));
+  const missing = base.map((c) => (c.id === "v_score" ? { ...c, score: { "@path": "/observations/Z9" } } : c));
   assert.equal(checkGlance(missing, view).ok, false);
-  const literal = base.map((c) => (c.id === "v-score" ? { ...c, score: "89.6" } : c));
+  const literal = base.map((c) => (c.id === "v_score" ? { ...c, score: "89.6" } : c));
   assert.equal(checkGlance(literal, view).ok, false);
-  const pay = base.map((c) => (c.id === "root" ? { ...c, glance: ["pay"] } : c)).concat([{ id: "pay", component: "PaymentSteps", payments: { "@path": "/payments" } } as never]);
+  const pay = base.map((c) => (c.id === "root" ? { ...c, glance: [...(c as { glance: string[] }).glance, "pay"] } : c)).concat([{ id: "pay", component: "PaymentSteps", payments: { "@path": "/payments" } } as never]);
   const r = checkGlance(pay, view);
   assert.equal(r.ok, false);
   assert.match(JSON.stringify(!r.ok && r.reasons), /not a visual/);

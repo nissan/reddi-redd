@@ -52,28 +52,28 @@ export function ruleGlance(view: BriefView): Component[] {
   // At a glance: one picture per answer.
   const price = first(view, "price");
   const headline = ["price", "market_cap", "volume_24h", "price_change_24h"].map((m) => first(view, m)).filter(Boolean) as string[];
-  if (headline.length) add({ id: "g-market", component: "FigureTiles", items: headline.slice(0, 4).map(obs) } as Component, "glance");
+  if (headline.length) add({ id: "g_market", component: "FigureTiles", items: headline.slice(0, 4).map(obs) } as Component, "glance");
   const pools = byMetric(view, "pool_reserve");
   const total = first(view, "returned_pools_reserve_total");
-  if (pools.length) add({ id: "g-pools", component: "PoolBars", items: pools.slice(0, 5).map(obs), ...(total ? { total: obs(total) } : {}) } as unknown as Component, "glance");
+  if (pools.length) add({ id: "g_pools", component: "PoolBars", items: pools.slice(0, 5).map(obs), ...(total ? { total: obs(total) } : {}) } as unknown as Component, "glance");
   const top10 = first(view, "top10_holder_share");
   const largest = first(view, "largest_holder_share");
   const holders = first(view, "holder_count");
-  if (top10) add({ id: "g-holders", component: "HolderConcentration", top10: obs(top10), ...(largest ? { largest: obs(largest) } : {}), ...(holders ? { holders: obs(holders) } : {}) } as Component, "glance");
+  if (top10) add({ id: "g_holders", component: "HolderConcentration", top10: obs(top10), ...(largest ? { largest: obs(largest) } : {}), ...(holders ? { holders: obs(holders) } : {}) } as Component, "glance");
 
   // Market: the aggregate price against the deepest pool's price.
   const poolPrice = first(view, "pool_price");
   const marketRows = [price, poolPrice, first(view, "price_change_24h"), first(view, "pool_price_change_24h")].filter(Boolean) as string[];
-  if (marketRows.length >= 2) add({ id: "v-market", component: "FigureTiles", items: marketRows.slice(0, 4).map(obs) } as Component, "market");
+  if (poolPrice && marketRows.length >= 2) add({ id: "v_market", component: "FigureTiles", items: marketRows.slice(0, 4).map(obs) } as Component, "market");
 
   // Liquidity: every returned pool, largest first as the brief lists them.
-  if (pools.length > 5) add({ id: "v-pools", component: "PoolBars", items: pools.slice(0, 12).map(obs), ...(total ? { total: obs(total) } : {}) } as unknown as Component, "liquidity");
+  if (pools.length > 5) add({ id: "v_pools", component: "PoolBars", items: pools.slice(0, 12).map(obs), ...(total ? { total: obs(total) } : {}) } as unknown as Component, "liquidity");
 
   // Safety: authorities as checks, then the indicator score with its caveat.
   const auth = ["mint_authority", "freeze_authority"].map((m) => first(view, m)).filter(Boolean) as string[];
-  if (auth.length) add({ id: "v-auth", component: "AuthorityChecks", items: auth.map(obs) } as unknown as Component, "safety");
+  if (auth.length) add({ id: "v_auth", component: "AuthorityChecks", items: auth.map(obs) } as unknown as Component, "safety");
   const score = byMetric(view, "gt_score").find((id) => view.observations[id]?.unit === "score/100");
-  if (score) add({ id: "v-score", component: "ScoreGauge", score: obs(score), label: "GeckoTerminal indicator" } as unknown as Component, "safety");
+  if (score) add({ id: "v_score", component: "ScoreGauge", score: obs(score), label: "GeckoTerminal indicator" } as unknown as Component, "safety");
 
   return [root(glance, visuals), ...parts];
 }

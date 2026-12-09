@@ -2031,6 +2031,33 @@
       ]
     },
     {
+      "id": "2026-12-09-reddi-ui-0.2.0-visuals",
+      "source": "The Reddi-REDD concierge thread (#82 follow-up) asked this thread on 9 Dec for PoolBars, AuthorityChecks and ScoreGauge plus optional DueDiligenceBrief glance/visuals slots, so composed briefs can show pool, authority and score visuals. Pre-submission under the owner's 9 Dec standing rule.",
+      "asks": [
+        {
+          "id": "reddi-ui-visuals",
+          "summary": "Ship @redditech/reddi-ui 0.2.0 (three unit-checked visual components and brief slots counted as children) and vendor it into reddi-redd with no change to the standard brief."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "reddi-ui-visuals",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/74",
+          "body_sha256": "3adceeaa34bcc81795098ab804e42718195450faf06f24ef86e2a58215d670a9"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread 'Build shared reddi-ui component catalog'), builder for issue 74",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/74",
+      "owned_paths": [
+        "vendor/**",
+        "package.json",
+        "package-lock.json",
+        "planning/intake.json"
+      ]
+    },
+    {
       "id": "2026-12-09-brief-visuals",
       "source": "Owner on 9 December 2026 (12:40 Sydney), with a screenshot of the brief's In short and Market sections: 'this is too dense a set of text, can we enhance it with visualisations and render them via A2UI step?' Standing rule: asks are for the submission.",
       "asks": [
