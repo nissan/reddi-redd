@@ -311,3 +311,20 @@ test("Pyth refusing latest prices without a key is shown as unverified, not skip
   // Jupiter still checks the same price.
   assert.equal(checksOf(b, "market").find((x) => x.metric === "price" && x.source === "Jupiter Price API v3")!.status, "aligned");
 });
+
+test("Pyth key goes in a Bearer header to the keyed Hermes path and never into the recorded query", async () => {
+  const seen: Array<{ url: string; auth: string | null }> = [];
+  const fetchImpl = (async (u: URL | string, init?: RequestInit) => {
+    seen.push({ url: String(u), auth: new Headers(init?.headers).get("authorization") });
+    return new Response(JSON.stringify([]), { status: 200 });
+  }) as typeof fetch;
+  const keyed = new HttpSources({ rpcUrl: "https://rpc.invalid", fetchImpl, pythApiKey: "SECRET-PYTH" });
+  const r = await keyed.pythLatest("abc");
+  assert.equal(seen[0]!.url.startsWith("https://pyth.dourolabs.app/hermes/v2/updates/price/latest?"), true);
+  assert.equal(seen[0]!.auth, "Bearer SECRET-PYTH");
+  assert.ok(!JSON.stringify(r).includes("SECRET-PYTH"));
+  const open = new HttpSources({ rpcUrl: "https://rpc.invalid", fetchImpl });
+  await open.pythFeeds("JUP");
+  assert.equal(seen[1]!.url.startsWith("https://hermes.pyth.network/v2/price_feeds?"), true);
+  assert.equal(seen[1]!.auth, null);
+});

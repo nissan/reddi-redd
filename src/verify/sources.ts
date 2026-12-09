@@ -60,9 +60,14 @@ export interface HttpSourcesOptions {
   /** Per-call limit; a slow source must not hold a paid run open. */
   timeoutMs?: number;
   jupiterApiKey?: string;
-  /** Hermes base URL; public hermes.pyth.network refuses latest prices without a key, so a keyed endpoint can go here. */
+  /** Hermes base URL. Default: pyth.dourolabs.app/hermes with a key, else public hermes.pyth.network. */
   pythUrl?: string;
+  /** Pyth API key, sent as `Authorization: Bearer` (Hermes needs one for prices since 26 Aug 2026). */
+  pythApiKey?: string;
 }
+
+export const PYTH_KEYED_HERMES = "https://pyth.dourolabs.app/hermes";
+export const PYTH_PUBLIC_HERMES = "https://hermes.pyth.network";
 
 /** Live sources. Each distinct request is made once per run. */
 export class HttpSources implements IndependentSources {
@@ -130,22 +135,32 @@ export class HttpSources implements IndependentSources {
       this.http("dexscreener", new URL(`https://api.dexscreener.com/tokens/v1/solana/${mint}`), `/tokens/v1/solana/${mint}`, {}));
   }
 
+  /** Joins a Hermes path onto the base, keeping any base path (e.g. /hermes). */
+  private pythEndpoint(path: string): URL {
+    const base = this.opts.pythUrl ?? (this.opts.pythApiKey ? PYTH_KEYED_HERMES : PYTH_PUBLIC_HERMES);
+    return new URL(base.replace(/\/+$/, "") + path);
+  }
+
+  private pythInit(): RequestInit {
+    return this.opts.pythApiKey ? { headers: { authorization: `Bearer ${this.opts.pythApiKey}` } } : {};
+  }
+
   pythFeeds(symbol: string) {
     return this.once(`pyth:search:${symbol}`, () => {
-      const url = new URL("/v2/price_feeds", this.opts.pythUrl ?? "https://hermes.pyth.network");
+      const url = this.pythEndpoint("/v2/price_feeds");
       url.searchParams.set("query", symbol);
       url.searchParams.set("asset_type", "crypto");
-      return this.http("pyth", url, "/v2/price_feeds", { query: symbol, asset_type: "crypto" });
+      return this.http("pyth", url, "/v2/price_feeds", { query: symbol, asset_type: "crypto" }, this.pythInit());
     });
   }
 
   pythLatest(feedId: string) {
     return this.once(`pyth:latest:${feedId}`, () => {
-      const url = new URL("/v2/updates/price/latest", this.opts.pythUrl ?? "https://hermes.pyth.network");
+      const url = this.pythEndpoint("/v2/updates/price/latest");
       url.searchParams.append("ids[]", feedId);
       url.searchParams.set("parsed", "true");
       url.searchParams.set("encoding", "hex");
-      return this.http("pyth", url, "/v2/updates/price/latest", { "ids[]": feedId, parsed: "true" });
+      return this.http("pyth", url, "/v2/updates/price/latest", { "ids[]": feedId, parsed: "true" }, this.pythInit());
     });
   }
 

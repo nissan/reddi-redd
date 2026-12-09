@@ -75,5 +75,6 @@ export function independentSources(mode: Mode): IndependentSources {
     timeoutMs: 6000,
     ...(process.env.JUPITER_API_KEY ? { jupiterApiKey: process.env.JUPITER_API_KEY } : {}),
     ...(process.env.PYTH_HERMES_URL ? { pythUrl: process.env.PYTH_HERMES_URL } : {}),
+    ...(process.env.PYTH_API_KEY ? { pythApiKey: process.env.PYTH_API_KEY } : {}),
   });
 }

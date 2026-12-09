@@ -78,7 +78,7 @@ The claim checker proves a sentence repeats CoinGecko faithfully; it cannot prov
 
 | Specialist | CoinGecko figure | Independent method |
 |---|---|---|
-| Market | price | Jupiter Price API v3; Pyth Hermes when exactly one feed is `Crypto.<TICKER>/USD` (public Hermes now needs a key for prices: set `PYTH_HERMES_URL`, otherwise shown unverified) |
+| Market | price | Jupiter Price API v3; Pyth Hermes when exactly one feed is `Crypto.<TICKER>/USD` (Hermes needs a key for prices: set `PYTH_API_KEY`, otherwise shown unverified) |
 | Market | 24h change | Jupiter v3 |
 | Market | total supply | Solana RPC `getTokenSupply` |
 | Market | FDV | Jupiter price × on-chain supply |
