@@ -1,5 +1,5 @@
 /**
- * Live probe of the independent sources (#99): read-only, keyless, no spend, no CoinGecko call.
+ * Live probe of the independent sources (#99): read-only, no spend (optional PYTH_API_KEY / JUPITER_API_KEY from env), no CoinGecko call.
  * Runs the real cross-checker over a placeholder pack for one mint and prints the independent
  * values it obtained, so the parsers can be checked against today's Jupiter, DexScreener, Pyth
  * and Solana RPC responses. CoinGecko values in the placeholder pack are 1, so drift is meaningless.
@@ -12,7 +12,13 @@ import { HttpSources } from "../src/verify/sources.ts";
 
 const mint = process.argv[2] ?? "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN";
 const symbol = process.argv[3] ?? "JUP";
-const sources = new HttpSources({ rpcUrl: process.env.REDD_MAINNET_RPC_URL || "https://api.mainnet-beta.solana.com", timeoutMs: 10_000 });
+const sources = new HttpSources({
+  rpcUrl: process.env.REDD_MAINNET_RPC_URL || "https://api.mainnet-beta.solana.com",
+  timeoutMs: 10_000,
+  ...(process.env.PYTH_API_KEY ? { pythApiKey: process.env.PYTH_API_KEY } : {}),
+  ...(process.env.PYTH_HERMES_URL ? { pythUrl: process.env.PYTH_HERMES_URL } : {}),
+  ...(process.env.JUPITER_API_KEY ? { jupiterApiKey: process.env.JUPITER_API_KEY } : {}),
+});
 
 const dex = await sources.dexPairs(mint);
 const pools = (Array.isArray(dex.body) ? (dex.body as Array<{ pairAddress?: string }>) : []).slice(0, 2).map((p) => p.pairAddress!).filter(Boolean);
