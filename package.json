@@ -27,6 +27,8 @@
   },
   "license": "MIT",
   "dependencies": {
+    "@a2ui/react": "0.17.0",
+    "@a2ui/web_core": "0.17.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",
@@ -49,7 +51,8 @@
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "server-only": "0.0.1",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "zod": "3.25.76"
   },
   "overrides": {
     "rpc-websockets": {
