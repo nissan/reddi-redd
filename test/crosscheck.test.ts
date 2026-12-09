@@ -299,3 +299,15 @@ test("cross-check observations never carry a secret and stay on the confirmed mi
   const unchecked: CheckedFinding = { text: "x", claims: [], status: "withheld", reasons: ["r"] };
   assert.equal(confidenceOf(unchecked, [] as CrossCheck[]), undefined, "withheld findings get no confidence");
 });
+
+test("Pyth refusing latest prices without a key is shown as unverified, not skipped silently", async () => {
+  const base = new FixtureSources(XC);
+  const s: IndependentSources = { jupiterPrice: (m) => base.jupiterPrice(m), dexPairs: (m) => base.dexPairs(m), tokenSupply: (m) => base.tokenSupply(m),
+    largestAccounts: (m) => base.largestAccounts(m), pythFeeds: (x) => base.pythFeeds(x), pythLatest: async (x) => ({ ...fail("pyth", "/v2/updates/price/latest", { "ids[]": x }), status: 401, error: "HTTP 401" }) };
+  const b = await run(LISTED, s);
+  const k = checksOf(b, "market").find((x) => x.source === "Pyth Hermes")!;
+  assert.equal(k.status, "unverified");
+  assert.match(k.note, /requires a key/);
+  // Jupiter still checks the same price.
+  assert.equal(checksOf(b, "market").find((x) => x.metric === "price" && x.source === "Jupiter Price API v3")!.status, "aligned");
+});

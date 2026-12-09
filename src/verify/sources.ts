@@ -60,6 +60,8 @@ export interface HttpSourcesOptions {
   /** Per-call limit; a slow source must not hold a paid run open. */
   timeoutMs?: number;
   jupiterApiKey?: string;
+  /** Hermes base URL; public hermes.pyth.network refuses latest prices without a key, so a keyed endpoint can go here. */
+  pythUrl?: string;
 }
 
 /** Live sources. Each distinct request is made once per run. */
@@ -130,7 +132,7 @@ export class HttpSources implements IndependentSources {
 
   pythFeeds(symbol: string) {
     return this.once(`pyth:search:${symbol}`, () => {
-      const url = new URL("https://hermes.pyth.network/v2/price_feeds");
+      const url = new URL("/v2/price_feeds", this.opts.pythUrl ?? "https://hermes.pyth.network");
       url.searchParams.set("query", symbol);
       url.searchParams.set("asset_type", "crypto");
       return this.http("pyth", url, "/v2/price_feeds", { query: symbol, asset_type: "crypto" });
@@ -139,7 +141,7 @@ export class HttpSources implements IndependentSources {
 
   pythLatest(feedId: string) {
     return this.once(`pyth:latest:${feedId}`, () => {
-      const url = new URL("https://hermes.pyth.network/v2/updates/price/latest");
+      const url = new URL("/v2/updates/price/latest", this.opts.pythUrl ?? "https://hermes.pyth.network");
       url.searchParams.append("ids[]", feedId);
       url.searchParams.set("parsed", "true");
       url.searchParams.set("encoding", "hex");

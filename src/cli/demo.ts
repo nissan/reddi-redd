@@ -170,7 +170,7 @@ async function paidBrief(origin: string, asset: ConfirmedAsset): Promise<Brief> 
 /** Independent sources for the cross-check (#99): live with --live (mainnet RPC for reads), else the synthetic fixtures. */
 function sources(): IndependentSources {
   if (!values.live) return new FixtureSources(join(here, "..", "..", "fixtures", "crosscheck"));
-  return new HttpSources({ rpcUrl: process.env.REDD_MAINNET_RPC_URL || "https://api.mainnet-beta.solana.com", ...(process.env.JUPITER_API_KEY ? { jupiterApiKey: process.env.JUPITER_API_KEY } : {}) });
+  return new HttpSources({ rpcUrl: process.env.REDD_MAINNET_RPC_URL || "https://api.mainnet-beta.solana.com", ...(process.env.JUPITER_API_KEY ? { jupiterApiKey: process.env.JUPITER_API_KEY } : {}), ...(process.env.PYTH_HERMES_URL ? { pythUrl: process.env.PYTH_HERMES_URL } : {}) });
 }
 
 async function stockBrief(rwaId: string): Promise<void> {

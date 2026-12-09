@@ -74,5 +74,6 @@ export function independentSources(mode: Mode): IndependentSources {
     rpcUrl: process.env.REDD_MAINNET_RPC_URL || PUBLIC_MAINNET_RPC,
     timeoutMs: 6000,
     ...(process.env.JUPITER_API_KEY ? { jupiterApiKey: process.env.JUPITER_API_KEY } : {}),
+    ...(process.env.PYTH_HERMES_URL ? { pythUrl: process.env.PYTH_HERMES_URL } : {}),
   });
 }
