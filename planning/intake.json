@@ -3394,6 +3394,36 @@
       ]
     },
     {
+      "id": "2026-12-10-pq-section-framing-on-page",
+      "source": "Production verification of #142 (run 63dfc3d9, 10 Dec 2026): the run page lacked the framing line, and two model sentences used evidence-contract words (coverage null, coverage missing).",
+      "asks": [
+        {
+          "id": "pq-framing-on-page",
+          "summary": "Show the post-quantum framing line on the run page and keep the Safety model's key-exposure sentences in plain words."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "pq-framing-on-page",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/142",
+          "body_sha256": "ea0d718f665ff90a885ff40345c9432c22d185f5beb1242c1169175daec18fe1"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 142",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/142",
+      "owned_paths": [
+        "src/postQuantum.ts",
+        "src/postQuantumText.ts",
+        "components/KeyExposurePanel.tsx",
+        "providers/config/safety.devnet.json",
+        "providers/config/safety.mainnet.json",
+        "test/post-quantum.test.ts",
+        "planning/intake.json"
+      ]
+    },
+    {
       "id": "2026-12-10-brief-visuals-3d",
       "source": "Owner on 10 December 2026 (14:44 Sydney): \"could our visualisations be more 3d and motion oriented too? we could do tabs on top of them for traditional view (2d) as well so if a user wants to print it they have those as well. We just feel like the DD report doesnt have to be totally boring just because it is fact driven\"",
       "asks": [
