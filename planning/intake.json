@@ -2880,6 +2880,37 @@
         "test/chain-model.ts",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-10-assemble-fillers",
+      "source": "Owner on 10 December 2026 (13:43 Sydney): \"in the assemble video when it plays we can see clear broken steps in the video flow can we fill these in with new fillers using runway videos?\" Runway credits approved.",
+      "asks": [
+        {
+          "id": "assemble-fillers",
+          "summary": "Fill the visible broken steps in the Assemble video with Runway bridge clips."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "assemble-fillers",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/120",
+          "body_sha256": "dd44584749e25953bd73673e02a4dc5aed2c4e9e72f33b8ace290d2e1d05df6b"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, on the owner's MacBook for the ReddiREDD project thread), builder for issue 120",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/120",
+      "owned_paths": [
+        "public/video/assemble/assemble.mp4",
+        "public/video/assemble/assemble.jpg",
+        "public/video/assemble/hero.mp4",
+        "public/video/assemble/hero.jpg",
+        "lib/client/assemble.ts",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/*"
+      ]
     }
   ]
 }
