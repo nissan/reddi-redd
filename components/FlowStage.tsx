@@ -48,7 +48,7 @@ type View = "2d" | "3d" | "ride";
 
 const LABEL: Record<View, string> = { "2d": "2D", "3d": "3D", ride: "Ride the beam" };
 
-export function FlowStage({ onRideChange, onReadBrief, event, ...props }: Props & { event?: Stamped | null; onRideChange?: (riding: boolean) => void; onReadBrief?: (e: React.MouseEvent) => void }) {
+export function FlowStage({ onRideChange, onReadBrief, event, tempo = 1, ...props }: Props & { event?: Stamped | null; tempo?: number; onRideChange?: (riding: boolean) => void; onReadBrief?: (e: React.MouseEvent) => void }) {
   const reduced = useReducedMotion();
   const [mode, setMode] = useState<"pending" | "3d" | "2d">("pending");
   const [narrow, setNarrow] = useState(false);
@@ -81,12 +81,12 @@ export function FlowStage({ onRideChange, onReadBrief, event, ...props }: Props 
             {...props}
             event={event ?? null}
             {...(onReadBrief ? { onReadBrief } : {})}
-            ride={<FlowScene {...props} event={event ?? null} ride lite={narrow} landing={false} />}
+            ride={<FlowScene {...props} event={event ?? null} ride lite={narrow} landing={false} tempo={tempo} />}
           />
         </Fallback>
       ) : view === "3d" ? (
         <Fallback fallback={flat}>
-          <FlowScene {...props} event={event ?? null} lite={narrow} {...(onReadBrief ? { onReadBrief } : {})} />
+          <FlowScene {...props} event={event ?? null} lite={narrow} tempo={tempo} {...(onReadBrief ? { onReadBrief } : {})} />
         </Fallback>
       ) : (
         flat

@@ -93,9 +93,12 @@ function VersionNotice({ id, version, mode }: { id: string; version: VersionInfo
  * Replay speeds (Nissan, 10 Dec): 1x by default. Current runs have about 42 events over 3 to 7 real
  * minutes; long model waits are already compressed, so a 1x replay takes about 26 s (about 77 s riding
  * the beam, which gives each hop at least one full ride). 1/5x took about 66 s (100 s riding) and 1/10x
- * about 100 s (130 s riding), which felt long, so the slow steps are now 1/2x and 1/4x.
+ * about 100 s (130 s riding), which felt long, so the slow steps are now 1/2x and 1/4x. 2x and 3x (Nissan,
+ * 10 Dec) also shrink the fixed pauses and each ride, so they really are faster.
  */
 const SPEEDS = [
+  { label: "3x", value: 3 },
+  { label: "2x", value: 2 },
   { label: "1x", value: 1 },
   { label: "1/2x", value: 0.5 },
   { label: "1/4x", value: 0.25 },
@@ -152,7 +155,7 @@ export function RunView({ id }: { id: string }) {
     if (shown >= events.length) return;
     if (replay && !replay.playing) return;
     const base = replay ? beats[shown]?.delayMs ?? 800 : shown === 0 ? 0 : 450;
-    const delay = rideDelay(base, riding, shown > 0 && hop(events[shown - 1]!) !== null);
+    const delay = rideDelay(base, riding, shown > 0 && hop(events[shown - 1]!) !== null, replay?.speed ?? 1);
     const t = setTimeout(() => setShown((n) => Math.min(n + 1, events.length)), delay);
     return () => clearTimeout(t);
   }, [shown, events.length, replay, beats, riding, events]);
@@ -216,7 +219,7 @@ export function RunView({ id }: { id: string }) {
 
       <section className="stage">
         <div className="flow-wrap">
-          <FlowStage state={state} current={current} animKey={shown} event={shown > 0 ? events[shown - 1] : null} onRideChange={onRideChange} onReadBrief={readBrief} />
+          <FlowStage state={state} current={current} animKey={shown} event={shown > 0 ? events[shown - 1] : null} onRideChange={onRideChange} onReadBrief={readBrief} tempo={replay?.playing ? replay.speed : 1} />
           {nextBeat?.compressedFromMs && replay?.playing && (
             <div className="thinking">specialist thinking: {(nextBeat.compressedFromMs / 1000).toFixed(1)} s real time, compressed</div>
           )}

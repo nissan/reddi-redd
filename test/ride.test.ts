@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { RIDE_HOP_MS, homePose, landingPose, rideDelay, rideEase, rideProgress, ridePose, smoothing } from "../lib/client/ride.ts";
+import { RIDE_HOP_MS, RIDE_TRAVEL_S, homePose, landingPose, rideDelay, rideEase, rideProgress, ridePose, rideTravel, smoothing } from "../lib/client/ride.ts";
 
 const hub = new THREE.Vector3(0, 0, 0);
 const coingecko = new THREE.Vector3(0, 2.55, -1.1);
@@ -91,4 +91,14 @@ test("the camera stops short of the destination instead of flying into it", () =
     const target = reverse ? hub : coingecko;
     assert.ok(end.position.distanceTo(target) > 1.2, `camera keeps its distance (reverse=${reverse})`);
   }
+});
+
+test("SC-052-04: 2x and 3x replays shorten each ride; slower replays keep the full ride", () => {
+  assert.equal(rideDelay(100, true, true, 2), RIDE_HOP_MS / 2);
+  assert.equal(rideDelay(100, true, true, 3), RIDE_HOP_MS / 3);
+  assert.equal(rideDelay(100, true, true, 0.25), RIDE_HOP_MS);
+  assert.equal(rideTravel(3), RIDE_TRAVEL_S / 3);
+  assert.equal(rideTravel(0.5), RIDE_TRAVEL_S);
+  // A ride still fits inside its hop at every speed.
+  for (const s of [0.25, 0.5, 1, 2, 3]) assert.ok(rideTravel(s) * 1000 < rideDelay(0, true, true, s));
 });
