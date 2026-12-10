@@ -1,0 +1,15 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "context": {
+      "slot": 390000000
+    },
+    "value": [
+      null,
+      null,
+      null,
+      null
+    ]
+  }
+}

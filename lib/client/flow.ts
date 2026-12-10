@@ -179,6 +179,10 @@ export function fold(events: Stamped[], count = events.length): FlowState {
         s.nodes.hub.lines = [...s.nodes.hub.lines.slice(0, 1), `cross-check ${e.role}: ${parts.join(" · ")}`];
         break;
       }
+      case "keys.traced": {
+        s.nodes.hub.lines = [...s.nodes.hub.lines.slice(0, 1), `control keys: ${e.exposedKeys} Ed25519 · fewest ${e.minForged}`];
+        break;
+      }
       case "summary.checked": {
         const failed = e.status !== "ok" && (e.failed ?? e.reasons.some((r) => /unavailable|not valid summary JSON|call failed/.test(r)));
         s.nodes.composer.status = e.status === "ok" ? "done" : failed ? "failed" : "caught";
@@ -250,7 +254,7 @@ export const ROLE: Partial<Record<NodeId, { tag: string; kind: "ours" | "rap" }>
 export const SPECIALIST: Record<"market" | "liquidity" | "safety" | "composer", { name: string; colour: string; job: string }> = {
   market: { name: "Market specialist", colour: "#ff7ac6", job: "reads price, volume, supply and FDV evidence" },
   liquidity: { name: "Liquidity specialist", colour: "#2ee6d6", job: "reads pool depth, volume and trade counts" },
-  safety: { name: "Safety specialist", colour: "#e6edf7", job: "reads mint and freeze authority and holder concentration" },
+  safety: { name: "Safety specialist", colour: "#e6edf7", job: "reads authorities, who holds the control keys, and holder concentration" },
   composer: { name: "Composer", colour: "#b79bff", job: "writes the summary from the findings that passed the checker" },
 };
 

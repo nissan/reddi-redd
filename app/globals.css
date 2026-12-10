@@ -294,3 +294,12 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .ride-who { display: none; }
   .ride-tag { font-size: 10.5px; }
 }
+
+/* Control keys and post-quantum exposure (#111) */
+.kx-addr { font-family: "IBM Plex Mono", monospace; font-size: 12px; }
+.kx-members { list-style: none; padding: 0; margin: 4px 0 0; color: var(--mute); font-size: 11.5px; }
+.kx-sub { font-size: 14px; margin: 16px 0 4px; font-weight: 600; }
+.kx-sub .xc-why { display: block; font-weight: 400; max-width: none; }
+.kx-notes { padding-left: 18px; color: var(--ink); font-size: 13px; line-height: 1.6; }
+.kx-notes a { color: var(--accent, inherit); }
+.kx-caveat { max-width: none; margin-top: 8px; }
