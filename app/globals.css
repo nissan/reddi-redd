@@ -111,10 +111,43 @@ input, select { font: inherit; background: var(--panel2); color: var(--ink); bor
 .ride-route { font-size: 13px; font-weight: 600; letter-spacing: 0.02em; color: #e8ecff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); padding: 3px 9px; border-radius: 999px; background: rgba(7, 11, 24, 0.6); }
 .ride-landing { pointer-events: auto; align-self: center; margin-bottom: 18%; padding: 10px 18px; border-radius: 999px; background: rgba(7, 30, 22, 0.85); border: 1px solid #3ccf91; color: #e8fff4; text-decoration: none; font-size: 15px; box-shadow: 0 0 28px rgba(60, 207, 145, 0.45); }
 .ride-landing:hover, .ride-landing:focus-visible { background: #0c3a2a; }
-/* Assemble (#106): chest socket labels and the opt-in music button. */
-.socket-tag { font-size: 10px; font-weight: 600; letter-spacing: 0.04em; white-space: nowrap; padding: 2px 7px; border-radius: 999px; color: #9aa6c8; background: rgba(7, 11, 24, 0.7); border: 1px solid rgba(120, 140, 200, 0.3); user-select: none; transition: color 0.4s, border-color 0.4s, box-shadow 0.4s; }
-.socket-tag.socket-lit { color: #fff; border-color: var(--who, #9b7bff); box-shadow: 0 0 12px var(--who, #9b7bff); }
-.flow3d-assemble ~ .ride-hud .ride-landing { margin-bottom: 2%; }
+/* Assemble (#106): pre-rendered robot video with this run's events drawn over it. */
+.assemble { display: flex; flex-direction: column; gap: 8px; }
+.assemble-screen { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #070b18; }
+.assemble-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.assemble-fallback { background: radial-gradient(circle at 50% 45%, rgba(155, 123, 255, 0.35), transparent 55%), #070b18; }
+.assemble-hud { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; z-index: 40; }
+.assemble-crew { list-style: none; margin: auto 0 0; padding: 0; display: grid; gap: 5px; max-width: min(46%, 360px); }
+.crew { display: grid; grid-template-columns: 10px auto 1fr; column-gap: 7px; align-items: baseline; font-size: 12px; color: #9aa6c8; background: rgba(7, 11, 24, 0.72); border: 1px solid rgba(120, 140, 200, 0.22); border-left: 3px solid rgba(120, 140, 200, 0.3); border-radius: 8px; padding: 5px 9px; transition: border-color 0.4s, box-shadow 0.4s, color 0.4s; }
+.crew-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--who); opacity: 0.35; align-self: center; }
+.crew-name { font-weight: 600; color: #e8ecff; }
+.crew-part { color: #9aa6c8; font-size: 11px; }
+.crew-part::before { content: "· "; }
+.crew-state { grid-column: 2 / -1; font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; }
+.crew-powering { border-left-color: var(--who); }
+.crew-powering .crew-dot { opacity: 1; animation: crew-pulse 0.9s ease-in-out infinite; }
+.crew-docked { color: #dfe6ff; border-color: var(--who); border-left-color: var(--who); box-shadow: 0 0 14px color-mix(in srgb, var(--who) 45%, transparent); }
+.crew-docked .crew-dot { opacity: 1; }
+.crew-out { border-left-color: #ff6b6b; color: #ffb4b4; }
+@keyframes crew-pulse { 50% { opacity: 0.3; transform: scale(0.7); } }
+.assemble-landing { position: absolute; left: 0; right: 0; bottom: 6%; display: flex; justify-content: center; pointer-events: none; }
+.assemble-landing .ride-landing { margin: 0; }
+.assemble-sources { display: flex; flex-wrap: wrap; gap: 8px; }
+.source { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; font-size: 12.5px; color: #9aa6c8; padding: 7px 11px; border-radius: 10px; background: rgba(19, 26, 48, 0.75); border: 1px solid rgba(120, 140, 200, 0.22); transition: border-color 0.4s, color 0.4s; }
+.source img { flex: none; display: block; }
+.source strong { color: #e8ecff; margin-right: 4px; }
+.source-lit { color: #dfe6ff; border-color: rgba(155, 123, 255, 0.55); }
+@media (max-width: 640px) {
+  .assemble-hud { padding: 8px; }
+  .assemble-hud .ride-hud-hop { display: none; }
+  .assemble-crew { display: flex; flex-wrap: wrap; max-width: 100%; gap: 4px; }
+  .crew { display: flex; gap: 5px; align-items: center; font-size: 10.5px; padding: 2px 7px; border-left-width: 1px; }
+  .crew-part, .crew-state { display: none; }
+  .assemble-landing { bottom: 10px; }
+  .assemble-done .assemble-crew { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .crew-powering .crew-dot { animation: none; } }
+/* The opt-in music button. */
 .sound-toggle { position: absolute; top: 44px; right: 10px; z-index: 50; padding: 4px 10px; font-size: 12px; border-radius: 999px; background: rgba(19, 26, 48, 0.8); color: #e8ecff; border: 1px solid rgba(155, 123, 255, 0.45); cursor: pointer; }
 .sound-toggle[aria-pressed="true"] { background: rgba(155, 123, 255, 0.35); }
 @media (max-width: 640px) {
@@ -122,8 +155,6 @@ input, select { font: inherit; background: var(--panel2); color: var(--ink); bor
   .ride-hud { padding: 46px 10px 10px; }
   .ride-route { font-size: 11.5px; }
   .ride-landing { font-size: 13px; padding: 8px 14px; }
-  /* On phones the robot is small; keep the caption off it in Assemble. */
-  .flow3d-assemble ~ .ride-hud .ride-caption { display: none; }
 }
 .node-card {
   min-width: 132px; max-width: 170px; padding: 7px 10px 8px; border-radius: 12px; text-align: center; white-space: nowrap;

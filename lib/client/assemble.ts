@@ -1,7 +1,8 @@
 /**
- * Assemble (#106): which robot part each agent is, and whether it has docked. Pure, so the
- * scene only ever docks a part that a stored event earned: a specialist docks when its
- * answer came back (done, or caught by the checker), never when it failed or was not hired.
+ * Assemble (#106, video version): a pre-rendered robot video plays behind an overlay that is
+ * drawn from this run's own stored events. The video never changes per run; which clip plays,
+ * and every name, figure, payment and receipt on top of it, comes from the folded run state.
+ * Pure, so the mapping is tested without a browser.
  */
 import type { FlowState, NodeState } from "./flow.ts";
 
@@ -10,17 +11,8 @@ export type Dock = "home" | "powering" | "docked" | "out";
 
 export const PARTS: Part[] = ["market", "liquidity", "safety", "composer"];
 
-/** How much bigger the robot is drawn than the flow scene's hub, and how far it stands forward. */
-export const ROBOT_SCALE = 1.3;
-export const ROBOT_Z = 0.5;
-
-/** Where each part locks onto the robot (relative to the torso at the origin), and how big it becomes. */
-export const SLOTS: Record<Part, { pos: [number, number, number]; scale: number; label: string }> = {
-  composer: { pos: [0, 1.28, 0], scale: 1.15, label: "crest" },
-  market: { pos: [0.98, 0.02, 0], scale: 1.55, label: "right arm" },
-  liquidity: { pos: [-0.98, 0.02, 0], scale: 1.55, label: "left arm" },
-  safety: { pos: [0, -1.02, 0.05], scale: 1.75, label: "legs" },
-};
+/** Which body part each specialist becomes in the video. */
+export const PART_LABEL: Record<Part, string> = { market: "right arm", liquidity: "left arm", safety: "legs", composer: "crest" };
 
 export function dockState(status: NodeState["status"]): Dock {
   switch (status) {
@@ -42,6 +34,49 @@ export function assembly(s: FlowState): { docked: Part[]; out: Part[]; complete:
   const out = PARTS.filter((p) => dockState(s.nodes[p].status) === "out");
   return { docked, out, complete: Boolean(s.delivered) };
 }
+
+/**
+ * The clip for this moment of the run:
+ * - core: the bare torso idles while the Researcher gathers evidence and specialists work;
+ * - assemble: every hired specialist has answered (or failed), so the parts fly in, once;
+ * - hero: the brief reached the browser, so the finished robot powers up and holds its last frame.
+ */
+export type Clip = "core" | "assemble" | "hero";
+
+export function clipFor(s: FlowState): Clip {
+  if (s.delivered) return "hero";
+  if (s.finished) return "assemble";
+  // The plan says who will be hired; without one, go by who has been hired so far.
+  const planned = s.asks ? PARTS.filter((p) => s.asks?.[p]) : PARTS.filter((p) => s.nodes[p].status !== "idle");
+  const answered = planned.every((p) => s.nodes[p].status !== "idle" && s.nodes[p].status !== "busy");
+  if (planned.length > 0 && answered && planned.some((p) => dockState(s.nodes[p].status) === "docked")) return "assemble";
+  return "core";
+}
+
+const ORDER: Clip[] = ["core", "assemble", "hero"];
+
+/**
+ * The clip to show next, given what is showing: never goes backwards, never skips the assembly,
+ * and lets the assembly finish before the hero shot (a fast replay can reach delivery first).
+ */
+export function nextClip(showing: Clip, want: Clip, showingEnded: boolean): Clip {
+  const at = ORDER.indexOf(showing);
+  const to = ORDER.indexOf(want);
+  if (to <= at) return showing;
+  if (showing === "assemble" && !showingEnded) return showing;
+  return ORDER[at + 1] as Clip;
+}
+
+/**
+ * Video files, rendered once and served from public/ (no audio track; the music is separate and opt-in).
+ * core: rtwin1 Wan 2.2 image-to-video, ping-pong looped. assemble: Runway Seedance 2.5, first frame = bare
+ * core, last frame = assembled robot. hero: Runway Gen-4.5 from the assembled robot.
+ */
+export const CLIPS: Record<Clip, { src: string; poster: string; loop: boolean }> = {
+  core: { src: "/video/assemble/core.mp4", poster: "/video/assemble/core.jpg", loop: true },
+  assemble: { src: "/video/assemble/assemble.mp4", poster: "/video/assemble/assemble.jpg", loop: false },
+  hero: { src: "/video/assemble/hero.mp4", poster: "/video/assemble/hero.jpg", loop: false },
+};
 
 /** The owner-supplied track for the Assemble view (#106); the sound toggle stays hidden until it exists. */
 export const ASSEMBLE_TRACK = "/audio/assemble.mp3";
