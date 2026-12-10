@@ -82,8 +82,16 @@ export function landingPose(screen: THREE.Vector3, yaw: number, distance: number
 }
 
 /** Delay before the next event while riding: never shorter than one full ride. */
-export function rideDelay(baseMs: number, riding: boolean, currentHasHop: boolean): number {
-  return riding && currentHasHop ? Math.max(baseMs, RIDE_HOP_MS) : baseMs;
+export function rideDelay(baseMs: number, riding: boolean, currentHasHop: boolean, tempo = 1): number {
+  return riding && currentHasHop ? Math.max(baseMs, RIDE_HOP_MS / fast(tempo)) : baseMs;
+}
+
+/** Faster-than-real replays (2x, 3x) shorten each ride to match; slower ones keep the full ride. */
+const fast = (tempo: number) => Math.max(1, tempo);
+
+/** Seconds one hop's ride takes at this replay tempo. */
+export function rideTravel(tempo = 1): number {
+  return RIDE_TRAVEL_S / fast(tempo);
 }
 
 /** Exponential smoothing factor for a frame of `dt` seconds at rate `k` per second. */

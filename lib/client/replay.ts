@@ -11,7 +11,7 @@ export interface Beat {
 }
 
 export interface Pacing {
-  speed: number; // 1, 0.5 or 0.25
+  speed: number; // 3, 2, 1, 0.5 or 0.25
   minMs?: number;
   /** Real gaps longer than this are treated as model think time and compressed. */
   thinkThresholdMs?: number;
@@ -19,9 +19,11 @@ export interface Pacing {
 }
 
 export function schedule(times: number[], p: Pacing): Beat[] {
-  const minMs = p.minMs ?? (p.speed < 1 ? 800 : 250);
+  // Above 1x the floors shrink too, or the fixed pauses would cap how fast a replay can go.
+  const up = Math.max(1, p.speed);
+  const minMs = p.minMs ?? (p.speed < 1 ? 800 : 250 / up);
   const threshold = p.thinkThresholdMs ?? 3000;
-  const shown = p.thinkShownMs ?? 2500;
+  const shown = p.thinkShownMs ?? 2500 / up;
   return times.map((t, i) => {
     if (i === 0) return { delayMs: 0 };
     const real = Math.max(0, t - times[i - 1]!);

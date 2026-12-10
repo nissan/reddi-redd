@@ -12,10 +12,12 @@ As a judge opening a run, I want a short choice of views with a sensible default
 1. Owner asked (10 Dec 2026, 15:10 Sydney): "we should also remove "Ride the beam" and "Assemble" and rename "Ride + Assemble" to "Ride the beam" and use that one alone together with 2D and 3D tabs. Default to 3D view for pages"
 2. Owner asked (10 Dec 2026, 15:11 Sydney): "Default to 1x playback, because it seems like 1/5X is pretty long now. we should look at the average times and reconsider if 1/5X is too slow now and should use different intervals and a new default speed"
 3. Owner chose (10 Dec 2026, card): fix the remaining blank under the hand-off flash.
+3a. Owner asked (10 Dec 2026, 15:20 Sydney): "we should also include a speed it up to 2X and 3X if the run is taking around 30 seconds now"
 4. The flow offers three views: 2D, 3D, Ride the beam. Ride the beam is the former Ride + Assemble (ride each hop, then hand off to the robot assembly and hero clip). The separate ride-only and Assemble-only views are removed.
 5. 3D is the default wherever 3D can run, phones included. Reduced motion or no WebGL: 2D only, no toggle.
 6. The assembly stage is mounted, hidden and held on its first frame for the whole ride, so the hand-off flash fades onto a decoded picture with no dark moment.
-7. Replay defaults to 1x. Speed steps are 1x, 1/2x, 1/4x, chosen from measured replay lengths of current runs.
+7. Replay defaults to 1x. Speed steps are 3x, 2x, 1x, 1/2x, 1/4x, chosen from measured replay lengths of current runs.
+8. Above 1x the fixed pauses (minimum per event, compressed thinking) and each ride shrink by the speed, so 2x and 3x are really faster; below 1x the full ride is kept. The robot clips after the hand-off play at their own length.
 
 ## Acceptance scenarios · draft for human confirmation
 ```gherkin
@@ -41,7 +43,14 @@ Feature: Three flow views and a 1x replay
     Given a finished run
     When the viewer presses Replay without changing the speed
     Then the replay runs at 1x
-    And the speed choices are 1x, 1/2x and 1/4x
+    And the speed choices are 3x, 2x, 1x, 1/2x and 1/4x
+
+  @SC-052-04
+  Scenario: Faster replays
+    Given a finished run
+    When the viewer replays it at 2x or 3x
+    Then the replay takes clearly less time than at 1x, thinking pauses included
+    And in Ride the beam each ride is shortened to fit its hop
 ```
 
 ## Status
