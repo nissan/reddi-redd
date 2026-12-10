@@ -309,3 +309,88 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .hybrid { position: relative; }
 .hybrid-assemble.is-held { position: absolute; inset: 0 0 auto 0; pointer-events: none; }
 .hybrid-flash { position: absolute; inset: 0; z-index: 40; pointer-events: none; background: radial-gradient(circle at 50% 50%, #fff 0%, rgba(214, 200, 255, 0.95) 35%, rgba(11, 14, 26, 0.92) 100%); }
+
+/* Post-quantum exposure visuals (#146). Depth separates the token / control / holder layers only;
+   every figure is printed as text. Animations play once and settle within 1.2 s. */
+.pq-viz { margin: 12px 0 4px; }
+.pq-toggle { display: inline-flex; gap: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin-bottom: 12px; }
+.pq-toggle button { background: none; border: 0; color: var(--mute); font: inherit; font-size: 12px; padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+.pq-toggle button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.pq-toggle button:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+
+.pq-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.pq-tile { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: rgba(255,255,255,0.02); }
+.pq-tile-label { font-size: 12px; color: var(--mute); }
+.pq-tile-value { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 2px; font-size: 16px; }
+.pq-tile.pq-cut .pq-tile-value strong { color: var(--ok); }
+.pq-tile.pq-unknown .pq-tile-value strong { color: var(--caught); }
+
+.pq-pips { display: inline-flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+.pq-pip { width: 10px; height: 13px; border-radius: 3px 3px 2px 2px; background: var(--fail); box-shadow: inset 0 -4px 0 rgba(0,0,0,0.25); display: inline-block; }
+.pq-more { font-size: 11px; color: var(--mute); margin-left: 2px; }
+
+.pq-map, .pq-time { margin: 16px 0 0; }
+.pq-map figcaption, .pq-time figcaption { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+.pq-time figcaption .xc-why { display: inline; font-weight: 400; margin-left: 6px; }
+.pq-cols { display: grid; grid-template-columns: 1fr 24px 1.3fr 36px 1.8fr; font-size: 11px; color: var(--mute); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+.pq-cols span:nth-child(2) { grid-column: 3; }
+.pq-cols span:nth-child(3) { grid-column: 5; }
+.pq-lane { display: grid; grid-template-columns: 1fr 24px 1.3fr 36px 1.8fr; align-items: center; margin: 8px 0; }
+.pq-node { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--panel); font-size: 13px; }
+.pq-token { color: var(--mute); }
+.pq-holder.pq-cut { border-style: dashed; }
+.pq-holder.pq-unknown { border-color: var(--caught); }
+.pq-kind { font-weight: 600; }
+.pq-forge { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+.pq-holder.pq-cut .pq-forge strong { color: var(--ok); }
+.pq-holder.pq-unknown .pq-forge strong { color: var(--caught); }
+.pq-link { position: relative; height: 2px; background: var(--fail); align-self: center; }
+.pq-link.pq-cut { background: repeating-linear-gradient(90deg, var(--ok) 0 4px, transparent 4px 8px); }
+.pq-link.pq-unknown { background: repeating-linear-gradient(90deg, var(--caught) 0 2px, transparent 2px 5px); }
+.pq-link em { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 10px; font-style: normal; color: var(--ok); }
+.pq-members { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-top: 4px; }
+.pq-member { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--mute); display: inline-block; }
+.pq-member.is-needed { background: var(--fail); border-color: var(--fail); }
+.pq-mn { font-size: 11px; color: var(--mute); margin-left: 4px; }
+
+.pq-axis { position: relative; height: 18px; margin: 8px 8px 6px; }
+.pq-axis-line { position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: var(--line); transform-origin: left; }
+.pq-dot { position: absolute; top: 3px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--info); border: 2px solid var(--panel); }
+.pq-dot.pq-run { background: var(--pay); }
+.pq-dot.pq-issuer { background: var(--accent); }
+.pq-events { list-style: none; padding: 0; margin: 0; font-size: 13px; display: grid; gap: 4px; }
+.pq-events time { font-family: var(--id); font-size: 12px; color: var(--mute); display: inline-block; min-width: 92px; }
+.pq-events li.pq-run time { color: var(--pay); }
+.pq-events a { color: var(--accent); }
+
+/* 3D / Motion: three layers at different depths on a tilted plane; values stay flat and readable. */
+/* Depth as stacked slabs: each layer sits one step higher (a solid edge, flat on screen), so it
+   separates token / control / holder without changing how big any card or value looks. */
+.pq-mode-3d .pq-control { box-shadow: 3px 3px 0 #0a0d18, 0 6px 14px rgba(0,0,0,.35); transform: translate(-1px, -1px); }
+.pq-mode-3d .pq-holder { box-shadow: 3px 3px 0 #0a0d18, 6px 6px 0 #070912, 0 10px 22px rgba(0,0,0,.45); transform: translate(-3px, -3px); }
+.pq-mode-3d .pq-tile { box-shadow: 0 8px 18px rgba(0,0,0,.3); }
+@keyframes pq-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes pq-pip { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+@keyframes pq-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes pq-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* Nothing is hidden before it animates: if the reveal never fires, every figure is still shown. */
+.pq-mode-3d .pq-tiles.is-in .pq-tile, .pq-mode-3d .pq-map.is-in .pq-lane, .pq-mode-3d .pq-time.is-in li { animation: pq-rise .5s ease-out var(--d, 0ms) both; }
+.pq-mode-3d .pq-time.is-in .pq-dot { animation: pq-pip .35s ease-out calc(var(--d, 0ms) + 300ms) both; }
+.pq-mode-3d .pq-time.is-in .pq-axis-line { animation: pq-draw .6s ease-out both; }
+.pq-mode-3d .is-in .pq-pip { animation: pq-pip .3s ease-out calc(var(--d, 0ms) + 250ms) both; }
+.pq-mode-3d .pq-map.is-in .pq-link { transform-origin: left; animation: pq-grow .4s ease-out calc(var(--d, 0ms) + 150ms) both; }
+
+@media (max-width: 640px) {
+  .pq-cols { display: none; }
+  .pq-lane { grid-template-columns: 1fr; gap: 0; }
+  .pq-lane .pq-link { width: 2px; height: 14px; justify-self: center; }
+  .pq-link.pq-cut { background: repeating-linear-gradient(180deg, var(--ok) 0 4px, transparent 4px 8px); }
+  .pq-link em { top: 0; left: 10px; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pq-viz *, .pq-viz *::before { animation: none !important; opacity: 1 !important; }
+}
+@media print {
+  .pq-toggle { display: none; }
+  .pq-viz * { animation: none !important; opacity: 1 !important; transform: none !important; box-shadow: none !important; }
+}

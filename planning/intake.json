@@ -3424,6 +3424,40 @@
       ]
     },
     {
+      "id": "2026-12-10-pq-visuals",
+      "source": "Owner on 10 December 2026 (16:16 Sydney): \"Post quantum exposure should have some data visualisations use our 3d visualiser skill to help here too if we need to\".",
+      "asks": [
+        {
+          "id": "pq-visuals",
+          "summary": "Add data visualisations to the post-quantum exposure section, following the 3d-dataviz-review skill."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "pq-visuals",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/146",
+          "body_sha256": "48aa11f4cc6ff78b2b5dfb8b43fbb582e1fdafa5ac93891a9e2d121331686f46"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 146",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/146",
+      "owned_paths": [
+        "src/pqViz.ts",
+        "src/postQuantumText.ts",
+        "src/view.ts",
+        "src/verify/pq.ts",
+        "components/PqVisuals.tsx",
+        "components/KeyExposurePanel.tsx",
+        "app/globals.css",
+        "test/pq-viz.test.ts",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/REDD-057.md"
+      ]
+    },
+    {
       "id": "2026-12-10-concierge-progress-declines",
       "source": "Owner on 10 December 2026 (15:07 Sydney), after asking the JUP brief's concierge about similar fake tokens: animate the composing state, and plainly decline questions it can't support with suggested questions it can answer.",
       "asks": [

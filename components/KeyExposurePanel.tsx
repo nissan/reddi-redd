@@ -6,6 +6,7 @@
  */
 import { POST_QUANTUM_FRAMING, POST_QUANTUM_TITLE } from "../src/postQuantumText.ts";
 import type { KeyExposureView } from "../src/view.ts";
+import { PqVisuals } from "./PqVisuals.tsx";
 
 const tone = (forge: string) => (forge.startsWith("1 ") ? "xc-conflict" : /^\d/.test(forge) ? "xc-drift" : forge === "no Ed25519 path" ? "xc-aligned" : "xc-unverified");
 
@@ -47,6 +48,8 @@ export function KeyExposurePanel({ data }: { data: KeyExposureView }) {
         · Ed25519 wallet keys behind them: <strong>{data.exposedKeys}</strong>{cite(data.ids.exposed)}{" "}
         · post-quantum signers: <strong>{data.pqSigners}</strong>
       </p>
+      <PqVisuals data={data} />
+      <h3 className="kx-sub">Every control, in full</h3>
       {table(token)}
       {programs.length > 0 && (
         <>
