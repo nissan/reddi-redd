@@ -173,12 +173,14 @@ test("go deeper: each preset opens its specialist's whole section from the store
     assert.ok(comps.some((c) => c.component === "SentenceAudit" && c.section["@path"] === `/sections/${d.role}`), d.question);
     assert.ok(comps.some((c) => c.component === "VerdictCard" && c.answer["@path"] === `/answers/${d.role}`), d.question);
   }
-  // The JUP recording's liquidity specialist cited 5 of its 24 figures; the other pool reserves show as bars.
+  // Every pool the run returned shows as bars (#151), and a figure drawn there is not listed again as unmentioned.
   const liq = ruleAnswer("Go deeper on liquidity", view);
-  const bars = liq.find((c) => c.component === "PoolBars");
-  assert.ok(bars && bars.component === "PoolBars" && bars.items.length >= 10);
-  const cited = new Set(view.sections.find((s) => s.role === "liquidity")!.sentences.flatMap((s) => s.ids));
-  assert.ok(bars.items.every((b) => !cited.has(b["@path"].split("/").pop()!)));
+  const bars = liq.filter((c) => c.component === "PoolBars");
+  assert.equal(bars.length, 1);
+  const pools = Object.values(view.observations).filter((o) => o.metric === "pool_reserve" && o.unit === "USD" && o.coverage === "present").map((o) => o.id);
+  assert.deepEqual((bars[0] as Extract<Component, { component: "PoolBars" }>).items.map((b) => b["@path"].split("/").pop()), pools.slice(0, 12));
+  const table = liq.find((c) => c.id === "unmentioned") as Extract<Component, { component: "StepTable" }> | undefined;
+  assert.ok(!table || table.rows.every((r) => !pools.slice(0, 12).includes(r.figure["@path"].split("/").pop()!)));
   assert.equal(deeperRole("Tell me more about the holders"), "safety");
   assert.equal(deeperRole("Is there enough exit liquidity?"), undefined);
 });
@@ -253,4 +255,37 @@ test("go deeper on post-quantum still fits one surface with three paid follow-up
   // The newest three follow-ups are shown, after the brief's own sentences.
   assert.deepEqual(comps.filter((c) => c.component === "SentenceAudit").map((c) => c.section["@path"]), ["/sections/post-quantum", "/sections/post-quantum-deeper-2", "/sections/post-quantum-deeper-3", "/sections/post-quantum-deeper-4"]);
   assert.ok(comps.some((c) => c.id === "hero") && comps.some((c) => c.id === "controls"));
+});
+
+test("each Go deeper answer opens with the pictures its evidence supports (#151)", () => {
+  const kinds = (q: string) => ruleAnswer(q, view).map((c) => c.component);
+  const market = kinds("Go deeper on market");
+  assert.ok(market.includes("ResultHero") && market.includes("FigureTiles"), market.join());
+  const liquidity = kinds("Go deeper on liquidity");
+  assert.ok(liquidity.includes("PoolBars"), liquidity.join());
+  const safety = kinds("Go deeper on safety");
+  assert.ok(safety.includes("AuthorityChecks") && safety.includes("HolderConcentration"), safety.join());
+  // Pictures come before the sentences, so a reader sees the shape of the evidence first.
+  for (const q of ["Go deeper on market", "Go deeper on liquidity", "Go deeper on safety"]) {
+    const c = ruleAnswer(q, view).map((x) => x.component);
+    assert.ok(c.findIndex((x) => ["ResultHero", "PoolBars", "AuthorityChecks"].includes(x)) < c.indexOf("SentenceAudit"), q);
+  }
+});
+
+test("a pool with a long note still gives a valid Go deeper answer: row labels stop at 80 characters (#151)", () => {
+  const long = "Independent check of L1 (pool_reserve) from DexScreener. Same pool's liquidity on DexScreener (both sides, USD).";
+  const extra = Object.fromEntries(Array.from({ length: 3 }, (_, i) => [`L9${i}`, { id: `L9${i}`, metric: "pool_reserve_dexscreener", unit: "USD", value: 1000 + i, exact: `${1000 + i} USD`, readable: `$${1000 + i}`, coverage: "present", note: long, source: "dexscreener" }]));
+  const v2 = { ...view, observations: { ...view.observations, ...extra } } as typeof view;
+  const comps = ruleAnswer("Go deeper on liquidity", v2);
+  assert.ok(validate(comps, dataModelOf(v2)).ok, JSON.stringify(validate(comps, dataModelOf(v2))));
+});
+
+test("go deeper on post-quantum shows who holds each control as checks (#151, USDC v6)", () => {
+  const pq = JSON.parse(readFileSync(new URL("../fixtures/a2ui/usdc-v6-post-quantum.json", import.meta.url), "utf8")) as { section: (typeof view.sections)[number]; observations: typeof view.observations };
+  const pqView = { ...view, sections: [...view.sections, pq.section], observations: { ...view.observations, ...pq.observations } };
+  const comps = ruleAnswer("Go deeper on post-quantum exposure", pqView);
+  assert.ok(validate(comps, dataModelOf(pqView)).ok);
+  const checks = comps.find((c) => c.id === "v_controls") as Extract<Component, { component: "AuthorityChecks" }> | undefined;
+  assert.ok(checks && checks.items.length >= 2);
+  assert.ok(checks.items.every((b) => pqView.observations[b["@path"].split("/").pop()!]!.metric.startsWith("control_")));
 });
