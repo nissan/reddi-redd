@@ -18,13 +18,15 @@ type Props = {
   animKey: number;
   event: Stamped | null;
   onReadBrief?: (e: React.MouseEvent) => void;
+  /** The clip to open on. "Ride + Assemble" (#126) opens straight on the assembly after the ride. */
+  from?: Clip;
 };
 
 const NAMES: Record<string, string> = { hub: "Researcher", coingecko: "CoinGecko API", solana: "Solana", browser: "Your browser", ...Object.fromEntries(PARTS.map((p) => [p, SPECIALIST[p].name])) };
 
-export function AssembleStage({ state, current, animKey, event, onReadBrief }: Props) {
+export function AssembleStage({ state, current, animKey, event, onReadBrief, from = "core" }: Props) {
   const want: Clip = clipFor(state);
-  const [clip, setClip] = useState<Clip>("core");
+  const [clip, setClip] = useState<Clip>(from);
   const [ended, setEnded] = useState(false);
   useEffect(() => {
     const next = nextClip(clip, want, ended);
@@ -37,11 +39,11 @@ export function AssembleStage({ state, current, animKey, event, onReadBrief }: P
   const lastKey = useRef(animKey);
   useEffect(() => {
     if (animKey < lastKey.current) {
-      setClip("core");
+      setClip(from);
       setEnded(false);
     }
     lastKey.current = animKey;
-  }, [animKey]);
+  }, [animKey, from]);
   const video = useRef<HTMLVideoElement>(null);
   const [missing, setMissing] = useState(false);
   const spec = CLIPS[clip];
@@ -53,7 +55,8 @@ export function AssembleStage({ state, current, animKey, event, onReadBrief }: P
   }, [spec.src]);
 
   const caption = event ? explain(event, state) : null;
-  const landed = state.nodes.browser.status === "done";
+  // Opened straight on the assembly (Ride + Assemble), the report link waits for the finished robot.
+  const landed = state.nodes.browser.status === "done" && (from === "core" || clip === "hero");
   const hired = PARTS.filter((p) => state.nodes[p].status !== "idle" || state.nodes[p].lines.length > 0);
   const solana = state.nodes.solana;
   return (
