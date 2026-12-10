@@ -1,4 +1,4 @@
-import { after, NextResponse } from "next/server";
+import { after as afterResponse, NextResponse } from "next/server";
 import { sweepIdle } from "../../../../lib/server/deeper.ts";
 import { deeperPublic, type DeeperState } from "../../../../src/deeper.ts";
 import { RUN_LIFETIME_MS, store } from "../../../../lib/server/store.ts";
@@ -18,7 +18,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   if (run?.status === "running" && (await store().expireStale().catch(() => [] as string[])).includes(id)) run = await store().get(id);
   if (!run) return NextResponse.json({ error: "no such run" }, { status: 404 });
   // Close any Go deeper Budget left idle past the hour (#144), after this response.
-  if (run.deeper?.status === "open") after(() => sweepIdle().then(() => undefined, () => undefined));
+  if (run.deeper?.status === "open") afterResponse(() => sweepIdle().then(() => undefined, () => undefined));
   // The structured brief goes out as its reading view (#58, #42); the raw Brief stays on the server.
   // The machine-readable brief has its own endpoint (/api/brief/[id]); don't send it on every poll.
   const { brief: storedBrief, briefJson: _json, glance: stored, deeper: deeperState, ...base } = run;
