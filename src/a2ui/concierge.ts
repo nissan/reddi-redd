@@ -50,16 +50,20 @@ function answerFor(view: BriefView, key: "market" | "liquidity" | "safety"): Com
 }
 
 export type Topic = "cost" | "safety" | "liquidity" | "market" | "evidence" | "overview";
-type Role = "market" | "liquidity" | "safety";
+type Role = "market" | "liquidity" | "safety" | "post-quantum";
+const ANSWER_ROLES = new Set<string>(["market", "liquidity", "safety"]);
 
 /** Presets that open one specialist's whole section from the stored run (#136 follow-up). */
 export const DEEPER: Array<{ role: Role; question: string }> = [
   { role: "market", question: "Go deeper on market" },
   { role: "liquidity", question: "Go deeper on liquidity" },
   { role: "safety", question: "Go deeper on safety" },
+  // Offered only on briefs that have this section (#142).
+  { role: "post-quantum", question: "Go deeper on post-quantum exposure" },
 ];
 const DEEPER_ASK = /deeper|more detail|in detail|dive|elaborat|expand on|everything|tell me more|more about|full (section|findings)/;
 const ROLE_WORDS: Array<[Role, RegExp]> = [
+  ["post-quantum", /quantum|ed25519|key exposure/],
   ["safety", /safe|mint|freeze|holder|authority|control|keys?\b/],
   ["liquidity", /liquid|pool|reserve|depth|exit/],
   ["market", /market|volume|price|cap\b|trad/],
@@ -164,18 +168,19 @@ function labelOf(o: { metric: string; note?: string }): string {
 function deeperAnswer(role: Role, view: BriefView): Component[] {
   const section = view.sections.find((x) => x.role === role)!;
   const cited = new Set(section.sentences.flatMap((x) => x.ids));
-  const prefix = role[0]!.toUpperCase();
-  const unmentioned = Object.values(view.observations).filter((o) => o.id.startsWith(prefix) && /^[A-Z]\d+$/.test(o.id) && !cited.has(o.id) && !/^unavailable/.test(o.exact));
+  // Pack observation IDs start with their role's letter (src/packs.ts); other sections have no pack of their own.
+  const prefix = ANSWER_ROLES.has(role) ? role[0]!.toUpperCase() : null;
+  const unmentioned = Object.values(view.observations).filter((o) => prefix !== null && o.id.startsWith(prefix) && /^[A-Z]\d+$/.test(o.id) && !cited.has(o.id) && !/^unavailable/.test(o.exact));
   const out: Component[] = [
-    { id: "msg", component: "Text", text: `Everything the ${section.title} specialist wrote for this brief, each sentence checked against its evidence. Below it are the figures it was given but did not mention.` },
-    { id: "verdict", component: "VerdictCard", answer: p(`/answers/${role}`) },
+    { id: "msg", component: "Text", text: prefix ? `Everything the ${section.title} specialist wrote for this brief, each sentence checked against its evidence. Below it are the figures it was given but did not mention.` : `Everything this brief says about ${section.title.toLowerCase()}, each sentence checked against its evidence.` },
+    ...(ANSWER_ROLES.has(role) && view.answers.some((a) => a.key === role) ? [{ id: "verdict", component: "VerdictCard", answer: p(`/answers/${role}`) } as Component] : []),
     { id: "audit", component: "SentenceAudit", section: p(`/sections/${role}`) },
   ];
   const pools = unmentioned.filter((o) => o.metric === "pool_reserve" && o.unit === "USD").slice(0, 12);
   if (pools.length) out.push({ id: "pools", component: "PoolBars", items: pools.map((o) => p(`/observations/${o.id}`)) });
   const more = unmentioned.filter((o) => !pools.includes(o)).slice(0, 12);
   if (more.length) out.push({ id: "unmentioned", component: "StepTable", title: "Given to the specialist, not mentioned", rows: more.map((o) => ({ label: labelOf(o), figure: p(`/observations/${o.id}`) })) });
-  if (!pools.length && !more.length) out.push({ id: "all", component: "Text", variant: "caption", text: "It mentioned every figure it was given." });
+  if (prefix && !pools.length && !more.length) out.push({ id: "all", component: "Text", variant: "caption", text: "It mentioned every figure it was given." });
   out.push({ id: "note", component: "Text", variant: "caption", text: "Read from the stored run: no specialist was hired again and nothing was paid. Tap a figure to see its CoinGecko source." });
   return out;
 }

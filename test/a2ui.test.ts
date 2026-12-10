@@ -165,7 +165,7 @@ test("SC-053-04: a model decline is read, and a reason stating a figure is repla
 });
 
 test("go deeper: each preset opens its specialist's whole section from the stored run, with the figures it did not mention", () => {
-  for (const d of DEEPER) {
+  for (const d of DEEPER.filter((x) => view.sections.some((s) => s.role === x.role))) {
     assert.equal(scopeOf(d.question, view).kind, "deeper", d.question);
     const comps = ruleAnswer(d.question, view);
     const v = checkModelComponents(comps, view);
@@ -181,4 +181,17 @@ test("go deeper: each preset opens its specialist's whole section from the store
   assert.ok(bars.items.every((b) => !cited.has(b["@path"].split("/").pop()!)));
   assert.equal(deeperRole("Tell me more about the holders"), "safety");
   assert.equal(deeperRole("Is there enough exit liquidity?"), undefined);
+});
+
+test("go deeper on a section without its own answer or pack (#142 post-quantum) shows its sentences only", () => {
+  const safetySection = view.sections.find((s) => s.role === "safety")!;
+  const pqView = { ...view, sections: [...view.sections, { ...safetySection, role: "post-quantum", title: "Post-quantum exposure" }] };
+  assert.equal(scopeOf("Go deeper on post-quantum exposure", pqView).kind, "deeper");
+  const comps = ruleAnswer("Go deeper on post-quantum exposure", pqView);
+  const v = checkModelComponents(comps, pqView);
+  assert.ok(v.ok, JSON.stringify(v));
+  assert.ok(comps.some((c) => c.component === "SentenceAudit" && c.section["@path"] === "/sections/post-quantum"));
+  assert.ok(!comps.some((c) => c.component === "VerdictCard" || c.component === "PoolBars" || c.component === "StepTable"));
+  // Without that section the preset is not offered as a deeper question.
+  assert.notEqual(scopeOf("Go deeper on post-quantum exposure", view).kind, "deeper");
 });
