@@ -78,6 +78,8 @@ export async function ask(question: string, view: BriefView): Promise<ConciergeA
     return answerMessages(surfaceId, question, declineComponents(scope.missing), view, { source: "rules", declined: scope.missing, followUps: scope.followUps });
   }
   const { model, key, modelReady } = conciergeConfig();
+  // Going deeper reads the whole stored section; a model could only show less of it.
+  if (scope.kind === "deeper") return answerMessages(surfaceId, question, ruleReply(question, view).components, view, { source: "rules" });
   const rules = (fallbackReason: string) => {
     const r = ruleReply(question, view);
     return answerMessages(surfaceId, question, r.components, view, { source: "rules", fallbackReason, ...(r.declined ? { declined: r.declined, followUps: r.followUps } : {}) });

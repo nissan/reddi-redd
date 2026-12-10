@@ -72,3 +72,8 @@
 .turn-declined .a2-surface { border-left: 3px solid var(--mute); }
 .turn-followups { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .turn-followups button { font-size: 13px; padding: 5px 10px; border-radius: 999px; }
+.concierge-deeper { align-items: center; padding-top: 6px; }
+.concierge-deeper { padding-bottom: 14px; }
+.go-deeper { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(125, 184, 255, 0.45); background: rgba(125, 184, 255, 0.1); color: var(--info); cursor: pointer; }
+.go-deeper:hover, .go-deeper:focus-visible { background: rgba(125, 184, 255, 0.22); border-color: var(--info); }
+section.specialist > .go-deeper { margin-top: 4px; }

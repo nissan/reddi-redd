@@ -3285,6 +3285,47 @@
         "planning/intake.json",
         "docs/issues/*"
       ]
+    },
+    {
+      "id": "2026-12-10-go-deeper-buttons",
+      "source": "Owner on 10 December 2026 (15:17 and 15:18 Sydney): add a preset that asks a specialist to go deeper on its section, then replace the open-ended Ask the brief concierge with Go deeper buttons on each brief topic that open the same popover with a known-good preset question.",
+      "asks": [
+        {
+          "id": "go-deeper-preset",
+          "summary": "A preset per specialist section that shows more of what that specialist found."
+        },
+        {
+          "id": "replace-ask-the-brief",
+          "summary": "Remove the open-ended Ask the brief launcher; put Go deeper buttons on each brief topic opening the same popover with its preset."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "go-deeper-preset",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/136",
+          "body_sha256": "1a097f37e1e2f677036ddd445b3605c48f1dfb61f99422a835bb81f4ac128505"
+        },
+        {
+          "ask": "replace-ask-the-brief",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/136",
+          "body_sha256": "1a097f37e1e2f677036ddd445b3605c48f1dfb61f99422a835bb81f4ac128505"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 136",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/136",
+      "owned_paths": [
+        "src/a2ui/concierge.ts",
+        "lib/server/concierge.ts",
+        "components/Concierge.tsx",
+        "components/concierge.css",
+        "test/a2ui.test.ts",
+        "planning/graph.json",
+        "planning/intake.json",
+        "docs/issues/*"
+      ]
     }
   ]
 }

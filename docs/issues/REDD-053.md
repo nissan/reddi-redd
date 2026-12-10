@@ -1,4 +1,4 @@
-# [REDD-053] Concierge: animated working state and plain declines for out-of-scope questions
+# [REDD-053] Go deeper on each brief section (replaces Ask the brief), animated working state, plain declines
 
 [GitHub issue #136](https://github.com/nissan/reddi-redd/issues/136) · Generated from the versioned issue readback.
 
@@ -16,6 +16,12 @@ As a judge asking the brief a question, I want to see that the answer is being w
 5. Known out-of-scope patterns are declined before any model call. A model may also decline (a `decline` reply) when the question needs data outside the observations; its reason must pass the claim checker or a fixed reason is used.
 6. A question that matches no known topic, with no model available, is declined the same way instead of returning the generic overview. "Summary" or "overview" questions still get the overview.
 7. Every suggested follow-up is itself answerable (in scope).
+
+8. Owner asked (10 Dec 2026, 15:17 Sydney): "In ask the brief we feel like the specialist agents had more to say than we see on the DD page rendered, can one of the pre-set tasks be to ask it to go into more details about one of the sections and that way we get the specialist agent to dive deeper into what it found?"
+9. Owner asked (10 Dec 2026, 15:18 Sydney): "so let's get rid of the Research concierge \"Ask the brief\" since that's too open ended to refine for the hackathon parameters, and instead sprinkle the \"Go deeper\" buttons on each brief's topic and that opens up the same popover like Ask the brief does but with the prepopulated question we know it can answer and we know we get good A2UI returns for and generate that."
+10. The "Ask the brief" launcher and free-text box are removed. Each answer card and specialist section of the brief has a "Go deeper" button that opens the popover with that specialist's preset question.
+11. Going deeper reads the stored run only (no specialist is re-hired, nothing is paid): the specialist's verdict, every sentence it wrote with its check result, then the figures it was given but did not mention (pool reserves as bars). The run does not store the specialists' raw replies, so this is everything they produced that the brief keeps.
+12. The server keeps the decline path (items 4 to 6) because `/api/ask` still accepts any question.
 
 Not in scope: lookalike-token detection itself. The report on this issue states whether CoinGecko or on-chain data could support it and at what cost; building it needs the owner's ask.
 

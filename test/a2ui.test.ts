@@ -7,7 +7,7 @@ import { buildView } from "../src/view.ts";
 import type { Recording } from "../src/verify/recording.ts";
 import { CATALOG_ID, catalogDocument, dataModelOf, toMessages, validate, type Component } from "../src/a2ui/catalog.ts";
 import { checkProse } from "../src/a2ui/check.ts";
-import { checkModelComponents, declineReason, parseDecline, repairPrompt, parseModelReply, ruleAnswer, ruleReply, scopeOf, SUGGESTED } from "../src/a2ui/concierge.ts";
+import { checkModelComponents, declineReason, DEEPER, deeperRole, parseDecline, repairPrompt, parseModelReply, ruleAnswer, ruleReply, scopeOf, SUGGESTED } from "../src/a2ui/concierge.ts";
 
 const rec = JSON.parse(readFileSync(new URL("../fixtures/runs/2026-12-06-jup-devnet.json", import.meta.url), "utf8")) as Recording;
 const payees = new Map(rec.providers.map((p) => [p.role, p.payee]));
@@ -162,4 +162,23 @@ test("SC-053-04: a model decline is read, and a reason stating a figure is repla
   assert.equal(declineReason("This brief has no data on other tokens.", view), "This brief has no data on other tokens.");
   assert.doesNotMatch(declineReason("About 40 fake tokens exist.", view), /40/);
   assert.doesNotMatch(declineReason("x".repeat(400), view), /xxxx/);
+});
+
+test("go deeper: each preset opens its specialist's whole section from the stored run, with the figures it did not mention", () => {
+  for (const d of DEEPER) {
+    assert.equal(scopeOf(d.question, view).kind, "deeper", d.question);
+    const comps = ruleAnswer(d.question, view);
+    const v = checkModelComponents(comps, view);
+    assert.ok(v.ok, `${d.question}: ${JSON.stringify(v)}`);
+    assert.ok(comps.some((c) => c.component === "SentenceAudit" && c.section["@path"] === `/sections/${d.role}`), d.question);
+    assert.ok(comps.some((c) => c.component === "VerdictCard" && c.answer["@path"] === `/answers/${d.role}`), d.question);
+  }
+  // The JUP recording's liquidity specialist cited 5 of its 24 figures; the other pool reserves show as bars.
+  const liq = ruleAnswer("Go deeper on liquidity", view);
+  const bars = liq.find((c) => c.component === "PoolBars");
+  assert.ok(bars && bars.component === "PoolBars" && bars.items.length >= 10);
+  const cited = new Set(view.sections.find((s) => s.role === "liquidity")!.sentences.flatMap((s) => s.ids));
+  assert.ok(bars.items.every((b) => !cited.has(b["@path"].split("/").pop()!)));
+  assert.equal(deeperRole("Tell me more about the holders"), "safety");
+  assert.equal(deeperRole("Is there enough exit liquidity?"), undefined);
 });

@@ -50,6 +50,27 @@ function answerFor(view: BriefView, key: "market" | "liquidity" | "safety"): Com
 }
 
 export type Topic = "cost" | "safety" | "liquidity" | "market" | "evidence" | "overview";
+type Role = "market" | "liquidity" | "safety";
+
+/** Presets that open one specialist's whole section from the stored run (#136 follow-up). */
+export const DEEPER: Array<{ role: Role; question: string }> = [
+  { role: "market", question: "Go deeper on market" },
+  { role: "liquidity", question: "Go deeper on liquidity" },
+  { role: "safety", question: "Go deeper on safety" },
+];
+const DEEPER_ASK = /deeper|more detail|in detail|dive|elaborat|expand on|everything|tell me more|more about|full (section|findings)/;
+const ROLE_WORDS: Array<[Role, RegExp]> = [
+  ["safety", /safe|mint|freeze|holder|authority|control|keys?\b/],
+  ["liquidity", /liquid|pool|reserve|depth|exit/],
+  ["market", /market|volume|price|cap\b|trad/],
+];
+
+/** The specialist role a "go deeper" question names, if it is one. */
+export function deeperRole(question: string): Role | undefined {
+  const q = question.toLowerCase();
+  if (!DEEPER_ASK.test(q)) return undefined;
+  return ROLE_WORDS.find(([, re]) => re.test(q))?.[0];
+}
 
 /** What each in-scope topic looks like. First match wins, in this order. */
 const TOPICS: Array<[Topic, RegExp]> = [
@@ -96,7 +117,7 @@ const OUT_OF_SCOPE: Array<{ pattern: RegExp; missing: (v: BriefView) => string; 
 
 const ANY_TOPIC_MISSING = "This question does not match any of the market, liquidity, safety, cost or evidence data this brief holds.";
 
-export type Scope = { kind: "topic"; topic: Topic } | { kind: "out"; missing: string; followUps: string[] } | { kind: "unknown"; missing: string; followUps: string[] };
+export type Scope = { kind: "deeper"; role: Role } | { kind: "topic"; topic: Topic } | { kind: "out"; missing: string; followUps: string[] } | { kind: "unknown"; missing: string; followUps: string[] };
 
 /** Up to four answerable questions: the given ones first, then the standard suggestions. */
 export function followUpsFor(question: string, first: string[] = []): string[] {
@@ -109,6 +130,8 @@ export function scopeOf(question: string, view: BriefView): Scope {
   const q = question.toLowerCase();
   const out = OUT_OF_SCOPE.find((o) => o.pattern.test(q));
   if (out) return { kind: "out", missing: out.missing(view), followUps: followUpsFor(question, out.suggest) };
+  const role = deeperRole(question);
+  if (role && view.sections.some((x) => x.role === role)) return { kind: "deeper", role };
   const topic = TOPICS.find(([, re]) => re.test(q));
   return topic ? { kind: "topic", topic: topic[0] } : { kind: "unknown", missing: ANY_TOPIC_MISSING, followUps: followUpsFor(question) };
 }
@@ -121,6 +144,40 @@ export function declineComponents(missing: string): Component[] {
     { id: "offer", component: "Text", variant: "caption", text: "Try one of the questions below instead. Each answer shows the figures it rests on." },
   ];
   return [{ id: "root", component: "Column", children: body.map((c) => c.id) }, ...body];
+}
+
+/**
+ * Go deeper on one specialist (#136 follow-up), from the stored run only: no specialist is
+ * re-hired. Every sentence it wrote with its check result (passed and caught), then the
+ * figures it was given but did not mention.
+ */
+/** A row label: the pool's name for pool figures (from the observation's note), else the metric. */
+function labelOf(o: { metric: string; note?: string }): string {
+  const metric = o.metric.replace(/_/g, " ");
+  const note = o.note?.trim();
+  if (!note || !o.metric.startsWith("pool_")) return metric;
+  const after = note.includes(":") ? note.slice(note.indexOf(":") + 1) : note;
+  const pool = after.split(/[,.](?:\s|$)/)[0]!.trim();
+  return pool ? `${metric}, ${pool}` : metric;
+}
+
+function deeperAnswer(role: Role, view: BriefView): Component[] {
+  const section = view.sections.find((x) => x.role === role)!;
+  const cited = new Set(section.sentences.flatMap((x) => x.ids));
+  const prefix = role[0]!.toUpperCase();
+  const unmentioned = Object.values(view.observations).filter((o) => o.id.startsWith(prefix) && /^[A-Z]\d+$/.test(o.id) && !cited.has(o.id) && !/^unavailable/.test(o.exact));
+  const out: Component[] = [
+    { id: "msg", component: "Text", text: `Everything the ${section.title} specialist wrote for this brief, each sentence checked against its evidence. Below it are the figures it was given but did not mention.` },
+    { id: "verdict", component: "VerdictCard", answer: p(`/answers/${role}`) },
+    { id: "audit", component: "SentenceAudit", section: p(`/sections/${role}`) },
+  ];
+  const pools = unmentioned.filter((o) => o.metric === "pool_reserve" && o.unit === "USD").slice(0, 12);
+  if (pools.length) out.push({ id: "pools", component: "PoolBars", items: pools.map((o) => p(`/observations/${o.id}`)) });
+  const more = unmentioned.filter((o) => !pools.includes(o)).slice(0, 12);
+  if (more.length) out.push({ id: "unmentioned", component: "StepTable", title: "Given to the specialist, not mentioned", rows: more.map((o) => ({ label: labelOf(o), figure: p(`/observations/${o.id}`) })) });
+  if (!pools.length && !more.length) out.push({ id: "all", component: "Text", variant: "caption", text: "It mentioned every figure it was given." });
+  out.push({ id: "note", component: "Text", variant: "caption", text: "Read from the stored run: no specialist was hired again and nothing was paid. Tap a figure to see its CoinGecko source." });
+  return out;
 }
 
 function topicAnswer(topic: Topic, view: BriefView): Component[] {
@@ -145,8 +202,8 @@ function topicAnswer(topic: Topic, view: BriefView): Component[] {
 /** A fixed-rule reply: an in-scope topic's answer, or a plain decline with answerable follow-ups. */
 export function ruleReply(question: string, view: BriefView): { components: Component[]; declined?: string; followUps?: string[] } {
   const scope = scopeOf(question, view);
-  if (scope.kind !== "topic") return { components: declineComponents(scope.missing), declined: scope.missing, followUps: scope.followUps };
-  const body = topicAnswer(scope.topic, view);
+  if (scope.kind === "out" || scope.kind === "unknown") return { components: declineComponents(scope.missing), declined: scope.missing, followUps: scope.followUps };
+  const body = scope.kind === "deeper" ? deeperAnswer(scope.role, view) : topicAnswer(scope.topic, view);
   return { components: [{ id: "root", component: "Column", children: body.map((c) => c.id) }, ...body] };
 }
 

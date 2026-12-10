@@ -1,23 +1,26 @@
 "use client";
 /**
- * Ask the brief (#82): a research concierge that answers questions about this brief
- * with UI composed from the due-diligence catalog, delivered as A2UI 1.0 messages.
+ * Go deeper (#136): a "Go deeper" button on each answer card and specialist section of the
+ * brief. It opens a popover that asks one preset question per specialist, answered from the
+ * stored run with UI composed from the due-diligence catalog and delivered as A2UI 1.0
+ * messages (#82). No free text: every question is one the brief is known to answer well.
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ConciergeAnswer } from "../src/a2ui/concierge.ts";
-import { SUGGESTED } from "../src/a2ui/concierge.ts";
+import { DEEPER } from "../src/a2ui/concierge.ts";
 import type { BriefView } from "../src/view.ts";
 import { A2uiSurface } from "./A2uiSurface.tsx";
 import "./concierge.css";
 
-type Turn = { question: string; answer?: ConciergeAnswer; error?: string };
+type Role = (typeof DEEPER)[number]["role"];
+type Result = { answer?: ConciergeAnswer; error?: string };
 
-/** What the server does for each question, in order (lib/server/concierge.ts). */
-const STEPS = ["Reading the brief's evidence", "Composing from the catalog", "Checking every figure"];
+/** What the server does for each request, in order (lib/server/concierge.ts). */
+const STEPS = ["Reading the stored run", "Composing from the catalog", "Checking every figure"];
 
 /**
- * The working state while an answer is pending (#136): a sweeping bar, a placeholder where the
- * answer will draw, and the seconds elapsed. With reduced motion only the seconds change.
+ * The working state while an answer is pending: a sweeping bar, a placeholder where the answer
+ * will draw, and the seconds elapsed. With reduced motion only the seconds change.
  */
 function Pending() {
   const [seconds, setSeconds] = useState(0);
@@ -38,93 +41,121 @@ function Pending() {
         {STEPS.map((s, i) => <li key={s} style={{ animationDelay: `${i * 1.2}s` }}>{s}</li>)}
       </ol>
       <div className="pending-skeleton" aria-hidden="true"><span /><span /><span /></div>
-      {seconds >= 20 && <p className="pending-slow">Still working. Free models can be slow; if it runs out of time, a rule-based answer follows.</p>}
+      {seconds >= 20 && <p className="pending-slow">Still working. The server is slower than usual.</p>}
     </div>
   );
 }
 
+/**
+ * Put a "Go deeper" button on each answer card and specialist section the brief package draws.
+ * The package renders them in view order without role attributes, so the role comes from the
+ * position; buttons are re-added if the brief re-renders (for example when its visuals arrive).
+ */
+function useDeeperButtons(view: BriefView, open: (role: Role) => void) {
+  useEffect(() => {
+    const roles = new Set<string>(DEEPER.map((d) => d.role));
+    const place = () => {
+      const brief = document.querySelector(".brief2");
+      if (!brief) return;
+      const targets: Array<[Element, string]> = [];
+      brief.querySelectorAll(":scope .answers > article.answer").forEach((el, i) => targets.push([el, view.answers[i]?.key ?? ""]));
+      brief.querySelectorAll(":scope > section.specialist").forEach((el, i) => targets.push([el, view.sections[i]?.role ?? ""]));
+      for (const [el, role] of targets) {
+        if (!roles.has(role) || el.querySelector(":scope > .go-deeper")) continue;
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "go-deeper";
+        b.dataset.role = role;
+        const title = view.sections.find((s) => s.role === role)?.title ?? role;
+        b.setAttribute("aria-haspopup", "dialog");
+        b.setAttribute("aria-label", `Go deeper on ${title}`);
+        b.innerHTML = `<span aria-hidden="true">↳</span> Go deeper`;
+        el.appendChild(b);
+      }
+    };
+    const onClick = (e: MouseEvent) => {
+      const b = (e.target as Element | null)?.closest?.(".go-deeper") as HTMLElement | null;
+      if (b?.dataset.role && roles.has(b.dataset.role)) open(b.dataset.role as Role);
+    };
+    place();
+    const obs = new MutationObserver(place);
+    obs.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener("click", onClick);
+    return () => {
+      obs.disconnect();
+      document.removeEventListener("click", onClick);
+      document.querySelectorAll(".go-deeper").forEach((b) => b.remove());
+    };
+  }, [view, open]);
+}
+
 export function Concierge({ view, target }: { view: BriefView; target: { recorded: string } | { run: string } }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const launcher = useRef<HTMLButtonElement>(null);
-  const end = useRef<HTMLDivElement>(null);
-  const [turns, setTurns] = useState<Turn[]>([]);
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
+  const [role, setRole] = useState<Role | null>(null);
+  const [results, setResults] = useState<Partial<Record<Role, Result>>>({});
+  const inFlight = useRef(new Set<Role>());
 
-  useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [turns]);
-
-  const ask = async (question: string) => {
-    if (!question.trim() || busy) return;
-    setBusy(true);
-    setText("");
-    setTurns((t) => [...t, { question }]);
+  const fetchRole = useCallback(async (r: Role) => {
+    if (inFlight.current.has(r)) return;
+    inFlight.current.add(r);
+    const question = DEEPER.find((d) => d.role === r)!.question;
     try {
       const res = await fetch("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question, ...target }) });
       const body = (await res.json()) as ConciergeAnswer & { error?: string };
-      setTurns((t) => t.map((x, i) => (i === t.length - 1 ? (res.ok ? { question, answer: body } : { question, error: body.error ?? `HTTP ${res.status}` }) : x)));
+      setResults((x) => ({ ...x, [r]: res.ok ? { answer: body } : { error: body.error ?? `HTTP ${res.status}` } }));
     } catch (e) {
-      setTurns((t) => t.map((x, i) => (i === t.length - 1 ? { question, error: e instanceof Error ? e.message : String(e) } : x)));
+      setResults((x) => ({ ...x, [r]: { error: e instanceof Error ? e.message : String(e) } }));
     } finally {
-      setBusy(false);
+      inFlight.current.delete(r);
     }
-  };
+  }, [target]);
+
+  const open = useCallback((r: Role) => {
+    opener.current = document.activeElement as HTMLElement | null;
+    setRole(r);
+    setResults((x) => {
+      if (!x[r] || x[r]!.error) void fetchRole(r);
+      return x[r]?.error ? { ...x, [r]: undefined } : x;
+    });
+    if (!dialog.current?.open) dialog.current?.showModal();
+  }, [fetchRole]);
+
+  useDeeperButtons(view, open);
+
+  const roles = DEEPER.filter((d) => view.sections.some((s) => s.role === d.role));
+  const title = (r: Role) => view.sections.find((s) => s.role === r)?.title ?? r;
+  const result = role ? results[role] : undefined;
 
   return (
-    <>
-      <button type="button" ref={launcher} className="concierge-launch" onClick={() => dialog.current?.showModal()} aria-haspopup="dialog">
-        <span className="concierge-glyph" aria-hidden="true">?</span>
-        <span><small>Research concierge</small><strong>Ask the brief</strong></span>
-      </button>
-      <dialog ref={dialog} className="concierge" aria-labelledby="concierge-title" onClose={() => launcher.current?.focus()}>
-        <div className="concierge-head">
-          <div>
-            <span className="kicker">Research concierge · A2UI 1.0</span>
-            <h2 id="concierge-title">Ask about {view.asset.name}</h2>
-            <p className="muted small">Answers are drawn from this brief's catalog of components. Every figure comes from the brief's CoinGecko evidence; the server checks each answer before it is drawn.</p>
+    <dialog ref={dialog} className="concierge" aria-labelledby="concierge-title" onClose={() => opener.current?.focus()}>
+      <div className="concierge-head">
+        <div>
+          <span className="kicker">Go deeper · A2UI 1.0</span>
+          <h2 id="concierge-title">{role ? `${title(role)} specialist, in full` : "Go deeper"}</h2>
+          <p className="muted small">Everything this specialist wrote and every figure it was given, read from the stored run and drawn from the brief's catalog of components. No specialist is hired again.</p>
+        </div>
+        <button type="button" className="concierge-close" onClick={() => dialog.current?.close()} aria-label="Close">×</button>
+      </div>
+      <div className="concierge-thread" aria-live="polite">
+        {role && !result && <Pending />}
+        {result?.error && <p className="unverified">Could not load this: {result.error}</p>}
+        {result?.answer && (
+          <div className="turn-a">
+            <A2uiSurface messages={result.answer.messages} />
+            <details className="a2-raw">
+              <summary>View A2UI messages ({result.answer.messages.length})</summary>
+              <pre>{result.answer.messages.map((m) => JSON.stringify(m)).join("\n")}</pre>
+            </details>
           </div>
-          <button type="button" className="concierge-close" onClick={() => dialog.current?.close()} aria-label="Close">×</button>
-        </div>
-        <div className="concierge-thread" role="log" aria-live="polite">
-          {turns.length === 0 && <p className="muted">Try one of these, or ask your own.</p>}
-          {turns.map((t, i) => (
-            <div key={i} className="turn">
-              <p className="turn-q"><b>You</b> {t.question}</p>
-              {!t.answer && !t.error && <Pending />}
-              {t.error && <p className="unverified">Could not answer: {t.error}</p>}
-              {t.answer && (
-                <div className="turn-a">
-                  <p className="turn-source">
-                    {t.answer.declined
-                      ? <>Not answered · outside this brief's evidence{t.answer.source === "model" ? <> · judged by <span className="mono">{t.answer.model}</span></> : " · scope check"}</>
-                      : t.answer.source === "model"
-                        ? <>Composed by <span className="mono">{t.answer.model}</span> · passed the catalog and claim checks</>
-                        : <>Rule-based answer{t.answer.fallbackReason ? ` · ${t.answer.fallbackReason}` : ""}</>}
-                  </p>
-                  <div className={t.answer.declined ? "turn-declined" : undefined}><A2uiSurface messages={t.answer.messages} /></div>
-                  {t.answer.followUps?.length ? (
-                    <div className="turn-followups" aria-label="Questions this brief can answer">
-                      {t.answer.followUps.map((f) => <button type="button" key={f} onClick={() => ask(f)} disabled={busy}>{f}</button>)}
-                    </div>
-                  ) : null}
-                  <details className="a2-raw">
-                    <summary>View A2UI messages ({t.answer.messages.length})</summary>
-                    <pre>{t.answer.messages.map((m) => JSON.stringify(m)).join("\n")}</pre>
-                  </details>
-                </div>
-              )}
-            </div>
-          ))}
-          <div ref={end} />
-        </div>
-        <div className="concierge-suggest">
-          {SUGGESTED.map((s) => <button type="button" key={s} onClick={() => ask(s)} disabled={busy}>{s}</button>)}
-        </div>
-        <form className="concierge-ask" onSubmit={(e) => { e.preventDefault(); void ask(text); }}>
-          <label htmlFor="concierge-q" className="sr-only">Your question</label>
-          <input id="concierge-q" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about this brief…" maxLength={300} autoComplete="off" />
-          <button type="submit" className="go" disabled={busy || !text.trim()}>Ask</button>
-        </form>
-      </dialog>
-    </>
+        )}
+      </div>
+      <div className="concierge-suggest concierge-deeper" aria-label="Go deeper on another specialist">
+        <span className="muted small">Go deeper on:</span>
+        {roles.map((d) => (
+          <button type="button" key={d.role} className={d.role === role ? "on" : undefined} aria-pressed={d.role === role} onClick={() => open(d.role)}>{title(d.role)}</button>
+        ))}
+      </div>
+    </dialog>
   );
 }
