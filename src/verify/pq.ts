@@ -13,6 +13,7 @@
  *
  * Refresh both by hand, with sources, when a team publishes; they are data, not code paths.
  */
+import { NETWORK_PLAN_URL } from "../postQuantumText.ts";
 import { createHash } from "node:crypto";
 
 export const PQ_REGISTER_DATE = "2026-12-10";
@@ -65,7 +66,7 @@ export const TEAM_PLANS: Record<string, TeamPlan> = {
 
 /** The network-level plan every Solana token inherits. */
 export const NETWORK_PLAN = {
-  team: "Solana Foundation (network)", published: "2026-12-03", url: "https://solana.com/news/solana-is-going-post-quantum",
+  team: "Solana Foundation (network)", published: "2026-12-03", url: NETWORK_PLAN_URL,
   summary: "Opt-in post-quantum backup keys (Falcon-512, ML-DSA-44, SLH-DSA-128s) through a native program targeted for 31 Mar 2027; post-quantum consensus (Quantumglow) by end of 2027. Applies to wallets and custodians, not to a token's issuer by default.",
 };
 
