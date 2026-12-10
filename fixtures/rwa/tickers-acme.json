@@ -1,0 +1,33 @@
+{
+ "name": "Acme Corp",
+ "tickers": [
+  {
+   "base": "ACMEX",
+   "target": "USD",
+   "market": {
+    "name": "Synthex",
+    "identifier": "synthex"
+   },
+   "converted_volume": {
+    "usd": 410000
+   },
+   "bid_ask_spread_percentage": 0.2,
+   "is_anomaly": false,
+   "is_stale": false
+  },
+  {
+   "base": "AcmeX1111111111111111111111111111111111111",
+   "target": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+   "market": {
+    "name": "Raydium",
+    "identifier": "raydium"
+   },
+   "converted_volume": {
+    "usd": 95000
+   },
+   "bid_ask_spread_percentage": 0.6,
+   "is_anomaly": false,
+   "is_stale": false
+  }
+ ]
+}

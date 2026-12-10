@@ -1,0 +1,47 @@
+{
+ "name": "Acme Protocol",
+ "tickers": [
+  {
+   "base": "ACME",
+   "target": "USDT",
+   "market": {
+    "name": "Synthex",
+    "identifier": "synthex"
+   },
+   "converted_volume": {
+    "usd": 900000
+   },
+   "bid_ask_spread_percentage": 0.12,
+   "is_anomaly": false,
+   "is_stale": false
+  },
+  {
+   "base": "F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp",
+   "target": "So11111111111111111111111111111111111111112",
+   "market": {
+    "name": "Raydium",
+    "identifier": "raydium"
+   },
+   "converted_volume": {
+    "usd": 600000
+   },
+   "bid_ask_spread_percentage": 0.4,
+   "is_anomaly": false,
+   "is_stale": false
+  },
+  {
+   "base": "ACME",
+   "target": "USDT",
+   "market": {
+    "name": "Synthex",
+    "identifier": "synthex"
+   },
+   "converted_volume": {
+    "usd": 300000
+   },
+   "bid_ask_spread_percentage": 2.1,
+   "is_anomaly": false,
+   "is_stale": true
+  }
+ ]
+}

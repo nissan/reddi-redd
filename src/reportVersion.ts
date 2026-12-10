@@ -17,6 +17,7 @@ export const REPORT_VERSIONS: readonly ReportVersion[] = [
   { version: 2, adds: "the readable brief with a sentence audit and figure visuals", issue: 58 },
   { version: 3, adds: "a cross-check of CoinGecko figures against independent sources", issue: 99 },
   { version: 4, adds: "control keys and post-quantum exposure under Safety", issue: 111 },
+  { version: 5, adds: "more CoinGecko evidence per specialist, checked against our own figures", issue: 113 },
 ];
 
 export const CURRENT_REPORT_VERSION = REPORT_VERSIONS.at(-1)!.version;

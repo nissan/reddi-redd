@@ -1,0 +1,25 @@
+{
+ "data": {
+  "id": "solana_F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp",
+  "type": "top_trader",
+  "attributes": {
+   "traders": [
+    {
+     "address": "Trader1111111111111111111111111111111111111",
+     "realized_pnl_usd": "182000.5",
+     "token_balance": "250000"
+    },
+    {
+     "address": "Trader2222222222222222222222222222222222222",
+     "realized_pnl_usd": "91000.0",
+     "token_balance": "0"
+    },
+    {
+     "address": "Trader3333333333333333333333333333333333333",
+     "realized_pnl_usd": "40500.0",
+     "token_balance": "1200"
+    }
+   ]
+  }
+ }
+}

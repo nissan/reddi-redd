@@ -137,15 +137,20 @@ test("SC-042-02: a derived figure inherits its inputs' conflict (returned-pools 
 
 test("SC-042-03: sources that fail leave figures unverified, guess nothing and the brief completes", async () => {
   const b = await run(LISTED, down);
-  const all = b.sections.flatMap((s) => s.crossCheck ?? []);
+  // Issue #113: CoinGecko's checks of our own figures need no independent source, so they still run.
+  const all = b.sections.flatMap((s) => s.crossCheck ?? []).filter((k) => k.subject !== "ours");
   assert.ok(all.length > 0);
   assert.ok(all.every((k) => k.status === "unverified"), JSON.stringify(all.filter((k) => k.status !== "unverified")));
   assert.ok(all.every((k) => k.independent === null && k.independentId === undefined));
   assert.ok(all.some((k) => /no answer within 6000 ms/.test(k.note)));
   // No independent observation was invented, and the brief has every section and finding.
-  assert.equal(b.packs[0]!.observations.length, 13);
+  // 13 before #113; 35 with the #113 observations; plus 2 drift observations from the CoinGecko checks of our figures.
+  assert.equal(b.packs[0]!.observations.length, 37);
   assert.ok(b.sections.every((s) => s.findings.some((f) => f.status === "ok")));
-  for (const f of b.sections.flatMap((s) => s.findings)) assert.ok(!f.confidence || f.confidence.level === "unchecked");
+  // Only findings that cite a figure CoinGecko checked for us (#113) can carry a confidence here.
+  const ours = new Set(b.sections.flatMap((s) => s.crossCheck ?? []).filter((k) => k.subject === "ours").map((k) => k.observationId));
+  for (const f of b.sections.flatMap((s) => s.findings))
+    assert.ok(!f.confidence || f.confidence.level === "unchecked" || f.claims.some((c) => ours.has(c.observationId)), JSON.stringify(f));
 });
 
 test("SC-042-03: a live source that times out or answers an RPC error is reported, never thrown", async () => {
@@ -383,4 +388,20 @@ test("A Pyth key without entitlement (403) is named as such, not as a missing ke
   const k = checksOf(b, "market").find((x) => x.source === "Pyth Hermes")!;
   assert.equal(k.status, "unverified");
   assert.match(k.note, /not entitled/);
+});
+
+test("SC-047-01/02 market cap uses the median pair, and an implausible figure is unverified, not a conflict", async () => {
+  const asset = await confirmed(client(), LISTED);
+  const p = await marketPack(client(), asset);
+  const cg = p.observations.find((o) => o.metric === "market_cap")!.value as number;
+  const pair = (mc: number) => ({ baseToken: { address: LISTED }, quoteToken: { address: "So11111111111111111111111111111111111111112" }, pairAddress: `P${mc}`, marketCap: mc, liquidity: { usd: mc > 1e12 ? 9e9 : 1e5 } });
+  const withPairs = (pairs: unknown[]) => patched("dexPairs", (r) => ({ ...r, status: 200, body: pairs, error: undefined }));
+  const mc = async (pairs: unknown[]) => (await crossCheck(p, asset, withPairs(pairs))).checks.find((k) => k.metric === "market_cap")!;
+  // one bad pair, even the deepest, does not make a conflict
+  const one = await mc([pair(cg * 0.999), pair(cg * 1.001), pair(3.28e12)]);
+  assert.equal(one.status, "aligned");
+  assert.ok(Math.abs((one.independent as number) - cg) / cg < 0.01, "the median pair, not the $3.28T one");
+  const wild = await mc([pair(cg * 500), pair(cg * 600)]);
+  assert.equal(wild.status, "unverified");
+  assert.match(wild.note, /implausible/);
 });

@@ -1,0 +1,31 @@
+{
+ "data": [
+  {
+   "type": "liquidity_event",
+   "attributes": {
+    "kind": "remove",
+    "volume_in_usd": "48000.00",
+    "block_timestamp": "2026-12-02T09:00:00Z"
+   }
+  },
+  {
+   "type": "liquidity_event",
+   "attributes": {
+    "kind": "remove",
+    "volume_in_usd": "15000.50",
+    "block_timestamp": "2026-11-29T09:00:00Z"
+   }
+  },
+  {
+   "type": "liquidity_event",
+   "attributes": {
+    "kind": "remove",
+    "volume_in_usd": "90000.00",
+    "block_timestamp": "2026-11-14T09:00:00Z"
+   }
+  }
+ ],
+ "meta": {
+  "next_cursor": null
+ }
+}

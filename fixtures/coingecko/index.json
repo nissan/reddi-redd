@@ -36,6 +36,60 @@
   },
   "/onchain/simple/networks/solana/token_price/7Mt9dQr4hN8U2jDy22qiixiBYJNv7LybExtBRVY6wtYz,F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp,NoPoo1sSynthetic1111111111111111111111111111?include_total_reserve_in_usd=true": {
    "file": "price-wallet.json"
+  },
+  "/onchain/networks/solana/tokens/F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp": {
+   "file": "token-acmep.json"
+  },
+  "/onchain/networks/solana/tokens/7Mt9dQr4hN8U2jDy22qiixiBYJNv7LybExtBRVY6wtYz": {
+   "file": "token-acmem.json"
+  },
+  "/coins/acme-protocol-synthetic/market_chart?days=30&interval=daily&vs_currency=usd": {
+   "file": "chart-acmep.json"
+  },
+  "/onchain/networks/solana/tokens/7Mt9dQr4hN8U2jDy22qiixiBYJNv7LybExtBRVY6wtYz/ohlcv/day?currency=usd&limit=31": {
+   "file": "ohlcv-acmem.json"
+  },
+  "/coins/acme-protocol-synthetic/supply_breakdown": {
+   "file": "supply-acmep.json"
+  },
+  "/coins/acme-protocol-synthetic/tickers?order=volume_desc": {
+   "file": "tickers-acmep.json"
+  },
+  "/insights?coin_id=acme-protocol-synthetic&per_page=5": {
+   "file": "insights-acmep.json"
+  },
+  "/global": {
+   "file": "global.json"
+  },
+  "/onchain/networks/solana/pools/4LMMDrG6fFyiugkbx2jN27Y1f1SWKESmpi1kg6CPLpMW": {
+   "file": "pool-p1.json"
+  },
+  "/onchain/networks/solana/pools/A7acWurLNrxUUS9b1PSvr2T8t1CkqTvZ4Q2H6L7kRcuJ": {
+   "file": "pool-p3.json"
+  },
+  "/onchain/networks/solana/pools/4LMMDrG6fFyiugkbx2jN27Y1f1SWKESmpi1kg6CPLpMW/liquidity_events?kind=remove&per_page=50&volume_in_usd_greater_than=10000": {
+   "status": 400
+  },
+  "/onchain/networks/solana/pools/9aq8vFsDDtjF6Y27gPnsCyUZMAct8epTF8xAuevDuX6Q/liquidity_events?kind=remove&per_page=50&volume_in_usd_greater_than=10000": {
+   "file": "lp-p4.json"
+  },
+  "/onchain/networks/solana/tokens/F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp/trades?include_anomalous=true&trading_period=1d": {
+   "file": "trades-acmep.json"
+  },
+  "/onchain/networks/solana/tokens/7Mt9dQr4hN8U2jDy22qiixiBYJNv7LybExtBRVY6wtYz/trades?include_anomalous=true&trading_period=1d": {
+   "status": 403
+  },
+  "/onchain/networks/solana/tokens/F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp/top_traders?traders=10": {
+   "file": "traders-acmep.json"
+  },
+  "/onchain/networks/solana/tokens/F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp/holders_chart?days=7": {
+   "file": "holders-acmep.json"
+  },
+  "/onchain/networks/solana/tokens/7Mt9dQr4hN8U2jDy22qiixiBYJNv7LybExtBRVY6wtYz/holders_chart?days=7": {
+   "status": 403
+  },
+  "/onchain/wallets/SynthWa11etOwner1111111111111111111111111111/balances?networks=solana&per_page=100": {
+   "file": "wallet-balances.json"
   }
  }
 }

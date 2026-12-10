@@ -2676,6 +2676,117 @@
       ]
     },
     {
+      "id": "2026-12-10-pq-live-verify-fixes",
+      "source": "Owner on 10 December 2026 (13:03 Sydney) said 'merge when ready' for PR 112; the live verification that followed on the owner's Mac (production run 6743dc2d) found three defects: the Safety specialist exhausted its output cap with the new evidence, the Token-2022 upgrade authority (a Squads v3 authority) was not resolved, and DexScreener's market cap gave a false conflict.",
+      "asks": [
+        {
+          "id": "safety-specialist-compact",
+          "summary": "Give the Safety specialist the key trace in compact form, without third-party text, so its findings fit its output cap."
+        },
+        {
+          "id": "squads-v3",
+          "summary": "Resolve Squads v3 authority PDAs (Token-2022's upgrade authority) to their multisig members and threshold."
+        },
+        {
+          "id": "mcap-median",
+          "summary": "Market-cap cross-check uses the median pair and marks an implausible figure unverified."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "safety-specialist-compact",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/111",
+          "body_sha256": "eabeb2a9437ac65898a4883f1804b75f7c5673c2f522d5c3fd0e70a4fc835ee3"
+        },
+        {
+          "ask": "squads-v3",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/111",
+          "body_sha256": "eabeb2a9437ac65898a4883f1804b75f7c5673c2f522d5c3fd0e70a4fc835ee3"
+        },
+        {
+          "ask": "mcap-median",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/114",
+          "body_sha256": "68d0b5ed00e90395a83411b49c9f4efe3c778b29cf95e75e0b2a750826491c50"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issues 111 and 114",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/111",
+      "owned_paths": [
+        "src/verify/keys.ts",
+        "src/specialists/rap.ts",
+        "src/verify/crosscheck.ts",
+        "providers/config/safety.devnet.json",
+        "providers/config/safety.mainnet.json",
+        "test/keys.test.ts",
+        "test/chain-model.ts",
+        "test/crosscheck.test.ts",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/*"
+      ]
+    },
+    {
+      "id": "2026-12-10-coingecko-coverage",
+      "source": "Owner on 10 December 2026 (13:01 Sydney) asked to review the CoinGecko API documentation and endpoints, keep a clear index of everything available, and check that the Researcher and every specialist use as much of it as possible; where an agent does a manual step, keep it and use CoinGecko alongside for the existing verification and confidence factor. Owner picked the High and Medium scope on the decision card (13:08 Sydney).",
+      "asks": [
+        {
+          "id": "coingecko-index",
+          "summary": "A clear, committed index of every CoinGecko endpoint with plan tier and our use."
+        },
+        {
+          "id": "coingecko-per-specialist",
+          "summary": "Researcher and each specialist use the CoinGecko endpoints that add value (High and Medium scope), and CoinGecko checks the figures we compute ourselves in the drift and confidence framework."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "coingecko-index",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/113",
+          "body_sha256": "ffdff7723727033b7d8b1aaa1ae1177c7890e4eac3ee5e046e5384a5d4696efe"
+        },
+        {
+          "ask": "coingecko-per-specialist",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/113",
+          "body_sha256": "ffdff7723727033b7d8b1aaa1ae1177c7890e4eac3ee5e046e5384a5d4696efe"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud sandbox for the ReddiREDD project thread), builder for issue 113",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/113",
+      "owned_paths": [
+        "docs/COINGECKO-API.md",
+        "src/evidence/coingecko.ts",
+        "src/packs.ts",
+        "src/planner.ts",
+        "src/events.ts",
+        "src/view.ts",
+        "src/verify/crosscheck.ts",
+        "src/holdings.ts",
+        "src/equity/pack.ts",
+        "lib/server/holdings.ts",
+        "app/Home.tsx",
+        "providers/config/market.*.json",
+        "providers/config/liquidity.*.json",
+        "scripts/fixtures/make_coingecko.py",
+        "scripts/fixtures/make_rwa.py",
+        "fixtures/coingecko/*",
+        "fixtures/rwa/*",
+        "test/coverage.test.ts",
+        "test/brief.test.ts",
+        "test/crosscheck.test.ts",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/*",
+        "scripts/coverage-probe.mts"
+      ]
+    },
+    {
       "id": "2026-12-10-report-versions-refresh",
       "source": "Owner on 10 December 2026 (13:30 Sydney): past generated reports lack the visualisations newer entries have; refresh the listings and redo them so the full sample set is the modern due-diligence report and formatting, running new on-chain transactions if needed; show the report's version in the main-page listing so anyone opening an older one knows it is older and has a button to refresh it to the latest version.",
       "asks": [
