@@ -9,13 +9,14 @@
     "provider": "openai-compatible",
     "baseUrl": "https://openrouter.ai/api/v1",
     "apiKeyEnv": "OPENROUTER_API_KEY",
+    "timeoutMs": 270000,
     "mock": false
   },
   "price": {
     "currency": "USDC",
     "inputPerMillion": "0.05",
     "outputPerMillion": "0.10",
-    "maxOutputTokens": 8000
+    "maxOutputTokens": 16000
   },
   "capacity": {
     "requestsPerMinute": 6,
