@@ -88,6 +88,13 @@ export function autoCloseAt(state: Pick<DeeperState, "openedAt" | "lastActivity"
   return Math.min(new Date(state.lastActivity).getTime() + IDLE_CLOSE_MINUTES * 60_000, new Date(state.openedAt).getTime() + MAX_OPEN_MINUTES * 60_000);
 }
 
+/** A failed close is tried again by the sweep, CLOSE_RETRY_MINUTES × attempts after the last try, up to MAX_CLOSE_ATTEMPTS. */
+export const CLOSE_RETRY_MINUTES = 10;
+export const MAX_CLOSE_ATTEMPTS = 6;
+export const closeRetryDue = (state: Pick<DeeperState, "status" | "closedAt" | "closeAttempts">, now = Date.now()) =>
+  state.status === "close-failed" && (state.closeAttempts ?? 1) < MAX_CLOSE_ATTEMPTS &&
+  now >= new Date(state.closedAt ?? 0).getTime() + CLOSE_RETRY_MINUTES * 60_000 * (state.closeAttempts ?? 1);
+
 export const autoCloseDue = (state: Pick<DeeperState, "openedAt" | "lastActivity">, now = Date.now()) => now >= autoCloseAt(state);
 
 /** A run's open (or since closed) Go deeper Budget, stored with the run. Nothing in it is secret. */
@@ -101,6 +108,9 @@ export interface DeeperState {
   lastActivity: string;
   closedAt?: string;
   closeSignature?: string;
+  /** Why the last close failed (redacted), and how many closes were tried: the sweep retries a failed close. */
+  closeError?: string;
+  closeAttempts?: number;
   followUps: FollowUp[];
   /** While a paid follow-up is in flight: no second one starts before this time. */
   busyUntil?: string;
@@ -117,6 +127,8 @@ export interface DeeperPublic {
   opener: DeeperState["opener"];
   openSignature: string;
   closeSignature?: string;
+  /** Only while a close has failed: the reason, redacted. */
+  closeError?: string;
   /** When an open Budget closes by itself if nobody asks anything. */
   closesAt?: string;
   followUps: Array<{ topic: DeeperTopic; at: string; costUsdc: string; receiptVerified: boolean; passed: number; withheld: number; failure?: string }>;
@@ -139,6 +151,7 @@ export function deeperPublic(state: DeeperState, firstCalls: Payment[]): DeeperP
     opener: state.opener,
     openSignature: state.budget.openSignature,
     ...(state.closeSignature ? { closeSignature: state.closeSignature } : {}),
+    ...(state.status === "close-failed" && state.closeError ? { closeError: state.closeError } : {}),
     ...(state.status === "open" ? { closesAt: new Date(autoCloseAt(state)).toISOString() } : {}),
     followUps: state.followUps.map((f) => ({
       topic: f.topic,

@@ -3799,6 +3799,61 @@
           "body_sha256": "35e9ff4e62bc89b9b16ab1d9473ff0caa864ca95b870fc88c6ba2cb97725580b"
         }
       ]
+    },
+    {
+      "id": "2026-12-10-close-retry-pq-keymap",
+      "source": "Production proof on 10 December 2026 (from about 19:40 Sydney): the Budgets that two runs left open (SPYx, NVDAx) were marked close-failed with no reason kept and no retry; the post-quantum Go deeper popup lacked the key map and timeline; readable text doubled count units (\"0 articles recent … articles\", \"1 keys\").",
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issues 144 and 151",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/144",
+      "owned_paths": [
+        "src/deeper.ts",
+        "lib/server/deeper.ts",
+        "lib/server/store.ts",
+        "app/api/runs/*/finalise/route.ts",
+        "components/DeeperBudget.tsx",
+        "components/Concierge.tsx",
+        "app/runs/*/RunView.tsx",
+        "app/theme.css",
+        "src/format.ts",
+        "test/deeper.test.ts",
+        "test/brief.test.ts",
+        "planning/intake.json"
+      ],
+      "asks": [
+        {
+          "id": "close-failed-retry",
+          "summary": "A Budget whose close failed keeps the reason, is retried by the sweep, and can be closed again from the page."
+        },
+        {
+          "id": "pq-popup-keymap",
+          "summary": "The post-quantum Go deeper popup shows the key map, signatures-to-forge tiles and timeline."
+        },
+        {
+          "id": "count-unit-wording",
+          "summary": "Counts read in the singular for one and are never given a second unit word."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "close-failed-retry",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/144",
+          "body_sha256": "eb7ed2ec8f9ebcd1e869378c113916b82805846e5a5e138a4b0eee9d39582739"
+        },
+        {
+          "ask": "pq-popup-keymap",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/151",
+          "body_sha256": "35e9ff4e62bc89b9b16ab1d9473ff0caa864ca95b870fc88c6ba2cb97725580b"
+        },
+        {
+          "ask": "count-unit-wording",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/151",
+          "body_sha256": "35e9ff4e62bc89b9b16ab1d9473ff0caa864ca95b870fc88c6ba2cb97725580b"
+        }
+      ]
     }
   ]
 }
