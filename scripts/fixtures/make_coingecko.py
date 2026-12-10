@@ -123,6 +123,8 @@ files.update({
             {"address": "AcmeTeamVest1111111111111111111111111111111", "label": "Team Vesting", "balance": 120000000.0,
              "percentage_of_total_supply": 30.0, "anomaly": True, "last_updated": T}]},
     "tickers-acmep.json": {"name": "Acme Protocol", "tickers": [
+        {"base": "ACME", "target": "USDT", "market": {"name": "WashEx", "identifier": "washex"}, "converted_volume": {"usd": 2000000},
+         "bid_ask_spread_percentage": 6.3, "is_anomaly": True, "is_stale": False},
         {"base": "ACME", "target": "USDT", "market": {"name": "Synthex", "identifier": "synthex"}, "converted_volume": {"usd": 900000},
          "bid_ask_spread_percentage": 0.12, "is_anomaly": False, "is_stale": False},
         {"base": ACMEP, "target": SOL, "market": {"name": "Raydium", "identifier": "raydium"}, "converted_volume": {"usd": 600000},
