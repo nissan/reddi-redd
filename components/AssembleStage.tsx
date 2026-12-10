@@ -18,13 +18,18 @@ type Props = {
   animKey: number;
   event: Stamped | null;
   onReadBrief?: (e: React.MouseEvent) => void;
-  /** The clip to open on. "Ride + Assemble" (#126) opens straight on the assembly after the ride. */
+  /** The clip to open on. "Ride the beam" (#126) opens straight on the assembly after the ride. */
   from?: Clip;
+  /**
+   * Mounted but not yet shown ("Ride the beam", during the ride): the clips load and decode up front and
+   * wait on their first frame, so the hand-off reveals a picture that is already there.
+   */
+  hold?: boolean;
 };
 
 const NAMES: Record<string, string> = { hub: "Researcher", coingecko: "CoinGecko API", solana: "Solana", browser: "Your browser", ...Object.fromEntries(PARTS.map((p) => [p, SPECIALIST[p].name])) };
 
-export function AssembleStage({ state, current, animKey, event, onReadBrief, from = "core" }: Props) {
+export function AssembleStage({ state, current, animKey, event, onReadBrief, from = "core", hold = false }: Props) {
   const want: Clip = clipFor(state);
   const [clip, setClip] = useState<Clip>(from);
   const [ended, setEnded] = useState(false);
@@ -42,14 +47,16 @@ export function AssembleStage({ state, current, animKey, event, onReadBrief, fro
       setClip(from);
       setEnded(false);
       setBelow(null);
-      const v = videos.current[from];
-      if (v) {
+      for (const v of Object.values(videos.current)) {
+        if (!v) continue;
+        v.pause();
         v.currentTime = 0;
-        v.play().catch(() => undefined);
       }
+      shown.current = from;
+      if (!hold) videos.current[from]?.play().catch(() => undefined);
     }
     lastKey.current = animKey;
-  }, [animKey, from]);
+  }, [animKey, from, hold]);
   // One <video> per clip, stacked and loaded up front (#126 follow-up): switching clips shows an
   // element that is already decoded instead of reloading one, so there is no blank frame between
   // the assembly and the power-up. The clip that just ended stays underneath until the next one paints.
@@ -58,17 +65,18 @@ export function AssembleStage({ state, current, animKey, event, onReadBrief, fro
   const [below, setBelow] = useState<Clip | null>(null);
   const shown = useRef<Clip>(clip);
   useEffect(() => {
+    if (hold) return;
     const v = videos.current[clip];
     if (shown.current !== clip) setBelow(shown.current);
     shown.current = clip;
     if (!v) return;
-    v.currentTime = 0;
+    if (v.currentTime !== 0) v.currentTime = 0;
     v.play().catch(() => undefined);
-  }, [clip]);
+  }, [clip, hold]);
   const stack = ORDER.slice(ORDER.indexOf(from));
 
   const caption = event ? explain(event, state) : null;
-  // Opened straight on the assembly (Ride + Assemble), the report link waits for the finished robot.
+  // Opened straight on the assembly (Ride the beam), the report link waits for the finished robot.
   const landed = state.nodes.browser.status === "done" && (from === "core" || clip === "hero");
   const hired = PARTS.filter((p) => state.nodes[p].status !== "idle" || state.nodes[p].lines.length > 0);
   const solana = state.nodes.solana;
@@ -87,7 +95,7 @@ export function AssembleStage({ state, current, animKey, event, onReadBrief, fro
               poster={c === from ? CLIPS[c].poster : undefined}
               muted
               playsInline
-              autoPlay={c === clip}
+              autoPlay={c === clip && !hold}
               preload="auto"
               {...(c === clip ? { "data-clip": clip } : {})}
               onEnded={() => c === clip && setEnded(true)}

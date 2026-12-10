@@ -11,7 +11,7 @@ export interface Beat {
 }
 
 export interface Pacing {
-  speed: number; // 1, 0.2 or 0.1
+  speed: number; // 1, 0.5 or 0.25
   minMs?: number;
   /** Real gaps longer than this are treated as model think time and compressed. */
   thinkThresholdMs?: number;
