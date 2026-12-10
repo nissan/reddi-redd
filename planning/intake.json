@@ -17,7 +17,7 @@
         },
         {
           "id": "3",
-          "summary": "[REDD-002] Establish the judge’s API access and real free-call allowance"
+          "summary": "[REDD-002] Establish the judge\u2019s API access and real free-call allowance"
         },
         {
           "id": "4",
@@ -2527,6 +2527,37 @@
         "planning/intake.json",
         "planning/graph.json",
         "docs/issues/*"
+      ]
+    },
+    {
+      "id": "2026-12-10-assemble-video",
+      "source": "Owner on 10 December 2026 (11:01 Sydney) rejected the 3D Assemble version and asked for a decent pre-rendered video from the local GPU machine (rtwin1), optionally Runway, used with the existing audio tracks, with each run's transaction-specific operations overlaid in CSS so nothing is re-rendered per report. At 11:31 the owner chose the FLUX.2 klein keyframes and asked that the CoinGecko and Solana logos sit unaltered beside the video, never on it. At 11:33 the owner opened Runway for a comparison render.",
+      "asks": [
+        {
+          "id": "assemble-video",
+          "summary": "Replace the 3D Assemble view with a pre-rendered robot video and a CSS overlay drawn from the run's own events, with the CoinGecko and Solana marks shown unaltered beside the video."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "assemble-video",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/106",
+          "body_sha256": "e14bcddbfeddc58cb4c4340985d976801d6d6a8a8f4568e254ef179a93d2d5f0"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, cloud session for the ReddiREDD project thread), builder for issue 106",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/106",
+      "owned_paths": [
+        "components/FlowScene.tsx",
+        "components/FlowStage.tsx",
+        "components/AssembleStage.tsx",
+        "lib/client/assemble.ts",
+        "test/assemble.test.ts",
+        "app/globals.css",
+        "public/video/assemble/*",
+        "planning/intake.json"
       ]
     }
   ]

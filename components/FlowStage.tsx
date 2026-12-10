@@ -3,14 +3,15 @@
  * Picks the flow view: the 3D scene where WebGL is available and the reader has
  * not asked for reduced motion, otherwise the 2D SVG. Both draw the same state.
  * "Ride the beam" (#102) is the 3D scene with a first-person camera on each hop's beam;
- * it is never the default. "Assemble" (#106) is the 3D scene where each hired agent docks onto
- * one robot as its answer arrives; it can play an optional track, off until the reader turns it on.
+ * it is never the default. "Assemble" (#106) is a pre-rendered robot video with this run's own
+ * events drawn over it (no WebGL needed); it can play an optional track, off until the reader turns it on.
  */
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useReducedMotion } from "motion/react";
 import type { FlowState, Hop } from "../lib/client/flow.ts";
 import { FlowView } from "./FlowView.tsx";
+import { AssembleStage } from "./AssembleStage.tsx";
 import type { Stamped } from "../src/events.ts";
 import { ASSEMBLE_TRACK } from "../lib/client/assemble.ts";
 
@@ -114,9 +115,13 @@ export function FlowStage({ onRideChange, onReadBrief, event, ...props }: Props 
   const pick = (v: View) => setPicked(v);
   return (
     <div className="flow-stage">
-      {view !== "2d" ? (
+      {assembling ? (
         <Fallback fallback={flat}>
-          <FlowScene {...props} event={event ?? null} ride={riding} assemble={assembling} lite={narrow} {...(onReadBrief ? { onReadBrief } : {})} />
+          <AssembleStage {...props} event={event ?? null} {...(onReadBrief ? { onReadBrief } : {})} />
+        </Fallback>
+      ) : view !== "2d" ? (
+        <Fallback fallback={flat}>
+          <FlowScene {...props} event={event ?? null} ride={riding} lite={narrow} {...(onReadBrief ? { onReadBrief } : {})} />
         </Fallback>
       ) : (
         flat

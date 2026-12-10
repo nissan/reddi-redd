@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Stamped } from "../src/events.ts";
 import { fold } from "../lib/client/flow.ts";
-import { PARTS, SLOTS, assembly, dockState } from "../lib/client/assemble.ts";
+import { PARTS, PART_LABEL, assembly, clipFor, dockState, nextClip } from "../lib/client/assemble.ts";
 
 const at = "2026-12-10T00:00:00.000Z";
 const ev = (e: object, seq: number) => ({ ...e, seq, at }) as Stamped;
@@ -39,7 +39,31 @@ test("SC-044-03: the robot is complete once the brief is delivered", () => {
   assert.equal(assembly(fold([started, done])).complete, true);
 });
 
-test("every part has its own slot", () => {
-  const keys = new Set(PARTS.map((p) => SLOTS[p].pos.join(",")));
-  assert.equal(keys.size, PARTS.length);
+test("every part has its own body part", () => {
+  assert.equal(new Set(PARTS.map((p) => PART_LABEL[p])).size, PARTS.length);
+});
+
+test("SC-044-04: the clip follows the run: core while working, assemble once all answered, hero on delivery", () => {
+  assert.equal(clipFor(fold([started])), "core");
+  assert.equal(clipFor(fold([started, hire("market", 2)])), "core");
+  assert.equal(clipFor(fold([started, hire("market", 2), answer("market", 200, 3), hire("safety", 4)])), "core");
+  assert.equal(clipFor(fold([started, hire("market", 2), answer("market", 200, 3), hire("safety", 4), answer("safety", 200, 5)])), "assemble");
+  // every hired specialist failed: nothing docks, so no assembly until the run finishes
+  assert.equal(clipFor(fold([started, hire("market", 2), answer("market", 502, 3)])), "core");
+  const done = ev({ type: "brief.delivered", format: "view", answers: 3, sentences: 9, figures: 7, receipts: 4 }, 9);
+  assert.equal(clipFor(fold([started, hire("market", 2), answer("market", 200, 3), done])), "hero");
+});
+
+test("SC-044-04: with a plan, the assembly waits for every planned specialist", () => {
+  const plan = ev({ type: "plan.quoted", quoteUsdc: "0.002", decisions: [], steps: [{ role: "market", reason: "price" }, { role: "safety", reason: "authorities" }] }, 2);
+  assert.equal(clipFor(fold([started, plan, hire("market", 3), answer("market", 200, 4)])), "core");
+  assert.equal(clipFor(fold([started, plan, hire("market", 3), answer("market", 200, 4), hire("safety", 5), answer("safety", 200, 6)])), "assemble");
+});
+
+test("the clip never goes back, never skips the assembly, and lets it finish", () => {
+  assert.equal(nextClip("assemble", "core", false), "assemble");
+  assert.equal(nextClip("core", "hero", false), "assemble");
+  assert.equal(nextClip("assemble", "hero", false), "assemble");
+  assert.equal(nextClip("assemble", "hero", true), "hero");
+  assert.equal(nextClip("hero", "hero", true), "hero");
 });

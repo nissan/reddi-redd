@@ -1,0 +1,134 @@
+"use client";
+/**
+ * Assemble (#106): a pre-rendered robot video with this run's own story drawn on top.
+ * The video is the same for every run; the overlay (route, caption, each specialist's
+ * part, payment and receipt, the CoinGecko and Solana usage, the hand-off) is folded
+ * from the run's stored events. The CoinGecko and Solana marks are shown as supplied,
+ * beside the video, never altered or combined with the robot artwork.
+ */
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { LOGO, SPECIALIST, explain, type FlowState, type Hop } from "../lib/client/flow.ts";
+import { CLIPS, PARTS, PART_LABEL, clipFor, dockState, nextClip, type Clip } from "../lib/client/assemble.ts";
+import type { Stamped } from "../src/events.ts";
+
+type Props = {
+  state: FlowState;
+  current: Hop | null;
+  animKey: number;
+  event: Stamped | null;
+  onReadBrief?: (e: React.MouseEvent) => void;
+};
+
+const NAMES: Record<string, string> = { hub: "Researcher", coingecko: "CoinGecko API", solana: "Solana", browser: "Your browser", ...Object.fromEntries(PARTS.map((p) => [p, SPECIALIST[p].name])) };
+
+export function AssembleStage({ state, current, animKey, event, onReadBrief }: Props) {
+  const want: Clip = clipFor(state);
+  const [clip, setClip] = useState<Clip>("core");
+  const [ended, setEnded] = useState(false);
+  useEffect(() => {
+    const next = nextClip(clip, want, ended);
+    if (next !== clip) {
+      setClip(next);
+      setEnded(false);
+    }
+  }, [clip, want, ended]);
+  // A replay starts the run over: start the video over too.
+  const lastKey = useRef(animKey);
+  useEffect(() => {
+    if (animKey < lastKey.current) {
+      setClip("core");
+      setEnded(false);
+    }
+    lastKey.current = animKey;
+  }, [animKey]);
+  const video = useRef<HTMLVideoElement>(null);
+  const [missing, setMissing] = useState(false);
+  const spec = CLIPS[clip];
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    v.load();
+    v.play().catch(() => undefined);
+  }, [spec.src]);
+
+  const caption = event ? explain(event, state) : null;
+  const landed = state.nodes.browser.status === "done";
+  const hired = PARTS.filter((p) => state.nodes[p].status !== "idle" || state.nodes[p].lines.length > 0);
+  const solana = state.nodes.solana;
+  return (
+    <div className="assemble">
+      <div className="assemble-screen">
+        {!missing ? (
+          <video
+            ref={video}
+            className="assemble-video"
+            src={spec.src}
+            poster={spec.poster}
+            muted
+            playsInline
+            autoPlay
+            preload="auto"
+            data-clip={clip}
+            onEnded={() => setEnded(true)}
+            loop={spec.loop}
+            onError={() => setMissing(true)}
+            aria-hidden="true"
+          />
+        ) : (
+          <div className="assemble-video assemble-fallback" aria-hidden="true" />
+        )}
+        <div className={`assemble-hud${landed ? " assemble-done" : ""}`}>
+          <AnimatePresence mode="wait">
+            {current && (
+              <motion.div key={animKey} className="ride-hud-hop" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+                <div className="ride-route">
+                  {NAMES[current.from] ?? current.from} → {NAMES[current.to] ?? current.to}
+                </div>
+                {caption && <p className="ride-caption">{caption}</p>}
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <ol className="assemble-crew" aria-label="Specialists and the part each one becomes">
+            {PARTS.map((p) => {
+              const n = state.nodes[p];
+              const dock = dockState(n.status);
+              return (
+                <li key={p} className={`crew crew-${dock}`} style={{ ["--who" as string]: SPECIALIST[p].colour }}>
+                  <span className="crew-dot" aria-hidden="true" />
+                  <span className="crew-name">{SPECIALIST[p].name}</span>
+                  <span className="crew-part">{PART_LABEL[p]}</span>
+                  <span className="crew-state">
+                    {dock === "home" ? (hired.includes(p) ? n.lines[0] ?? "not hired" : "not hired") : dock === "powering" ? "working…" : dock === "out" ? "no usable answer" : n.lines.slice(0, 2).join(" · ")}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          {landed && (
+            <div className="assemble-landing">
+              <motion.a href="#brief" className="ride-landing" onClick={onReadBrief} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4 }}>
+                <strong>Report ready</strong> · Read the brief ↓
+              </motion.a>
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="assemble-sources" aria-label="Data and payment sources used by this run">
+        <div className={`source${state.coingeckoCalls ? " source-lit" : ""}`}>
+          <img src={LOGO.coingecko} alt="CoinGecko" width={22} height={22} />
+          <span>
+            <strong>CoinGecko API</strong> {state.coingeckoCalls ? `${state.coingeckoCalls} call${state.coingeckoCalls === 1 ? "" : "s"}, every figure cited` : "waiting"}
+          </span>
+        </div>
+        <div className={`source${solana.status !== "idle" ? " source-lit" : ""}`}>
+          <img src={LOGO.solana} alt="Solana" width={22} height={22} />
+          <span>
+            <strong>Solana</strong> {solana.lines.length ? solana.lines.join(" · ") : state.settlement === "none" ? "free replay, nothing paid" : "waiting"}
+            {state.chargedUsdc > 0 ? ` · ${state.chargedUsdc.toFixed(6)} USDC paid` : ""}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
