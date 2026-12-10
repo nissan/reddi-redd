@@ -2674,6 +2674,60 @@
         "app/runs/*",
         "app/api/runs/*"
       ]
+    },
+    {
+      "id": "2026-12-10-pq-live-verify-fixes",
+      "source": "Owner on 10 December 2026 (13:03 Sydney) said 'merge when ready' for PR 112; the live verification that followed on the owner's Mac (production run 6743dc2d) found three defects: the Safety specialist exhausted its output cap with the new evidence, the Token-2022 upgrade authority (a Squads v3 authority) was not resolved, and DexScreener's market cap gave a false conflict.",
+      "asks": [
+        {
+          "id": "safety-specialist-compact",
+          "summary": "Give the Safety specialist the key trace in compact form, without third-party text, so its findings fit its output cap."
+        },
+        {
+          "id": "squads-v3",
+          "summary": "Resolve Squads v3 authority PDAs (Token-2022's upgrade authority) to their multisig members and threshold."
+        },
+        {
+          "id": "mcap-median",
+          "summary": "Market-cap cross-check uses the median pair and marks an implausible figure unverified."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "safety-specialist-compact",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/111",
+          "body_sha256": "eabeb2a9437ac65898a4883f1804b75f7c5673c2f522d5c3fd0e70a4fc835ee3"
+        },
+        {
+          "ask": "squads-v3",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/111",
+          "body_sha256": "eabeb2a9437ac65898a4883f1804b75f7c5673c2f522d5c3fd0e70a4fc835ee3"
+        },
+        {
+          "ask": "mcap-median",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/114",
+          "body_sha256": "68d0b5ed00e90395a83411b49c9f4efe3c778b29cf95e75e0b2a750826491c50"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issues 111 and 114",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/111",
+      "owned_paths": [
+        "src/verify/keys.ts",
+        "src/specialists/rap.ts",
+        "src/verify/crosscheck.ts",
+        "providers/config/safety.devnet.json",
+        "providers/config/safety.mainnet.json",
+        "test/keys.test.ts",
+        "test/chain-model.ts",
+        "test/crosscheck.test.ts",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/*"
+      ]
     }
   ]
 }

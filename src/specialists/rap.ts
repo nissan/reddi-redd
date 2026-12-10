@@ -4,6 +4,7 @@
  * findings whose claims the orchestrator then checks. Output that is not valid
  * JSON becomes no findings plus a visible note, never free text in the brief.
  */
+import { specialistObservation } from "../verify/keys.ts";
 import { sanitizeUpstreamText, type Finding } from "../claims.ts";
 import { redact } from "../events.ts";
 import type { ConfirmedAsset, EvidencePack } from "../evidence/types.ts";
@@ -19,7 +20,10 @@ export function packMessage(asset: ConfirmedAsset, pack: EvidencePack): string {
   return JSON.stringify({
     role: pack.role,
     asset: { mint: asset.mint, name: sanitizeUpstreamText(asset.name).text, symbol: sanitizeUpstreamText(asset.symbol).text },
-    observations: pack.observations.map((o) => ({ id: o.id, metric: o.metric, unit: o.unit, value: o.value, coverage: o.coverage, ...(o.note ? { note: o.note } : {}) })),
+    // Control-key observations (#111) go in compact form; see specialistObservation.
+    observations: pack.observations
+      .map((o) => specialistObservation({ id: o.id, metric: o.metric, unit: o.unit, value: o.value, coverage: o.coverage, ...(o.note ? { note: o.note } : {}) }))
+      .filter((o) => o !== null),
   });
 }
 

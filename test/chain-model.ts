@@ -5,7 +5,7 @@
 import { createHash } from "node:crypto";
 import { Keypair, PublicKey } from "@solana/web3.js";
 import type { IndependentSources, SourceResponse } from "../src/verify/sources.ts";
-import { LOADER_UPGRADEABLE, SQUADS_MULTISIG_DISCRIMINATOR, SQUADS_V4, TOKEN_2022, TOKEN_LEGACY, METAPLEX_METADATA } from "../src/verify/keys.ts";
+import { LOADER_UPGRADEABLE, SQUADS_MULTISIG_DISCRIMINATOR, SQUADS_V3, SQUADS_V3_MS_DISCRIMINATOR, SQUADS_V4, TOKEN_2022, TOKEN_LEGACY, METAPLEX_METADATA } from "../src/verify/keys.ts";
 
 export interface ModelAccount {
   owner: string;
@@ -125,6 +125,18 @@ export class ChainModel {
       at += 33;
     }
     this.accounts.set(address, { owner: SQUADS_V4, data: b });
+  }
+
+  /** A Squads v3 Ms account. */
+  squadsV3(address: string, threshold: number, keys: string[]) {
+    const b = new Uint8Array(58 + keys.length * 32);
+    b.set(SQUADS_V3_MS_DISCRIMINATOR, 0);
+    b[8] = threshold & 0xff; b[9] = threshold >> 8;
+    b[10] = 1; // authority_index
+    b.set(new PublicKey(ChainModel.wallet(`v3create:${address}`)).toBytes(), 21);
+    new DataView(b.buffer).setUint32(54, keys.length, true);
+    keys.forEach((k, i) => b.set(new PublicKey(k).toBytes(), 58 + 32 * i));
+    this.accounts.set(address, { owner: SQUADS_V3, data: b });
   }
 
   /** One transaction in which `actor` (a vault) took part, run by `programs`. */
