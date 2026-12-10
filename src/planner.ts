@@ -17,9 +17,11 @@ export interface Plan {
  * so output dominates (market ~3.3k, liquidity ~2.7k, safety 6.4k-8k, composer ~1k).
  */
 const ESTIMATE: Record<Step["role"], [number, number]> = {
-  market: [700, 3500],
-  liquidity: [1500, 3000],
-  safety: [700, 6500],
+  // Issue #113 roughly tripled the market pack and doubled the others; inputs sized to match
+  // (about 90 tokens per observation). Outputs unchanged until a paid run measures them.
+  market: [3000, 3500],
+  liquidity: [2500, 3000],
+  safety: [1800, 6500],
   safety_deep: [500, 1500],
   composer: [1000, 1200],
 };
@@ -49,6 +51,9 @@ export function plan(asset: ConfirmedAsset, safetyBaseline: EvidencePack, rates:
   if (live(mintAuth)) triggers.push(`mint authority is live [${mintAuth!.id}]`);
   if (live(freezeAuth)) triggers.push(`freeze authority is live [${freezeAuth!.id}]`);
   if (typeof top10?.value === "number" && top10.value > 50) triggers.push(`top ten addresses hold ${top10.value}% [${top10.id}]`);
+  // Issue #113: CoinGecko's honeypot flag, already in the token info the baseline reads.
+  const honeypot = val(safetyBaseline, "honeypot_flag");
+  if (honeypot?.value === "yes") triggers.push(`CoinGecko flags the token as a honeypot [${honeypot.id}]`);
   const unknowns = [mintAuth, freezeAuth].filter((o) => o && o.coverage === "missing").map((o) => o!.metric);
   if (unknowns.length) decisions.push(`Source does not report ${unknowns.join(" or ")}; treated as unknown, not as safe.`);
   const base = [...steps, step("composer", "compose and check the brief")];

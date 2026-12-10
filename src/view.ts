@@ -206,6 +206,7 @@ const METRIC_LABEL: Record<string, string> = {
   pool_reserve: "Pool reserve", pool_volume_24h: "Pool 24h volume", pool_buys_24h: "Pool buys 24h", pool_sells_24h: "Pool sells 24h",
   top10_holder_share: "Top-10 holder share", largest_holder_share: "Largest holder share", circulating_supply: "Circulating supply",
   max_supply: "Max supply", holder_count: "Holder count", gt_score: "GT score", mint_authority: "Mint authority", freeze_authority: "Freeze authority",
+  returned_pools_reserve_total: "Summed pool reserve (ours)", circulating_share: "Circulating share (ours)",
 };
 
 /** The cross-check as plain JSON for the page; null when the run had none (runs before #99, recordings). */
@@ -225,7 +226,8 @@ export function crossCheckView(b: Brief): CrossCheckView | null {
         ...(k.poolAddress ? { pool: `${k.poolAddress.slice(0, 4)}…${k.poolAddress.slice(-4)}` } : {}),
         coingecko: show(k.coingecko),
         independent: k.status === "unverified" ? "—" : show(k.independent),
-        source: k.source === "none" ? "no free source" : k.source,
+        // Issue #113: for our own figures CoinGecko is the check, and "Independent" holds our value.
+        source: k.source === "none" ? "no free source" : k.subject === "ours" ? `${k.source} (checks our figure)` : k.source,
         ...(k.drift !== undefined ? { drift: `${k.drift > 0 ? "+" : ""}${k.drift}${k.driftUnit === "percent" ? "%" : " pts"}` } : {}),
         status: k.status,
         note: k.note,
@@ -235,7 +237,7 @@ export function crossCheckView(b: Brief): CrossCheckView | null {
   if (!rows.length) return null;
   const tally = { aligned: 0, drift: 0, conflict: 0, unverified: 0 };
   for (const r of rows) tally[r.status]++;
-  const sources = [...new Set(rows.flatMap((r) => r.source.split(" × ")).filter((x) => x !== "no free source"))];
+  const sources = [...new Set(rows.flatMap((r) => r.source.split(" × ")).filter((x) => x !== "no free source" && !x.endsWith("(checks our figure)")))];
   const flagged: CrossCheckView["flagged"] = [];
   for (const s of b.sections) {
     for (const f of s.findings) {

@@ -82,9 +82,13 @@ export class EventLog {
 
 /** Which specialist's evidence a CoinGecko endpoint feeds, for drawing the edge. */
 export function roleForEndpoint(path: string): Role {
-  if (/\/top_holders$|\/info$/.test(path)) return "safety";
+  if (/\/top_holders$|\/info$|\/holders_chart$/.test(path)) return "safety";
   if (/\/pools$/.test(path) && !path.startsWith("/onchain/search")) return "liquidity";
+  // Issue #113: one pool, its liquidity events, token trades and top traders feed Liquidity.
+  if (/^\/onchain\/networks\/[^/]+\/pools\/[^/]+(\/liquidity_events)?$|\/tokens\/[^/]+\/(trades|top_traders)$/.test(path)) return "liquidity";
   if (/^\/coins\/markets|^\/coins\/[^/]+\/contract\//.test(path)) return "market";
+  // Token data, trend, supply breakdown, tickers, insights and the global backdrop feed Market.
+  if (/^\/onchain\/networks\/[^/]+\/tokens\/[^/]+(\/ohlcv\/day)?$|^\/coins\/[^/]+\/(market_chart|supply_breakdown|tickers)$|^\/insights$|^\/global$/.test(path)) return "market";
   return "planner";
 }
 

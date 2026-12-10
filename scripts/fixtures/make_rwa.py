@@ -93,7 +93,23 @@ responses = {
     key("/onchain/simple/networks/solana/token_price/" + IN, PR): {"file": "prices-initech.json"},
     key("/rwas/acme-corp/market_chart", CH): {"file": "chart-acme.json"},
     key("/rwas/initech/market_chart", CH): {"status": 403},
+    # Issue #113: venues and issuer scale.
+    key("/rwas/acme-corp/tickers", {"order": "volume_desc"}): {"file": "tickers-acme.json"},
+    key("/rwas/issuers/backed", {}): {"file": "issuer-backed.json"},
+    key("/rwas/issuers/ondo", {}): {"file": "issuer-ondo.json"},
+    key("/rwas/initech/tickers", {"order": "volume_desc"}): {"status": 403},
 }
+files.update({
+    "tickers-acme.json": {"name": "Acme Corp", "tickers": [
+        {"base": "ACMEX", "target": "USD", "market": {"name": "Synthex", "identifier": "synthex"}, "converted_volume": {"usd": 410000},
+         "bid_ask_spread_percentage": 0.2, "is_anomaly": False, "is_stale": False},
+        {"base": X, "target": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "market": {"name": "Raydium", "identifier": "raydium"},
+         "converted_volume": {"usd": 95000}, "bid_ask_spread_percentage": 0.6, "is_anomaly": False, "is_stale": False}]},
+    "issuer-backed.json": {"id": "backed", "name": ISSUERS["backed"], "market_cap": 752085126.66, "market_cap_change_24h": -1000000.0,
+                           "volume_24h": 240421573.39, "tokens": [], "updated_at": T},
+    "issuer-ondo.json": {"id": "ondo", "name": ISSUERS["ondo"], "market_cap": 412000000.0, "market_cap_change_24h": 0.0,
+                         "volume_24h": 31000000.0, "tokens": [], "updated_at": T},
+})
 OUT.mkdir(parents=True, exist_ok=True)
 for name, body in files.items():
     (OUT / name).write_text(json.dumps(body, indent=1) + "\n")

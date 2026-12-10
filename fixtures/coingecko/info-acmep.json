@@ -10,6 +10,16 @@
    "mint_authority": "no",
    "freeze_authority": "no",
    "gt_score": 78.3,
+   "is_honeypot": false,
+   "developer_holding_percentage": "0.8",
+   "gt_verified": true,
+   "gt_score_details": {
+    "pool": 82.0,
+    "transaction": 74.5,
+    "creation": 90.0,
+    "info": 66.0,
+    "holders": 71.2
+   },
    "holders": {
     "count": 18432,
     "distribution_percentage": {

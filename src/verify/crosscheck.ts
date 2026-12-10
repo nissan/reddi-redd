@@ -49,6 +49,12 @@ export interface CrossCheck {
   status: Agreement;
   /** Why the status is what it is, in plain words. */
   note: string;
+  /**
+   * "ours" (issue #113): the checked figure is one the Researcher computed or picked itself, and
+   * CoinGecko's own aggregate is the check. Then `independent` holds our figure and `coingecko`
+   * CoinGecko's, and the drift is ours relative to CoinGecko's.
+   */
+  subject?: "ours";
 }
 
 export interface CrossCheckResult {
@@ -75,6 +81,19 @@ export const TOLERANCE: Record<string, Tolerance> = {
   pool_sells_24h: { aligned: 10, conflict: 30 },
   top10_holder_share: { aligned: 3, conflict: 10 },
   largest_holder_share: { aligned: 2, conflict: 10 },
+};
+
+/**
+ * Our own figures checked against CoinGecko's aggregate for the same thing (issue #113).
+ * Our reserve sum counts only the returned pools and both sides of each, so it is checked loosely.
+ */
+export const OWN_TOLERANCE: Record<string, Tolerance & { against: string; kind: "relative" | "points"; label: string; why: string }> = {
+  pool_price: { aligned: 1, conflict: 5, against: "onchain_price", kind: "relative", label: "CoinGecko token data",
+    why: "The deepest pool's price against GeckoTerminal's price for the token across all its pools." },
+  returned_pools_reserve_total: { aligned: 25, conflict: 60, against: "onchain_total_reserve", kind: "relative", label: "CoinGecko token data",
+    why: "Our sum over the returned pools against GeckoTerminal's total reserve for the token; methods differ, so the band is wide." },
+  circulating_share: { aligned: 2, conflict: 10, against: "breakdown_circulating_share", kind: "points", label: "CoinGecko supply breakdown",
+    why: "Our circulating ÷ total against the share the supply breakdown states." },
 };
 
 /** Figures with no free independent method: listed as unverified with the reason. */
@@ -234,6 +253,45 @@ class Checker {
       tolerance: tol,
       status,
       note: extra ? `${note} ${extra}` : note,
+    });
+  }
+
+  /** Check a figure we computed against CoinGecko's own aggregate (issue #113). */
+  ours(own: Observation, ref: Observation): void {
+    const t = OWN_TOLERANCE[own.metric]!;
+    const a = ref.value as number;
+    const b = own.value as number;
+    const base = { metric: own.metric, observationId: own.id, ...(own.poolAddress ? { poolAddress: own.poolAddress } : {}),
+      coingecko: a, independent: b, independentId: ref.id, source: t.label, subject: "ours" as const };
+    let drift: number;
+    let formula: string;
+    if (t.kind === "points") {
+      drift = round2(b - a);
+      formula = `${own.id} − ${ref.id}`;
+    } else {
+      if (a === 0) {
+        this.checks.push({ ...base, status: "unverified", note: `CoinGecko reports zero, so a percentage drift is undefined.` });
+        return;
+      }
+      drift = round2(((b - a) / Math.abs(a)) * 100);
+      formula = `(${own.id} − ${ref.id}) / ${ref.id} × 100`;
+    }
+    const unit = t.kind === "points" ? "percentage points" : "percent";
+    const status = grade(drift, t);
+    const u = t.kind === "points" ? " points" : "%";
+    const d = this.push({
+      metric: `${own.metric}_drift_vs_coingecko`,
+      unit,
+      value: drift,
+      coverage: "present",
+      source: { ...ref.source, pointer: "(derived)" },
+      derivation: { formula, inputs: [own.id, ref.id], rounding: "2 decimal places" },
+      ...(own.poolAddress ? { poolAddress: own.poolAddress } : {}),
+      note: `Drift of ${own.id} (our figure) from ${ref.id} (${t.label}). ${status}.`,
+    });
+    this.checks.push({
+      ...base, driftId: d.id, drift, driftUnit: unit, tolerance: { aligned: t.aligned, conflict: t.conflict }, status,
+      note: `${t.why} ${status === "aligned" ? `Within ${t.aligned}${u}.` : `Differs by ${drift > 0 ? "+" : ""}${drift}${u} (${status === "conflict" ? `beyond ${t.conflict}` : `over ${t.aligned}`}${u}).`}`,
     });
   }
 
@@ -526,6 +584,25 @@ async function checkSafety(c: Checker, asset: ConfirmedAsset, s: IndependentSour
 }
 
 /**
+ * CoinGecko as the check on figures the Researcher computed or picked (issue #113). Both values
+ * are already in the pack, so this needs no call. Only the deepest pool's price is checked.
+ */
+function checkOurs(c: Checker, pack: EvidencePack): void {
+  try {
+    for (const [metric, t] of Object.entries(OWN_TOLERANCE)) {
+      const own = pack.observations.find((o) => o.metric === metric && o.coverage === "present" && typeof o.value === "number");
+      if (!own) continue;
+      const ref = pack.observations.find((o) => o.metric === t.against);
+      if (ref && ref.coverage === "present" && typeof ref.value === "number") c.ours(own, ref);
+      else c.checks.push({ metric, observationId: own.id, coingecko: null, independent: own.value as number, source: t.label, subject: "ours",
+        status: "unverified", note: `${t.label} gave no comparable figure (${ref ? ref.note ?? ref.coverage : "not fetched"}).` });
+    }
+  } catch {
+    // Never cost the brief.
+  }
+}
+
+/**
  * Cross-check one pack. Never throws: a failing source makes figures unverified.
  * Returns the pack with independent and drift observations appended, and the checks.
  */
@@ -538,6 +615,7 @@ export async function crossCheck(pack: EvidencePack, asset: ConfirmedAsset, sour
   } catch {
     // A malformed response must not cost the brief: keep what was checked so far.
   }
+  checkOurs(c, pack);
   return c.result();
 }
 

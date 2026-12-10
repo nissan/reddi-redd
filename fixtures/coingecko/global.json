@@ -1,0 +1,9 @@
+{
+ "data": {
+  "market_cap_change_percentage_24h_usd": -1.6,
+  "fear_and_greed_index": {
+   "value": 44,
+   "sentiment": "fear"
+  }
+ }
+}
