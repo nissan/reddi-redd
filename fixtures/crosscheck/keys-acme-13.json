@@ -1,0 +1,18 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "context": {
+      "slot": 390000000
+    },
+    "value": {
+      "owner": "BPFLoaderUpgradeab1e11111111111111111111111",
+      "executable": false,
+      "lamports": 1000000,
+      "data": [
+        "AwAAAAAAAAAAAAAAAcKP5uiUwvV0K7h6yLg8tL83NjzY8AbtAv4qkJlqAdmo",
+        "base64"
+      ]
+    }
+  }
+}

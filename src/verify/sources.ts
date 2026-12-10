@@ -45,6 +45,21 @@ export interface IndependentSources {
   /** Pyth feeds whose symbol matches, for a listed coin only (symbols are not unique on Solana). */
   pythFeeds(symbol: string): Promise<SourceResponse>;
   pythLatest(feedId: string): Promise<SourceResponse>;
+  /**
+   * Any read-only Solana mainnet JSON-RPC call, for the control-key trace (#111). A JSON-RPC
+   * error answers with status 502. Optional so older recorded sources stay valid.
+   */
+  chain?(method: string, params: unknown[]): Promise<SourceResponse>;
+}
+
+/** The fixture key for a chain call: "rpc:<method>:<params as JSON>". */
+export const chainKey = (method: string, params: unknown[]) => `rpc:${method}:${JSON.stringify(params)}`;
+
+/** Where a chain call is recorded in a source: the first account or signature it names. */
+function chainQuery(params: unknown[], rpc: string): Record<string, string> {
+  const first = params[0];
+  const subject = typeof first === "string" ? first : Array.isArray(first) ? first.join(",") : "";
+  return { ...(subject ? { account: subject } : {}), rpc };
 }
 
 export const SOURCE_LABEL: Record<SourceName, string> = {
@@ -203,6 +218,15 @@ export class HttpSources implements IndependentSources {
       }, timeoutMs).then((r) => (r.status === 200 && (r.body as { error?: unknown })?.error ? { ...r, status: 502, error: "RPC returned an error" } : r)));
   }
 
+  chain(method: string, params: unknown[]) {
+    return this.once(chainKey(method, params), () =>
+      this.http("solana-rpc", new URL(this.opts.rpcUrl), method, chainQuery(params, redactUrl(this.opts.rpcUrl)), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      }).then((r) => (r.status === 200 && (r.body as { error?: unknown })?.error ? { ...r, status: 502, error: "RPC returned an error" } : r)));
+  }
+
   tokenSupply(mint: string) {
     return this.rpc("getTokenSupply", mint);
   }
@@ -260,5 +284,8 @@ export class FixtureSources implements IndependentSources {
   }
   pythLatest(feedId: string) {
     return this.replay(`pyth:latest:${feedId}`, "pyth", "/v2/updates/price/latest", { "ids[]": feedId, parsed: "true" });
+  }
+  chain(method: string, params: unknown[]) {
+    return this.replay(chainKey(method, params), "solana-rpc", method, chainQuery(params, "fixture"));
   }
 }

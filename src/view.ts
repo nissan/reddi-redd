@@ -247,3 +247,71 @@ export function crossCheckView(b: Brief): CrossCheckView | null {
   }
   return { rows, tally, sources, flagged };
 }
+
+/** One control of the token as the key-exposure panel shows it (#111). */
+export interface KeyControlRow {
+  label: string;
+  scope: "token" | "program";
+  kind: string;
+  holder: string;
+  forge: string;
+  detail: string;
+  id: string;
+  members?: Array<{ holder: string; kind: string; detail: string }>;
+}
+
+export interface KeyExposureView {
+  minForged: string;
+  minForgedPrograms: string;
+  exposedKeys: number;
+  exposedProgramKeys: number;
+  partial: boolean;
+  pqSigners: number;
+  verifiersLive: string[];
+  teamPlan: { team: string; status: string; summary: string; published: string; url: string } | null;
+  network: { team: string; summary: string; published: string; url: string };
+  rows: KeyControlRow[];
+  /** From CoinGecko (#111): post-quantum mentions in News and Insights, and the team's channels. */
+  coingecko: { news: string; insights: string; networkNews: string; articles: Array<{ title: string; url?: string; date: string; source?: string }>; channels: string[] } | null;
+  ids: { minForged?: string; exposed?: string; plan?: string; verifiers?: string; news?: string; insights?: string; networkNews?: string; channels?: string };
+  note: string;
+}
+
+const KIND_LABEL: Record<string, string> = {
+  wallet: "Ed25519 wallet", "pq-signer": "post-quantum signer", squads: "Squads multisig", "spl-multisig": "SPL Token multisig",
+  program: "program-derived address", none: "not set", immutable: "immutable", builtin: "builtin", unknown: "not determined",
+};
+const short = (a: string | null) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : "—");
+const forgeText = (f: number | string | null) => (f === null ? "not determined" : f === "none" ? "no Ed25519 path" : `${f} signature${f === 1 ? "" : "s"}`);
+
+/** The control-key trace as plain JSON for the page; null for runs before #111 or without RPC. */
+export function keyExposureView(b: Brief): KeyExposureView | null {
+  const k = b.sections.find((s) => s.role === "safety")?.keyExposure;
+  if (!k) return null;
+  const obs = b.packs.find((p) => p.role === "safety")?.observations ?? [];
+  const id = (m: string) => obs.find((o) => o.metric === m)?.id;
+  return {
+    minForged: forgeText(k.minForged), minForgedPrograms: forgeText(k.minForgedPrograms),
+    exposedKeys: k.exposedKeys.length, exposedProgramKeys: k.exposedProgramKeys.length, partial: k.partial,
+    pqSigners: k.pqSigners ?? 0, verifiersLive: k.verifiersLive ?? [],
+    teamPlan: k.teamPlan ? { team: k.teamPlan.team, status: k.teamPlan.status, summary: k.teamPlan.summary, published: k.teamPlan.published, url: k.teamPlan.url } : null,
+    network: k.network,
+    rows: k.controls.map((c) => ({
+      label: c.label, scope: c.scope, kind: KIND_LABEL[c.holder.kind] ?? c.holder.kind, holder: short(c.holder.address), forge: forgeText(c.holder.forge),
+      detail: c.holder.detail, id: c.observationId,
+      ...(c.holder.members?.length || c.holder.configAuthority ? { members: [...(c.holder.members ?? []), ...(c.holder.configAuthority ? [{ ...c.holder.configAuthority, detail: `Config authority. ${c.holder.configAuthority.detail}` }] : [])]
+        .map((m) => ({ holder: short(m.address), kind: KIND_LABEL[m.kind] ?? m.kind, detail: m.detail })) } : {}),
+    })),
+    coingecko: k.coingecko ? {
+      news: k.coingecko.news === null ? "unavailable" : `${k.coingecko.news.length}`,
+      insights: k.coingecko.insights === null ? "unavailable" : `${k.coingecko.insights.length}`,
+      networkNews: k.coingecko.networkNews === null ? "unavailable" : `${k.coingecko.networkNews.length}`,
+      articles: [...(k.coingecko.news ?? []), ...(k.coingecko.insights ?? []), ...(k.coingecko.networkNews ?? [])].slice(0, 6)
+        .map((a) => ({ title: a.title, date: a.postedAt.slice(0, 10), ...(a.url ? { url: a.url } : {}), ...(a.source ? { source: a.source } : {}) })),
+      channels: k.coingecko.channels ? [k.coingecko.channels.homepage, k.coingecko.channels.twitter, ...k.coingecko.channels.announcements, ...k.coingecko.channels.github].filter((x): x is string => Boolean(x)) : [],
+    } : null,
+    ids: { minForged: id("pq_min_forged_keys"), exposed: id("pq_exposed_keys"), plan: id("team_pq_plan"), verifiers: id("pq_verifiers_live"),
+      news: id("cg_pq_news"), insights: id("cg_pq_insights"), networkNews: id("cg_pq_news_solana"), channels: id("team_channels") },
+    note: k.note,
+  };
+}

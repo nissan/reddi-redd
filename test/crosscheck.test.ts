@@ -190,9 +190,12 @@ test("SC-042-04: without sources the brief, its evidence IDs and its checks are 
     assert.deepEqual(q.observations.slice(0, p.observations.length), p.observations);
     assert.ok(q.observations.slice(p.observations.length).every((o) => o.metric.includes("_")));
   }
-  // The same findings pass and are withheld, with the same reasons.
+  // The same findings pass and are withheld, with the same reasons. The sources' Solana RPC also feeds the
+  // control-key trace (#111), whose own findings are added; they cite only the trace's appended observations.
   const verdicts = (b: Brief) => b.sections.flatMap((s) => s.findings.map((f) => [f.text, f.status, f.reasons]));
-  assert.deepEqual(verdicts(after), verdicts(before));
+  const keyIds = new Set(after.packs[2]!.observations.slice(before.packs[2]!.observations.length).filter((o) => /^(control_|pq_|team_pq)/.test(o.metric)).map((o) => o.id));
+  const fromTrace = (t: string) => [...t.matchAll(/\[(S\d+)\]/g)].some((m) => keyIds.has(m[1]!));
+  assert.deepEqual(verdicts(after).filter(([t]) => !fromTrace(t as string)), verdicts(before));
 });
 
 test("SC-042-05: figures with no free method are listed as unverified with the reason", async () => {

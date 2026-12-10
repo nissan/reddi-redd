@@ -1,0 +1,21 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "context": {
+      "slot": 390000000
+    },
+    "value": [
+      {
+        "owner": "SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf",
+        "executable": false,
+        "lamports": 1000000,
+        "data": [
+          "4HR5ukShT+w=",
+          "base64"
+        ]
+      },
+      null
+    ]
+  }
+}

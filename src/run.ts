@@ -10,6 +10,7 @@ import type { Rates } from "./tariff.ts";
 import { redact, usdc, type AgentRole, type EventSink } from "./events.ts";
 import { confidenceOf, crossCheck, tally } from "./verify/crosscheck.ts";
 import type { IndependentSources } from "./verify/sources.ts";
+import { placeKeyExposure, traceKeyExposure, type KeyExposure } from "./verify/keys.ts";
 
 export interface Specialists {
   market(p: EvidencePack): Promise<Finding[]>;
@@ -59,6 +60,12 @@ export async function runBrief(
   const plan = makePlan(asset, baseline, opts.rates, opts.budgetMicro);
   emit({ type: "plan.quoted", steps: plan.steps.map((s) => ({ role: s.role, reason: s.reason })), quoteUsdc: usdc(plan.quoteMicro), decisions: plan.decisions });
   const deep = plan.steps.some((s) => s.role === "safety_deep");
+  // Control keys and post-quantum exposure (#111): free Solana RPC reads, traced while the packs build.
+  // Without an RPC source (no `chain`), the brief is as before.
+  const tracing = opts.sources?.chain ? traceKeyExposure(asset, opts.sources, undefined, client).then((exp) => {
+    emit({ type: "keys.traced", controls: exp.controls.length, exposedKeys: exp.exposedKeys.length, minForged: exp.minForged === null ? "not determined" : String(exp.minForged) });
+    return exp;
+  }).catch(() => undefined) : undefined; // the trace never fails a brief
   const [market, liquidity, safety] = await Promise.all([
     marketPack(client, asset),
     liquidityPack(client, asset),
@@ -75,6 +82,13 @@ export async function runBrief(
     return r;
   }));
   const packs = checked.map((c) => c.pack);
+  // Appended after the cross-check's observations, so every earlier evidence ID keeps its meaning.
+  let keyExposure: Omit<KeyExposure, "observations"> | undefined;
+  const traced = tracing ? await tracing : undefined;
+  if (traced) {
+    const { observations: _placed, ...rest } = placeKeyExposure(traced, packs[2]!);
+    keyExposure = rest;
+  }
   const check = (f: Finding[]): CheckedFinding[] => checkFindings(f, packs, asset.mint);
   const section = async (role: "market" | "liquidity" | "safety", i: number) => {
     const crossChecks = checked[i]!.checks;
@@ -85,7 +99,7 @@ export async function runBrief(
     const withheld = findings.filter((f) => f.status !== "ok");
     const failed = findings.some((f) => f.failure);
     emit({ type: "findings.checked", role, passed: findings.length - withheld.length, withheld: withheld.length, reasons: withheld.flatMap((f) => f.reasons), ...(failed ? { failed } : {}) });
-    return { role, findings, ...(crossChecks ? { crossCheck: crossChecks } : {}) };
+    return { role, findings, ...(crossChecks ? { crossCheck: crossChecks } : {}), ...(role === "safety" && keyExposure ? { keyExposure } : {}) };
   };
   const sections: Brief["sections"] = [await section("market", 0), await section("liquidity", 1), await section("safety", 2)];
   let summary: Brief["summary"];

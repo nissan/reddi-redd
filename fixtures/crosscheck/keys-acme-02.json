@@ -1,0 +1,18 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "context": {
+      "slot": 390000000
+    },
+    "value": {
+      "owner": "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s",
+      "executable": false,
+      "lamports": 1000000,
+      "data": [
+        "BMcXoM1gqtLaBJgc5dlzhC/l5BoyIRT+N7k8Wm22HUV20fM3BjqkjPUFIrhG6PV9ZRgyyiDs3NGVY1NBXBkzRGkEAAAAQUNNRQQAAABBQ01FIQAAAGh0dHBzOi8vZXhhbXBsZS5pbnZhbGlkL2FjbWUuanNvbgAAAAAB",
+        "base64"
+      ]
+    }
+  }
+}
