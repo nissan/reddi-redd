@@ -21,6 +21,8 @@ export class ChainModel {
   readonly transactions = new Map<string, { accountKeys: string[]; programs: string[] }>();
   /** Calls that should fail, by "<method>:<first param>". */
   readonly failing = new Set<string>();
+  /** Calls answered HTTP 429 this many more times, by "<method>:<first param>". */
+  readonly limited = new Map<string, number>();
   calls = 0;
 
   constructor(private readonly retrievedAt = "2026-12-10T02:00:00Z", private readonly synthetic = true) {}
@@ -43,7 +45,13 @@ export class ChainModel {
     const first = params[0];
     const opts = (params[1] ?? {}) as { encoding?: string; dataSlice?: { offset: number; length: number }; limit?: number };
     const base = { source: "solana-rpc" as const, endpoint: method, query: { account: Array.isArray(first) ? first.join(",") : String(first), rpc: "model" }, retrievedAt: this.retrievedAt, synthetic: this.synthetic };
-    if (this.failing.has(`${method}:${Array.isArray(first) ? first.join(",") : String(first)}`)) return { ...base, status: 0, body: null, digest: "0".repeat(64), error: "no answer within 6000 ms" };
+    const callKey = `${method}:${Array.isArray(first) ? first.join(",") : String(first)}`;
+    const left = this.limited.get(callKey) ?? 0;
+    if (left > 0) {
+      this.limited.set(callKey, left - 1);
+      return { ...base, status: 429, body: null, digest: "0".repeat(64), error: "HTTP 429" };
+    }
+    if (this.failing.has(callKey)) return { ...base, status: 0, body: null, digest: "0".repeat(64), error: "no answer within 6000 ms" };
     let body: unknown;
     if (method === "getAccountInfo") body = this.answer({ context: { slot: 390_000_000 }, value: this.accountValue(String(first), opts.encoding ?? "base64", opts.dataSlice) });
     else if (method === "getMultipleAccounts") body = this.answer({ context: { slot: 390_000_000 }, value: (first as string[]).map((a) => this.accountValue(a, opts.encoding ?? "base64", opts.dataSlice)) });

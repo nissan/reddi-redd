@@ -280,6 +280,8 @@ const SCAN_TRANSACTIONS = 5;
 const SQUADS_VAULTS_TRIED = 8;
 /** The whole trace gives up after this; later reads answer "not determined". Runs beside the cross-check. */
 export const TRACE_BUDGET_MS = 20_000;
+/** Waits before retrying a read the RPC rate-limited (HTTP 429); the public RPC does this to bursts of getTransaction. */
+export const RATE_LIMIT_BACKOFF_MS = [500, 1_000, 2_000, 4_000] as const;
 
 class Tracer {
   private readonly reads = new Map<string, Promise<SourceResponse>>();
@@ -289,8 +291,23 @@ class Tracer {
   readonly programs = new Map<string, string>();
 
   private readonly deadline: number;
-  constructor(private readonly src: Required<Pick<IndependentSources, "chain">>, budgetMs = TRACE_BUDGET_MS) {
+  constructor(private readonly src: Required<Pick<IndependentSources, "chain">>, private readonly budgetMs = TRACE_BUDGET_MS, private readonly backoffMs = RATE_LIMIT_BACKOFF_MS) {
     this.deadline = Date.now() + budgetMs;
+  }
+
+  /** One read, retried with backoff while the RPC answers 429 and the budget lasts. */
+  private async fetch(method: string, params: unknown[]): Promise<SourceResponse> {
+    const failed = (e: unknown): SourceResponse => ({
+      source: "solana-rpc", endpoint: method, query: {}, status: 0, body: null, retrievedAt: new Date().toISOString(),
+      digest: "0".repeat(64), synthetic: false, error: e instanceof Error ? e.message : "request failed",
+    });
+    let r = await this.src.chain(method, params).catch(failed);
+    for (const wait of this.backoffMs) {
+      if (r.status !== 429 || Date.now() + wait > this.deadline) break;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      r = await this.src.chain(method, params).catch(failed);
+    }
+    return r;
   }
 
   /** Provisional IDs (K1, K2, ...); placeKeyExposure renumbers them into the Safety pack. */
@@ -307,13 +324,10 @@ class Tracer {
     const k = `${method}:${JSON.stringify(params)}`;
     let hit = this.reads.get(k);
     if (!hit && Date.now() > this.deadline) {
-      return Promise.resolve({ source: "solana-rpc", endpoint: method, query: {}, status: 0, body: null, retrievedAt: new Date().toISOString(), digest: "0".repeat(64), synthetic: false, error: `trace time budget (${TRACE_BUDGET_MS / 1000} s) spent` });
+      return Promise.resolve({ source: "solana-rpc", endpoint: method, query: {}, status: 0, body: null, retrievedAt: new Date().toISOString(), digest: "0".repeat(64), synthetic: false, error: `trace time budget (${this.budgetMs / 1000} s) spent` });
     }
     if (!hit) {
-      hit = this.src.chain(method, params).catch((e: unknown) => ({
-        source: "solana-rpc", endpoint: method, query: {}, status: 0, body: null, retrievedAt: new Date().toISOString(),
-        digest: "0".repeat(64), synthetic: false, error: e instanceof Error ? e.message : "request failed",
-      }) as SourceResponse);
+      hit = this.fetch(method, params);
       this.reads.set(k, hit);
     }
     return hit;

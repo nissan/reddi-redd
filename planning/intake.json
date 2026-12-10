@@ -17,7 +17,7 @@
         },
         {
           "id": "3",
-          "summary": "[REDD-002] Establish the judge\u2019s API access and real free-call allowance"
+          "summary": "[REDD-002] Establish the judge’s API access and real free-call allowance"
         },
         {
           "id": "4",
@@ -2840,6 +2840,45 @@
         "planning/graph.json",
         "docs/issues/*",
         "docs/evidence/*"
+      ]
+    },
+    {
+      "id": "2026-12-10-pq-verify-round-2",
+      "source": "Owner on 10 December 2026 (13:30 Sydney) said 'merge all when ready'; PR 116 merged as 58c90d4. Production run c364abc7 confirmed the market-cap fix, but the Safety specialist still used its whole 8000-token output cap (input 1970 tokens) on both tries. A read-only diagnosis on the owner's Mac showed the Squads v3 decoder and derivation are right, and the Token-2022 upgrade row stayed unresolved because the public RPC answered HTTP 429 to every getTransaction in the scan.",
+      "asks": [
+        {
+          "id": "safety-output-cap",
+          "summary": "Give the devnet Safety specialist a 16000-token output cap so its reasoning plus findings fit."
+        },
+        {
+          "id": "rpc-429-retry",
+          "summary": "Retry rate-limited (HTTP 429) reads in the key trace with backoff inside the trace budget, and name the real budget when it runs out."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "safety-output-cap",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/111",
+          "body_sha256": "eabeb2a9437ac65898a4883f1804b75f7c5673c2f522d5c3fd0e70a4fc835ee3"
+        },
+        {
+          "ask": "rpc-429-retry",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/111",
+          "body_sha256": "eabeb2a9437ac65898a4883f1804b75f7c5673c2f522d5c3fd0e70a4fc835ee3"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 111",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/111",
+      "owned_paths": [
+        "src/verify/keys.ts",
+        "src/specialists/rap.ts",
+        "providers/config/safety.devnet.json",
+        "test/keys.test.ts",
+        "test/chain-model.ts",
+        "planning/intake.json"
       ]
     },
     {
