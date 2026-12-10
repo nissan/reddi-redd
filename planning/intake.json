@@ -3907,6 +3907,33 @@
           "body_sha256": "eb7ed2ec8f9ebcd1e869378c113916b82805846e5a5e138a4b0eee9d39582739"
         }
       ]
+    },
+    {
+      "id": "2026-12-10-coingecko-reserve-check",
+      "source": "Follow-up to the owner's 10 December request (#113) that CoinGecko should verify our own figures. The 21-token production re-run (report v6, 10 Dec 04:44-07:13 UTC, run ids on #117) put our summed pool reserve against GeckoTerminal's total_reserve_in_usd between -63% and +17,214% apart, with 12 conflicts and 5 drifts. That check marked liquidity findings low confidence on most tokens without saying anything about our sum.",
+      "asks": [
+        {
+          "id": "coingecko-reserve-check",
+          "summary": "Stop grading our summed reserve against GeckoTerminal's total reserve, which measures something different; keep the total reserve as its own observation."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "coingecko-reserve-check",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/113",
+          "body_sha256": "ffdff7723727033b7d8b1aaa1ae1177c7890e4eac3ee5e046e5384a5d4696efe"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud sandbox for the ReddiREDD project thread), builder for issue 113",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/113",
+      "owned_paths": [
+        "src/verify/crosscheck.ts",
+        "test/coverage.test.ts",
+        "docs/COINGECKO-API.md",
+        "planning/intake.json"
+      ]
     }
   ]
 }

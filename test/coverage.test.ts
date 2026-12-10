@@ -125,26 +125,25 @@ test("SC-048-03: new Analyst endpoints become cited observations", async () => {
 test("SC-048-04: CoinGecko checks our own figures, and a conflict lowers confidence without hiding the finding", async () => {
   const c = client();
   const a = await asset(c, LISTED);
+  // Liquidity: GeckoTerminal's total reserve is reported, but not compared with our summed reserve (different measures).
   const l = await liquidityPack(c, a);
-  const r = await crossCheck(l, a, down);
-  const own = r.checks.find((k) => k.subject === "ours" && k.metric === "returned_pools_reserve_total")!;
-  assert.equal(own.status, "aligned");
-  assert.equal(own.coingecko, 1620000);
-  assert.equal(own.drift, -3.7);
-  // Make CoinGecko's total reserve far from our sum: conflict, and a finding citing our sum is low confidence.
-  const total = by(l, "onchain_total_reserve")!;
-  const skewed: EvidencePack = { ...l, observations: l.observations.map((o): Observation => (o.id === total.id ? { ...o, value: 9_000_000 } : o)) };
-  const r2 = await crossCheck(skewed, a, down);
-  const bad = r2.checks.find((k) => k.subject === "ours" && k.metric === "returned_pools_reserve_total")!;
-  assert.equal(bad.status, "conflict");
-  const sum = by(l, "returned_pools_reserve_total")!;
-  const finding = { text: `Summed reserve [${sum.id}]`, claims: [{ observationId: sum.id, value: sum.value as number, unit: "USD" }], status: "ok" as const, reasons: [] };
-  assert.equal(confidenceOf(finding, r2.checks, r2.pack.observations)?.level, "low");
+  assert.equal(val(l, "onchain_total_reserve"), 1620000);
+  const rl = await crossCheck(l, a, down);
+  assert.equal(rl.checks.filter((k) => k.subject === "ours").length, 0, "our summed reserve is not graded against total_reserve_in_usd");
   // Market: the deepest pool's price and our circulating share, both aligned with CoinGecko.
   const m = await marketPack(c, a);
   const rm = await crossCheck(m, a, down);
   assert.deepEqual(rm.checks.filter((k) => k.subject === "ours").map((k) => [k.metric, k.status]).sort(),
     [["circulating_share", "aligned"], ["pool_price", "aligned"]]);
+  // Move CoinGecko's on-chain price far from our pool price: conflict, and a finding citing our pool price is low confidence.
+  const ref = by(m, "onchain_price")!;
+  const skewed: EvidencePack = { ...m, observations: m.observations.map((o): Observation => (o.id === ref.id ? { ...o, value: (o.value as number) * 2 } : o)) };
+  const r2 = await crossCheck(skewed, a, down);
+  const bad = r2.checks.find((k) => k.subject === "ours" && k.metric === "pool_price")!;
+  assert.equal(bad.status, "conflict");
+  const price = by(m, "pool_price")!;
+  const finding = { text: `Pool price [${price.id}]`, claims: [{ observationId: price.id, value: price.value as number, unit: "USD" }], status: "ok" as const, reasons: [] };
+  assert.equal(confidenceOf(finding, r2.checks, r2.pack.observations)?.level, "low");
 });
 
 test("SC-048-05: refused or unsupported endpoints are missing with a reason, and the pack still builds", async () => {
