@@ -231,11 +231,23 @@ function postQuantumDeeper(view: BriefView): Component[] {
   const glance = ["pq_verifiers_live", "team_pq_plan", "pq_exposed_keys_programs", "pq_min_forged_keys_programs"].flatMap(row);
   if (glance.length) out.push({ id: "glance", component: "StepTable", title: "At a glance", rows: glance });
 
-  const controls = obs.filter((o) => o.metric.startsWith("control_") || o.metric === "multisig_threshold");
-  if (controls.length) {
-    out.push({ id: "controls", component: "StepTable", title: "Who can change this token, and who signs", rows: controls.slice(0, 12).map((o) => ({ label: o.metric === "multisig_threshold" ? PQ_LABELS.multisig_threshold! : controlLabel(o), figure: p(`/observations/${o.id}`) })) });
+  // Each control, followed by the multisig behind it when one signs for it (matched by address).
+  // control_account rows (a multisig's owner program) add nothing a reader can act on.
+  const controls = obs.filter((o) => o.metric.startsWith("control_") && o.metric !== "control_account");
+  const multisigs = obs.filter((o) => o.metric === "multisig_threshold");
+  const addressOf = (o: ViewObservation) => o.exact.split(" ")[0]!;
+  const rows = controls.flatMap((o) => {
+    const ms = multisigs.find((m) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addressOf(o)) && (m.note ?? "").includes(addressOf(o)));
+    const of = ms && /(\d+ of \d+ signers)/.exec(ms.note ?? "")?.[1];
+    return [
+      { label: controlLabel(o), figure: p(`/observations/${o.id}`) },
+      ...(ms ? [{ label: `↳ Multisig signatures needed${of ? ` (${of})` : ""}`, figure: p(`/observations/${ms.id}`) }] : []),
+    ];
+  });
+  if (rows.length) {
+    out.push({ id: "controls", component: "StepTable", title: "Who can change this token, and who signs", rows: rows.slice(0, 12) });
     // The controls a key could actually exercise come first; "not set" ones say so in the table.
-    const live = controls.filter((o) => !/^none\b/.test(o.exact) && o.metric !== "multisig_threshold");
+    const live = controls.filter((o) => !/^none\b/.test(o.exact));
     live.slice(0, 3).forEach((o, i) => {
       const t = noteText(`control_${i}`, o);
       if (t) out.push(t);

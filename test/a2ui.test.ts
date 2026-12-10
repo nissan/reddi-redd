@@ -227,3 +227,19 @@ test("go deeper on post-quantum lays out the whole key trace, plans and news (#1
   const safety = ruleAnswer("Go deeper on safety", pqView).find((c) => c.id === "unmentioned") as Extract<Component, { component: "StepTable" }> | undefined;
   assert.ok(!safety || safety.rows.every((r) => !Object.keys(pq.observations).includes(r.figure["@path"].split("/").pop()!)));
 });
+
+test("go deeper on post-quantum pairs each control with the multisig that signs for it (USDC v6)", () => {
+  const pq = JSON.parse(readFileSync(new URL("../fixtures/a2ui/usdc-v6-post-quantum.json", import.meta.url), "utf8")) as { section: (typeof view.sections)[number]; observations: typeof view.observations };
+  const pqView = { ...view, sections: [...view.sections, pq.section], observations: { ...view.observations, ...pq.observations } };
+  const comps = ruleAnswer("Go deeper on post-quantum exposure", pqView);
+  assert.ok(validate(comps, dataModelOf(pqView)).ok);
+  const controls = comps.find((c) => c.id === "controls") as Extract<Component, { component: "StepTable" }>;
+  // mint, its 2-of-4 multisig, freeze, its 2-of-4 multisig, metadata, its 2-of-3 multisig, the token program; no owner-program rows.
+  assert.deepEqual(controls.rows.map((r) => r.figure["@path"].split("/").pop()), ["S27", "S26", "S30", "S29", "S33", "S32", "S34"]);
+  assert.match(controls.rows[1]!.label, /Multisig signatures needed \(2 of 4 signers\)/);
+  const hero = comps.find((c) => c.id === "hero") as Extract<Component, { component: "ResultHero" }>;
+  assert.equal(hero.figure["@path"], "/observations/S41");
+  assert.ok(!/not determined/.test(hero.status ?? ""));
+  // Circle's published plan is quoted with its citation.
+  assert.ok(comps.some((c) => c.component === "Text" && /^Circle \(USDC issuer\)/.test(c.text) && c.text.endsWith("[S36]")));
+});
