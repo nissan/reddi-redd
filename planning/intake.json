@@ -17,7 +17,7 @@
         },
         {
           "id": "3",
-          "summary": "[REDD-002] Establish the judge\u2019s API access and real free-call allowance"
+          "summary": "[REDD-002] Establish the judge’s API access and real free-call allowance"
         },
         {
           "id": "4",
@@ -2910,6 +2910,35 @@
         "planning/intake.json",
         "planning/graph.json",
         "docs/issues/*"
+      ]
+    },
+    {
+      "id": "2026-12-10-coingecko-coverage-live",
+      "source": "Owner on 10 December 2026 (13:49 Sydney) said go for the live check of the CoinGecko additions. The production JUP brief ef03077f (fb16cfe) showed the busiest venue taken from a ticker list that includes flagged tickers, and the Safety prompt line for the new metrics was still pending behind the post-quantum change.",
+      "asks": [
+        {
+          "id": "coingecko-live-followup",
+          "summary": "Fix what the first live run of the CoinGecko additions showed, and add the pending Safety prompt line for the new safety metrics."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "coingecko-live-followup",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/113",
+          "body_sha256": "ffdff7723727033b7d8b1aaa1ae1177c7890e4eac3ee5e046e5384a5d4696efe"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud sandbox for the ReddiREDD project thread), builder for issue 113",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/113",
+      "owned_paths": [
+        "src/packs.ts",
+        "scripts/fixtures/make_coingecko.py",
+        "fixtures/coingecko/*",
+        "test/coverage.test.ts",
+        "providers/config/safety.*.json",
+        "planning/intake.json"
       ]
     }
   ]
