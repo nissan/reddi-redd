@@ -183,3 +183,10 @@ h1, h2, h3, .rr h4 { font-family: var(--display); letter-spacing: -0.01em; font-
 .rr .rui-glance .result-card, .rr .rui-visuals .result-card { background: #121731; border-color: var(--line); }
 .rr .steps tfoot .num { color: var(--pay); font-weight: 600; }
 .rr .more { margin-top: 12px; font-size: 14px; }
+/* Report versions (#117): a small tag in the listings and an older-version notice on the run page. */
+.version-badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
+.version-badge.is-latest { color: var(--ok); border-color: currentColor; }
+.version-badge.is-older { color: var(--caught); border-color: currentColor; }
+.rr .version-notice { border-color: var(--caught); margin: 12px 0; }
+.rr .version-notice p { margin: 6px 0; }
+.rr .refreshed-from { margin: 4px 0 12px; }

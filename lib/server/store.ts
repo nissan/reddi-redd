@@ -3,6 +3,7 @@ import pg from "pg";
 import type { Stamped } from "../../src/events.ts";
 import type { Brief } from "../../src/brief.ts";
 import type { GlanceSpec } from "../../src/a2ui/glance.ts";
+import { CURRENT_REPORT_VERSION, reportVersionOf } from "../../src/reportVersion.ts";
 
 export interface RunRow {
   id: string;
@@ -20,12 +21,23 @@ export interface RunRow {
   /** The brief's visuals as composed when the run finished (A2UI step, #89); older runs have none. */
   glance?: GlanceSpec | null;
   chargedUsdc: string;
+  /** The brief's report version (#117): stored since then, derived from what older runs hold; null for stock comparisons. */
+  reportVersion: number | null;
+  /** The older run this one refreshed (#117), once the run has finished. */
+  refreshOf?: string | null;
 }
 
+/** What finish() stores besides the brief: the older run a refresh replaces (#117). */
+export interface FinishExtra {
+  refreshOf?: string;
+}
+
+type NewRun = Omit<RunRow, "createdAt" | "briefMarkdown" | "briefJson" | "brief" | "chargedUsdc" | "status" | "reportVersion" | "refreshOf">;
+
 export interface RunStore {
-  create(run: Omit<RunRow, "createdAt" | "briefMarkdown" | "briefJson" | "brief" | "chargedUsdc" | "status">): Promise<void>;
+  create(run: NewRun): Promise<void>;
   append(id: string, e: Stamped): Promise<void>;
-  finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string, briefJson?: unknown, brief?: Brief | null, glance?: GlanceSpec | null): Promise<void>;
+  finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string, briefJson?: unknown, brief?: Brief | null, glance?: GlanceSpec | null, extra?: FinishExtra): Promise<void>;
   /** Store visuals composed after the run finished (#89); a run without a stored brief is left alone. */
   setGlance(id: string, glance: GlanceSpec): Promise<void>;
   get(id: string): Promise<RunRow | undefined>;
@@ -34,8 +46,8 @@ export interface RunStore {
   /** Live runs since a time: "paid" runs settle on Solana; "free" ones (stock comparisons) settle nothing. */
   liveRunsSince(since: Date, kind?: "paid" | "free"): Promise<number>;
   running(): Promise<RunRow | undefined>;
-  /** The newest finished run on a mint that stored its structured brief (A2UI card, #77). */
-  latestBrief(mint: string): Promise<RunRow | undefined>;
+  /** The newest finished run on a mint that stored its structured brief (A2UI card, #77), optionally of one mode (#117). */
+  latestBrief(mint: string, mode?: RunRow["mode"]): Promise<RunRow | undefined>;
   /** Mark live runs still "running" past STALE_MINUTES as failed (the host killed them); returns their ids. */
   expireStale(): Promise<string[]>;
 }
@@ -54,16 +66,19 @@ export const STALE_ERROR = "The run passed the hosting time limit before it fini
 class MemoryStore implements RunStore {
   private runs = new Map<string, RunRow>();
   private log = new Map<string, Stamped[]>();
-  async create(r: Omit<RunRow, "createdAt" | "briefMarkdown" | "briefJson" | "brief" | "chargedUsdc" | "status">) {
-    this.runs.set(r.id, { ...r, createdAt: new Date().toISOString(), status: "running", briefMarkdown: null, briefJson: null, brief: null, chargedUsdc: "0" });
+  async create(r: NewRun) {
+    this.runs.set(r.id, { ...r, createdAt: new Date().toISOString(), status: "running", briefMarkdown: null, briefJson: null, brief: null, chargedUsdc: "0", reportVersion: null });
     this.log.set(r.id, []);
   }
   async append(id: string, e: Stamped) {
     this.log.get(id)?.push(e);
   }
-  async finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string, briefJson?: unknown, brief: Brief | null = null, glance: GlanceSpec | null = null) {
+  async finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string, briefJson?: unknown, brief: Brief | null = null, glance: GlanceSpec | null = null, extra: FinishExtra = {}) {
     const r = this.runs.get(id);
-    if (r) Object.assign(r, { status, briefMarkdown, briefJson: briefJson ?? null, brief, glance, chargedUsdc });
+    if (!r) return;
+    const storedVersion = brief ? CURRENT_REPORT_VERSION : null;
+    Object.assign(r, { status, briefMarkdown, briefJson: briefJson ?? null, brief, glance, chargedUsdc, refreshOf: extra.refreshOf ?? null });
+    r.reportVersion = briefMarkdown === null ? null : reportVersionOf({ mint: r.mint, briefMarkdown, brief, storedVersion });
   }
   async setGlance(id: string, glance: GlanceSpec) {
     const r = this.runs.get(id);
@@ -84,8 +99,8 @@ class MemoryStore implements RunStore {
   async running() {
     return [...this.runs.values()].find((r) => r.mode === "live" && r.settlement !== "none" && r.status === "running" && Date.now() - new Date(r.createdAt).getTime() < LOCK_MINUTES * 60_000);
   }
-  async latestBrief(mint: string) {
-    return [...this.runs.values()].filter((r) => r.mint === mint && r.status === "done" && r.brief).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  async latestBrief(mint: string, mode?: RunRow["mode"]) {
+    return [...this.runs.values()].filter((r) => r.mint === mint && r.status === "done" && r.brief && (!mode || r.mode === mode)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   }
   async expireStale() {
     const stale = [...this.runs.values()].filter((r) => r.mode === "live" && r.status === "running" && Date.now() - new Date(r.createdAt).getTime() >= STALE_MINUTES * 60_000);
@@ -102,28 +117,33 @@ class MemoryStore implements RunStore {
 class PgStore implements RunStore {
   constructor(private readonly pool: pg.Pool) {}
   private row(r: Record<string, unknown>): RunRow {
+    const stored = r.brief as { markdown?: string; brief?: Brief; reportVersion?: number; refreshOf?: string } | null;
+    const mint = (r.mint as string | null) ?? null;
+    const briefMarkdown = stored?.markdown ?? null;
     return {
       id: String(r.id),
       createdAt: new Date(r.created_at as string).toISOString(),
       mode: r.mode as RunRow["mode"],
       settlement: String(r.settlement),
       query: String(r.query),
-      mint: (r.mint as string | null) ?? null,
+      mint,
       status: r.status as RunRow["status"],
-      briefMarkdown: ((r.brief as { markdown?: string } | null)?.markdown) ?? null,
+      briefMarkdown,
       briefJson: ((r.brief as { json?: unknown } | null)?.json) ?? null,
       brief: ((r.brief as { brief?: Brief } | null)?.brief) ?? null,
       glance: ((r.brief as { glance?: GlanceSpec } | null)?.glance) ?? null,
       chargedUsdc: String(r.charged_usdc),
+      reportVersion: briefMarkdown === null ? null : reportVersionOf({ mint, briefMarkdown, brief: stored?.brief ?? null, storedVersion: stored?.reportVersion ?? null }),
+      refreshOf: stored?.refreshOf ?? null,
     };
   }
-  async create(r: Omit<RunRow, "createdAt" | "briefMarkdown" | "briefJson" | "brief" | "chargedUsdc" | "status">) {
+  async create(r: NewRun) {
     await this.pool.query("insert into redd_web.runs (id, mode, settlement, query, mint, status) values ($1, $2, $3, $4, $5, 'running')", [r.id, r.mode, r.settlement, r.query, r.mint]);
   }
   async append(id: string, e: Stamped) {
     await this.pool.query("insert into redd_web.events (run_id, seq, at, event) values ($1, $2, $3, $4)", [id, e.seq, e.at, JSON.stringify(e)]);
   }
-  async finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string, briefJson?: unknown, brief: Brief | null = null, glance: GlanceSpec | null = null) {
+  async finish(id: string, status: "done" | "failed", briefMarkdown: string | null, chargedUsdc: string, briefJson?: unknown, brief: Brief | null = null, glance: GlanceSpec | null = null, extra: FinishExtra = {}) {
     // The brief column is jsonb: the markdown, plus the machine-readable brief since issue #60 and the
     // structured brief behind the reading view since #58 (no migration needed).
     const stored = briefMarkdown === null ? null : JSON.stringify({
@@ -131,6 +151,9 @@ class PgStore implements RunStore {
       ...(briefJson === undefined ? {} : { json: briefJson }),
       ...(brief ? { brief } : {}),
       ...(glance ? { glance } : {}),
+      // The report version (#117) is that of the structured brief; a stock comparison has none.
+      ...(brief ? { reportVersion: CURRENT_REPORT_VERSION } : {}),
+      ...(extra.refreshOf ? { refreshOf: extra.refreshOf } : {}),
     });
     await this.pool.query("update redd_web.runs set status = $2, brief = $3, charged_usdc = $4 where id = $1", [id, status, stored, chargedUsdc]);
   }
@@ -158,8 +181,11 @@ class PgStore implements RunStore {
     const { rows } = await this.pool.query("select * from redd_web.runs where mode = 'live' and settlement <> 'none' and status = 'running' and created_at > now() - make_interval(mins => $1) order by created_at desc limit 1", [LOCK_MINUTES]);
     return rows[0] ? this.row(rows[0]) : undefined;
   }
-  async latestBrief(mint: string) {
-    const { rows } = await this.pool.query("select * from redd_web.runs where mint = $1 and status = 'done' and brief->'brief' is not null order by created_at desc limit 1", [mint]);
+  async latestBrief(mint: string, mode?: RunRow["mode"]) {
+    const { rows } = await this.pool.query(
+      "select * from redd_web.runs where mint = $1 and status = 'done' and brief->'brief' is not null and ($2::text is null or mode = $2) order by created_at desc limit 1",
+      [mint, mode ?? null],
+    );
     return rows[0] ? this.row(rows[0]) : undefined;
   }
   async expireStale() {

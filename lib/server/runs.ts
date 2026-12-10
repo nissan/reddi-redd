@@ -12,6 +12,7 @@ import { findStock } from "../../src/equity/lookup.ts";
 import { runStockComparison } from "../../src/equity/web.ts";
 import { buyer, coingecko, coingeckoRwa, independentSources, liveConfig, mintReader, type Mode } from "./config.ts";
 import { RUN_LIFETIME_MS, store } from "./store.ts";
+import { isStockRun, refreshPlan } from "../../src/reportVersion.ts";
 
 export class RunRefused extends Error {
   constructor(message: string, readonly status: number, readonly runningId?: string) {
@@ -20,7 +21,7 @@ export class RunRefused extends Error {
 }
 
 /** Check limits and record the run; the caller then executes it in the background with execute(). */
-export async function admit(mode: Mode, query: string, mint: string): Promise<{ id: string; execute: () => Promise<void> }> {
+export async function admit(mode: Mode, query: string, mint: string, refreshOf?: string): Promise<{ id: string; execute: () => Promise<void> }> {
   const cfg = liveConfig();
   if (mode === "live") {
     if (!cfg.ready) throw new RunRefused(`Live runs are not configured on this deployment (missing ${cfg.missing.join(", ")}). Try a synthetic run.`, 503);
@@ -33,10 +34,31 @@ export async function admit(mode: Mode, query: string, mint: string): Promise<{ 
   const id = randomUUID();
   const settlement = mode === "live" ? cfg.network : "none";
   await store().create({ id, mode, settlement, query, mint });
-  return { id, execute: () => execute(id, mode, query, mint) };
+  return { id, execute: () => execute(id, mode, query, mint, refreshOf) };
 }
 
-async function execute(id: string, mode: Mode, query: string, mint: string): Promise<void> {
+/**
+ * Refresh an older brief to the latest report version (#117). The token and mode come from the
+ * stored run, never from the request. A current brief for the token is reused instead of a new run
+ * (for a paid run, one from the last 24 hours), so repeated presses start at most one paid run per
+ * token per day; a new run is admitted under the same guards as any other.
+ */
+export async function admitRefresh(oldId: string): Promise<{ reused: string } | { id: string; execute: () => Promise<void> }> {
+  const old = await store().get(oldId);
+  if (!old || !old.mint) throw new RunRefused("no such run", 404);
+  if (isStockRun(old.mint)) throw new RunRefused("A tokenized stock comparison has no brief version to refresh. Start a new comparison instead.", 400);
+  if (old.status === "running") throw new RunRefused("This run is still in progress.", 409, old.id);
+  const latest = await store().latestBrief(old.mint, old.mode);
+  const plan = refreshPlan(
+    { id: old.id, createdAt: old.createdAt, mode: old.mode, status: old.status, version: old.reportVersion },
+    latest && { id: latest.id, createdAt: latest.createdAt, mode: latest.mode, status: latest.status, version: latest.reportVersion },
+  );
+  if ("reuse" in plan) return { reused: plan.reuse };
+  const query = old.query.replace(/\s*\((agent|refresh)\)$/, "").slice(0, 70);
+  return admit(old.mode, `${query} (refresh)`, old.mint, old.id);
+}
+
+async function execute(id: string, mode: Mode, query: string, mint: string, refreshOf?: string): Promise<void> {
   const started = Date.now();
   const log = new EventLog();
   // Keep writes in event order without blocking the run on the database.
@@ -73,7 +95,7 @@ async function execute(id: string, mode: Mode, query: string, mint: string): Pro
   await chain;
   const finished = log.events.findLast((e) => e.type === "run.finished");
   const charged = finished && finished.type === "run.finished" ? finished.totalChargedUsdc : "0";
-  await store().finish(id, status, markdown, charged, json, done);
+  await store().finish(id, status, markdown, charged, json, done, null, refreshOf ? { refreshOf } : {});
   // The A2UI step (#89) runs after the brief is out: the reader gets the rule layout at once and the
   // model's layout replaces it when it passes the checks. A free model can need over a minute, so it
   // gets what is left of the function's lifetime, up to GLANCE_BUDGET_MS.
