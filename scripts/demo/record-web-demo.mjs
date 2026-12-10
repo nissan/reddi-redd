@@ -12,6 +12,7 @@
 //   --base <url>     web app (default https://reddi-redd-web.vercel.app)
 //   --run <id>       the finished paid devnet run to show (default: the 10 Dec JUP run below)
 //   --withheld-run <id>  a finished paid run whose checker withheld sentences, for the opening scene
+//   --bonk-run <id>  a finished paid meme-coin run, shown after JUP in the post-quantum Go deeper
 //   --no-voice       skip the voiceover and the rough cut
 //   --recut          keep the recorded clips; only remake the voice and both cuts
 //   --voice-engine   kokoro (default) or say (macOS fallback, not the demo voice)
@@ -38,6 +39,7 @@ const flag = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] 
 const BASE = flag("--base", "https://reddi-redd-web.vercel.app");
 const OUT = resolve(flag("--out", join(os.homedir(), "code/reddi-redd-captures/demo")).replace(/^~/, os.homedir()));
 const RUN = flag("--run", "63dfc3d9-8128-4c23-b9bc-3911e0986093"); // Jupiter, paid devnet run, report v6, 10 Dec 2026
+const BONK_RUN = flag("--bonk-run", "9a89144d-d47c-467e-adf2-f5317e6473dd"); // BONK, paid devnet run, report v6, Budget closed
 const WITHHELD_RUN = flag("--withheld-run", "355b8436-5b5e-494d-99f2-82fb6608be0f"); // PYTH, paid devnet run, 3 sentences withheld
 const VOICE = !args.includes("--no-voice");
 const ENGINE = flag("--voice-engine", "kokoro"); // kokoro (default) or say
@@ -216,7 +218,7 @@ await scene("s4-run", null, async (page) => {
   await clickSlow(page, page.locator("section.stage a", { hasText: "Read the brief" }).last());
   await sleep(1500);
 });
-writeFileSync(join(OUT, "run-id.txt"), `${RUN}\nwithheld example: ${WITHHELD_RUN}\n`);
+writeFileSync(join(OUT, "run-id.txt"), `${RUN}\nwithheld example: ${WITHHELD_RUN}\nmeme coin: ${BONK_RUN}\n`);
 
 await scene("s5-brief", null, async (page) => {
   await openRun(page, RUN);
@@ -246,19 +248,24 @@ await scene("s5-brief", null, async (page) => {
 });
 
 await scene("s6-deeper", null, async (page) => {
-  // The run's Budget is closed, so Go deeper reads the stored run for free; no specialist is hired.
-  await openRun(page, RUN);
-  const b = page.locator("button.go-deeper[aria-label='Go deeper on Safety']").first();
-  await b.evaluate((el) => el.scrollIntoView({ behavior: "smooth", block: "center" }));
-  await sleep(1200);
-  await clickSlow(page, b);
-  await page.locator(".concierge-close").waitFor({ timeout: 60000 });
-  await sleep(3500);
-  await page.mouse.move(W / 2, H / 2, { steps: 10 });
-  await page.mouse.wheel(0, 420);
-  await sleep(2500);
-  await clickSlow(page, page.locator(".concierge-close"));
-  await sleep(800);
+  // Go deeper on post-quantum exposure, for a blue chip (JUP) and then a meme coin (BONK). Both
+  // Budgets are closed, so the panel reads the stored run (POST /api/ask only); no specialist is hired.
+  for (const [id, scroll] of [[RUN, true], [BONK_RUN, false]]) {
+    await openRun(page, id);
+    const b = page.locator("button.go-deeper[aria-label='Go deeper on Post-quantum exposure']").first();
+    await b.evaluate((el) => el.scrollIntoView({ behavior: "smooth", block: "center" }));
+    await sleep(1000);
+    await clickSlow(page, b);
+    await page.locator(".concierge-close").waitFor({ timeout: 60000 });
+    await page.mouse.move(W / 2, H / 2, { steps: 10 });
+    await sleep(5000);
+    if (scroll) {
+      await page.mouse.wheel(0, 460);
+      await sleep(2500);
+      await clickSlow(page, page.locator(".concierge-close"));
+      await sleep(600);
+    }
+  }
 });
 
 await scene("s7-stock", null, async (page) => {
