@@ -12,7 +12,7 @@
  * view; animations play once when the visual scrolls into view (app/motion.css).
  */
 import { Component as ReactComponent, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { briefOfModel, resolve, validate, type Component, type ComponentOf, type DataModel, type ViewObservation } from "@redditech/reddi-ui";
+import { briefOfModel, resolve, validate, type Component, type ComponentOf, type DataModel, type ValidateOptions, type ViewObservation } from "@redditech/reddi-ui";
 import { AuditProvider, Chip, numberOf, registry, usePick } from "@redditech/reddi-ui/react";
 import { dialArc, gaugeAngle, GAUGE_SWEEP, poolLengths, ringDash, share, stagger } from "../../lib/client/vizMode.ts";
 
@@ -203,8 +203,8 @@ class OrFlat extends ReactComponent<{ flat: ReactNode; children: ReactNode }, { 
  * Draw a validated surface with the motion renderers. Invalid data shows `fallback` (the flat
  * surface), exactly as the package's Surface does, so 3D never shows what 2D would refuse.
  */
-export function MotionSurface({ components, model, fallback }: { components: unknown; model: DataModel; fallback: ReactNode }) {
-  const result = useMemo(() => validate(components, model), [components, model]);
+export function MotionSurface({ components, model, fallback, validateOptions, bare = false }: { components: unknown; model: DataModel; fallback: ReactNode; validateOptions?: ValidateOptions; bare?: boolean }) {
+  const result = useMemo(() => validate(components, model, validateOptions), [components, model, validateOptions]);
   if (!result.ok) return <>{fallback}</>;
   const byId = new Map<string, Component>(result.components.map((c) => [c.id, c]));
   const render = (id: string): ReactNode => {
@@ -226,7 +226,7 @@ export function MotionSurface({ components, model, fallback }: { components: unk
   return (
     <OrFlat flat={fallback}>
       <AuditProvider view={briefOfModel(model)}>
-        {onlyBrief ? render("root") : <section className="brief2 rui-surface">{render("root")}</section>}
+        {onlyBrief ? render("root") : <section className={`brief2 rui-surface${bare ? " rui-bare" : ""}`}>{render("root")}</section>}
       </AuditProvider>
     </OrFlat>
   );

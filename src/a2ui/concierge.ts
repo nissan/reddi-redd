@@ -163,7 +163,9 @@ function labelOf(o: { metric: string; note?: string }): string {
   if (!note || !o.metric.startsWith("pool_")) return metric;
   const after = note.includes(":") ? note.slice(note.indexOf(":") + 1) : note;
   const pool = after.split(/[,.](?:\s|$)/)[0]!.trim();
-  return pool ? `${metric}, ${pool}` : metric;
+  const label = pool ? `${metric}, ${pool}` : metric;
+  // The catalog caps a row label at 80 characters; a long pool note must not void the whole answer.
+  return label.length > 80 ? `${label.slice(0, 79)}…` : label;
 }
 
 /** The #111 evidence the post-quantum section draws on (same pattern as src/postQuantum.ts). */
@@ -228,6 +230,7 @@ function postQuantumDeeper(view: BriefView): Component[] {
   if (exposed) {
     out.push({ id: "hero", component: "ResultHero", figure: p(`/observations/${exposed.id}`), label: PQ_LABELS.pq_exposed_keys!, ...(fewest ? { status: fewest.coverage === "missing" ? `The fewest signatures that would exercise one of them is not determined on this run: the trace could not tell who signs for at least one control [${fewest.id}].` : `Fewest Ed25519 signatures that would exercise one of them: [${fewest.id}]` } : {}) });
   }
+  out.push(...deeperVisuals(POST_QUANTUM_ROLE, view));
   const glance = ["pq_verifiers_live", "team_pq_plan", "pq_exposed_keys_programs", "pq_min_forged_keys_programs"].flatMap(row);
   if (glance.length) out.push({ id: "glance", component: "StepTable", title: "At a glance", rows: glance });
 
@@ -289,6 +292,61 @@ function postQuantumDeeper(view: BriefView): Component[] {
   return out;
 }
 
+/** IDs of observations with this metric that hold a value, in brief order. */
+function present(view: BriefView, metric: string, unit?: string): string[] {
+  return Object.values(view.observations).filter((o) => o.metric === metric && o.coverage === "present" && (!unit || o.unit === unit)).map((o) => o.id);
+}
+const obsRef = (id: string) => p(`/observations/${id}`);
+
+/**
+ * The pictures a Go deeper answer opens with (#151): the catalog's visual components, bound to
+ * the stored observations of that section, so a reader sees the shape of the evidence before the
+ * sentences. Only what the brief has a value for is drawn; a section with nothing to draw gets none.
+ */
+export function deeperVisuals(role: Role, view: BriefView): Component[] {
+  const one = (metric: string, unit?: string) => present(view, metric, unit)[0];
+  const some = (metrics: string[]) => metrics.map((m) => one(m)).filter((x): x is string => Boolean(x));
+  const out: Component[] = [];
+  if (role === "market") {
+    const price = one("price", "USD");
+    const trend = some(["price_30d_start", "price_30d_end"]);
+    if (price) out.push({ id: "v_hero", component: "ResultHero", figure: obsRef(price), label: "Price on CoinGecko", ...(trend.length === 2 ? { trend: trend.map(obsRef) } : {}) } as Component);
+    const tiles = some(["market_cap", "volume_24h", "price_change_24h", "fully_diluted_valuation"]);
+    if (tiles.length) out.push({ id: "v_tiles", component: "FigureTiles", items: tiles.slice(0, 4).map(obsRef) } as Component);
+    // Each CoinGecko figure against an independent source (#99): how far apart they are.
+    const drift = Object.values(view.observations).filter((o) => o.id.startsWith("M") && /_drift_vs_/.test(o.metric) && o.coverage === "present").slice(0, 8);
+    if (drift.length) out.push({ id: "v_drift", component: "StepTable", title: "How far each figure is from an independent source", rows: drift.map((o) => ({ label: driftLabel(o.metric), figure: obsRef(o.id) })) } as Component);
+  } else if (role === "liquidity") {
+    const pools = present(view, "pool_reserve", "USD").slice(0, 12);
+    const total = one("returned_pools_reserve_total", "USD");
+    if (pools.length) out.push({ id: "v_pools", component: "PoolBars", items: pools.map(obsRef), ...(total ? { total: obsRef(total) } : {}) } as unknown as Component);
+    const flow = some(["pool_volume_24h", "pool_buys_24h", "pool_sells_24h", "pool_unique_traders_24h"]);
+    if (flow.length) out.push({ id: "v_flow", component: "FigureTiles", items: flow.slice(0, 4).map(obsRef) } as Component);
+  } else if (role === "safety") {
+    const auth = some(["mint_authority", "freeze_authority", "onchain_mint_authority", "onchain_freeze_authority"]).filter((id) => view.observations[id]?.unit === "authority");
+    if (auth.length) out.push({ id: "v_auth", component: "AuthorityChecks", items: auth.slice(0, 4).map(obsRef) } as unknown as Component);
+    const top10 = one("top10_holder_share");
+    const largest = one("largest_holder_share");
+    const holders = one("holder_count");
+    if (top10) out.push({ id: "v_holders", component: "HolderConcentration", top10: obsRef(top10), ...(largest ? { largest: obsRef(largest) } : {}), ...(holders ? { holders: obsRef(holders) } : {}) } as Component);
+    const score = one("gt_score", "score/100");
+    if (score) out.push({ id: "v_score", component: "ScoreGauge", score: obsRef(score), label: "GeckoTerminal indicator, not a verdict" } as unknown as Component);
+  } else if (role === POST_QUANTUM_ROLE) {
+    // Who holds each control, as the same checks the Safety answer uses: "not set" reads as renounced.
+    const controls = some(["control_mint_authority", "control_freeze_authority", "control_metadata_update_authority", "control_program_upgrade_authority"]).filter((id) => view.observations[id]?.unit === "authority");
+    if (controls.length) out.push({ id: "v_controls", component: "AuthorityChecks", items: controls.slice(0, 4).map(obsRef) } as unknown as Component);
+  }
+  return out;
+}
+
+/** "volume_24h_drift_vs_dexscreener" -> "24h volume vs DEX Screener". */
+function driftLabel(metric: string): string {
+  const [what, source] = metric.split("_drift_vs_");
+  const names: Record<string, string> = { jupiter: "Jupiter", dexscreener: "DEX Screener", solana_rpc: "Solana RPC", independent: "independent sources", jupiter_tokens: "Jupiter Tokens", coingecko: "CoinGecko" };
+  const thing = (what ?? metric).replace(/^volume_24h$/, "24h volume").replace(/^price_change_24h$/, "24h price change").replace(/_/g, " ");
+  return `${thing[0]!.toUpperCase()}${thing.slice(1)} vs ${names[source ?? ""] ?? (source ?? "").replace(/_/g, " ")}`;
+}
+
 /** Paid follow-ups on this topic (#144), each as its own audited section, newest last; the last three fit a surface. */
 function followUpParts(role: Role, view: BriefView): Component[] {
   const re = new RegExp(`^${role}-deeper-(\\d+)$`);
@@ -311,13 +369,18 @@ function deeperAnswer(role: Role, view: BriefView): Component[] {
   const cited = new Set(section.sentences.flatMap((x) => x.ids));
   // Pack observation IDs start with their role's letter (src/packs.ts); other sections have no pack of their own.
   const prefix = ANSWER_ROLES.has(role) ? role[0]!.toUpperCase() : null;
-  const unmentioned = Object.values(view.observations).filter((o) => prefix !== null && o.id.startsWith(prefix) && /^[A-Z]\d+$/.test(o.id) && !cited.has(o.id) && !/^unavailable/.test(o.exact) && !(view.sections.some((x) => x.role === POST_QUANTUM_ROLE) && PQ_METRIC.test(o.metric)));
+  const visuals = deeperVisuals(role, view);
+  // A figure already drawn above is not listed again as "not mentioned".
+  const drawn = new Set(JSON.stringify(visuals).match(/\/observations\/([A-Z]\d+)/g)?.map((m) => m.split("/").pop()!) ?? []);
+  const unmentioned = Object.values(view.observations).filter((o) => !drawn.has(o.id) && prefix !== null && o.id.startsWith(prefix) && /^[A-Z]\d+$/.test(o.id) && !cited.has(o.id) && !/^unavailable/.test(o.exact) && !(view.sections.some((x) => x.role === POST_QUANTUM_ROLE) && PQ_METRIC.test(o.metric)));
   const out: Component[] = [
-    { id: "msg", component: "Text", text: prefix ? `Everything the ${section.title} specialist wrote for this brief, each sentence checked against its evidence. Below it are the figures it was given but did not mention.` : `Everything this brief says about ${section.title.toLowerCase()}, each sentence checked against its evidence.` },
+    { id: "msg", component: "Text", text: prefix ? `Everything the ${section.title} specialist worked from for this brief: its evidence drawn as pictures, every sentence it wrote checked against that evidence, then the figures it was given but did not mention.` : `Everything this brief says about ${section.title.toLowerCase()}, each sentence checked against its evidence.` },
     ...(ANSWER_ROLES.has(role) && view.answers.some((a) => a.key === role) ? [{ id: "verdict", component: "VerdictCard", answer: p(`/answers/${role}`) } as Component] : []),
+    ...visuals,
     { id: "audit", component: "SentenceAudit", section: p(`/sections/${role}`) },
   ];
-  const pools = unmentioned.filter((o) => o.metric === "pool_reserve" && o.unit === "USD").slice(0, 12);
+  // Pools already drawn above are not drawn twice; the rest go in the table below.
+  const pools = visuals.some((c) => c.component === "PoolBars") ? [] : unmentioned.filter((o) => o.metric === "pool_reserve" && o.unit === "USD").slice(0, 12);
   if (pools.length) out.push({ id: "pools", component: "PoolBars", items: pools.map((o) => p(`/observations/${o.id}`)) });
   const more = unmentioned.filter((o) => !pools.includes(o)).slice(0, 12);
   if (more.length) out.push({ id: "unmentioned", component: "StepTable", title: "Given to the specialist, not mentioned", rows: more.map((o) => ({ label: labelOf(o), figure: p(`/observations/${o.id}`) })) });

@@ -3748,6 +3748,57 @@
         "planning/graph.json",
         "docs/issues/*"
       ]
+    },
+    {
+      "id": "2026-12-10-go-deeper-visuals",
+      "source": "Owner on 10 December 2026 (18:19 Sydney), relayed by the coordinator: validate every Go deeper A2UI answer, add visualisations where they make sense, and close the popover on a click outside it.",
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 151",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/151",
+      "owned_paths": [
+        "src/a2ui/concierge.ts",
+        "components/A2uiSurface.tsx",
+        "components/Concierge.tsx",
+        "components/motion/MotionSurface.tsx",
+        "test/a2ui.test.ts",
+        "planning/graph.json",
+        "planning/intake.json",
+        "docs/issues/*"
+      ],
+      "asks": [
+        {
+          "id": "validate-go-deeper",
+          "summary": "Validate the A2UI answer for every Go deeper topic."
+        },
+        {
+          "id": "go-deeper-visuals",
+          "summary": "Add visualisations where they make sense, to showcase A2UI."
+        },
+        {
+          "id": "outside-click-close",
+          "summary": "Close the Go deeper popover on a click outside it."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "validate-go-deeper",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/151",
+          "body_sha256": "35e9ff4e62bc89b9b16ab1d9473ff0caa864ca95b870fc88c6ba2cb97725580b"
+        },
+        {
+          "ask": "go-deeper-visuals",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/151",
+          "body_sha256": "35e9ff4e62bc89b9b16ab1d9473ff0caa864ca95b870fc88c6ba2cb97725580b"
+        },
+        {
+          "ask": "outside-click-close",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/151",
+          "body_sha256": "35e9ff4e62bc89b9b16ab1d9473ff0caa864ca95b870fc88c6ba2cb97725580b"
+        }
+      ]
     }
   ]
 }

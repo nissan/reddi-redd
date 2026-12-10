@@ -11,6 +11,7 @@ import { DEEPER } from "../src/a2ui/concierge.ts";
 import type { BriefView } from "../src/view.ts";
 import type { DeeperPublic } from "../src/deeper.ts";
 import { A2uiSurface } from "./A2uiSurface.tsx";
+import { useVizMode, VizToggle } from "./VizToggle.tsx";
 import "./concierge.css";
 
 type Role = (typeof DEEPER)[number]["role"];
@@ -143,6 +144,7 @@ function PaidAsk({ runId, role, deeper, onAsked, onChanged }: { runId: string; r
 
 export function Concierge({ view, target, deeper, onChanged }: { view: BriefView; target: { recorded: string } | { run: string }; deeper?: DeeperPublic | null; onChanged?: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [mode, setMode] = useVizMode();
   const opener = useRef<HTMLElement | null>(null);
   const [role, setRole] = useState<Role | null>(null);
   const [results, setResults] = useState<Partial<Record<Role, Result>>>({});
@@ -180,7 +182,18 @@ export function Concierge({ view, target, deeper, onChanged }: { view: BriefView
   const result = role ? results[role] : undefined;
 
   return (
-    <dialog ref={dialog} className="concierge" aria-labelledby="concierge-title" onClose={() => opener.current?.focus()}>
+    <dialog
+      ref={dialog}
+      className="concierge"
+      aria-labelledby="concierge-title"
+      onClose={() => opener.current?.focus()}
+      // A click on the backdrop lands on the dialog element itself, outside its box: close then (#151).
+      onClick={(e) => {
+        if (e.target !== dialog.current) return;
+        const r = dialog.current.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.current.close();
+      }}
+    >
       <div className="concierge-head">
         <div>
           <span className="kicker">Go deeper · A2UI 1.0</span>
@@ -188,6 +201,7 @@ export function Concierge({ view, target, deeper, onChanged }: { view: BriefView
           <p className="muted small">{role === "post-quantum"
             ? `Every control key the run traced, the post-quantum verifiers it checked, the issuer's and the network's plans and what CoinGecko News says, read from the stored run.${deeper?.status === "open" ? " This brief's Budget is still open, so you can also pay the Safety specialist for more." : " No specialist is hired again."}`
             : `Everything this specialist wrote and every figure it was given, read from the stored run and drawn from the brief's catalog of components.${deeper?.status === "open" ? " This brief's Budget is still open, so you can also pay the specialist for more." : " No specialist is hired again."}`}</p>
+          <VizToggle mode={mode} onChange={setMode} label="How this answer's visuals are drawn" />
         </div>
         <button type="button" className="concierge-close" onClick={() => dialog.current?.close()} aria-label="Close">×</button>
       </div>
@@ -199,7 +213,7 @@ export function Concierge({ view, target, deeper, onChanged }: { view: BriefView
         {result?.error && <p className="unverified">Could not load this: {result.error}</p>}
         {result?.answer && (
           <div className="turn-a">
-            <A2uiSurface messages={result.answer.messages} />
+            <A2uiSurface messages={result.answer.messages} mode={mode} />
             <details className="a2-raw">
               <summary>View A2UI messages ({result.answer.messages.length})</summary>
               <pre>{result.answer.messages.map((m) => JSON.stringify(m)).join("\n")}</pre>
