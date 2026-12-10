@@ -3317,13 +3317,13 @@
           "ask": "composing-animation",
           "disposition": "issue",
           "issue": "https://github.com/nissan/reddi-redd/issues/136",
-          "body_sha256": "13f2adff8f40dd8881c7263e4132a73b3556477560d171fea86f1c471c6606e0"
+          "body_sha256": "1a097f37e1e2f677036ddd445b3605c48f1dfb61f99422a835bb81f4ac128505"
         },
         {
           "ask": "plain-declines",
           "disposition": "issue",
           "issue": "https://github.com/nissan/reddi-redd/issues/136",
-          "body_sha256": "13f2adff8f40dd8881c7263e4132a73b3556477560d171fea86f1c471c6606e0"
+          "body_sha256": "1a097f37e1e2f677036ddd445b3605c48f1dfb61f99422a835bb81f4ac128505"
         }
       ],
       "state": "working",
