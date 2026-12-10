@@ -307,5 +307,5 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .kx-caveat { max-width: none; margin-top: 8px; }
 /* Ride + Assemble (#126): the live ride hands off to the rendered assembly through a short flash. */
 .hybrid { position: relative; }
-.hybrid-preload { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+.hybrid-assemble.is-held { position: absolute; inset: 0 0 auto 0; pointer-events: none; }
 .hybrid-flash { position: absolute; inset: 0; z-index: 40; pointer-events: none; background: radial-gradient(circle at 50% 50%, #fff 0%, rgba(214, 200, 255, 0.95) 35%, rgba(11, 14, 26, 0.92) 100%); }

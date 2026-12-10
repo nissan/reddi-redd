@@ -1,14 +1,15 @@
 "use client";
 /**
- * Ride + Assemble (#126): the first part is live, code-driven motion (Ride the beam, riding each hop of
+ * "Ride the beam" (#126, formerly "Ride + Assemble"): the first part is live, code-driven motion (Ride the beam, riding each hop of
  * this run with its data packet); once the brief reaches the browser, a short flash hands off to the
- * pre-rendered robot assembly, so the run reads as one custom animation. The assembly clips are loaded
- * while the ride plays, so the hand-off does not wait on the network.
+ * pre-rendered robot assembly, so the run reads as one custom animation. The assembly stage is mounted,
+ * hidden and held on its first frame for the whole ride, so the hand-off reveals a picture that is already
+ * decoded: no dark moment under the flash.
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { AssembleStage } from "./AssembleStage.tsx";
-import { CLIPS, HANDOFF_MS, handoffDue } from "../lib/client/assemble.ts";
+import { HANDOFF_MS, handoffDue } from "../lib/client/assemble.ts";
 import type { FlowState, Hop } from "../lib/client/flow.ts";
 import type { Stamped } from "../src/events.ts";
 
@@ -35,20 +36,18 @@ export function HybridStage({ ride, ...props }: Props) {
   }, [due]);
   return (
     <div className="hybrid" data-phase={handedOff ? "assemble" : "ride"}>
-      {handedOff ? (
-        <motion.div className="hybrid-assemble" initial={{ opacity: 0, scale: 1.06 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.7, ease: "easeOut" }}>
-          <AssembleStage {...props} from="assemble" />
-        </motion.div>
-      ) : (
-        ride
-      )}
-      {/* Warm the assembly clips while the ride plays. */}
-      {!handedOff && (
-        <div className="hybrid-preload" aria-hidden="true">
-          <video src={CLIPS.assemble.src} preload="auto" muted playsInline />
-          <video src={CLIPS.hero.src} preload="auto" muted playsInline />
-        </div>
-      )}
+      {!handedOff && ride}
+      {/* Shown at full opacity the moment the flash peaks, so the flash fades straight onto the robot. */}
+      <motion.div
+        className={`hybrid-assemble${handedOff ? "" : " is-held"}`}
+        aria-hidden={handedOff ? undefined : true}
+        inert={!handedOff}
+        initial={false}
+        animate={handedOff ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 1.06 }}
+        transition={handedOff ? { opacity: { duration: 0 }, scale: { duration: 0.9, ease: "easeOut" } } : { duration: 0 }}
+      >
+        <AssembleStage {...props} from="assemble" hold={!handedOff} />
+      </motion.div>
       <AnimatePresence>
         {due && !handedOff && (
           <motion.div

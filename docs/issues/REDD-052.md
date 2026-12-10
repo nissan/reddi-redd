@@ -1,69 +1,56 @@
-# [REDD-052] 3D / Motion view of the brief visuals, with a Traditional (2D) tab for print
+# [REDD-052] Three flow views (2D, 3D, Ride the beam), 3D and 1x replay by default
 
-[GitHub issue #133](https://github.com/nissan/reddi-redd/issues/133) · Generated from the versioned issue readback.
+[GitHub issue #138](https://github.com/nissan/reddi-redd/issues/138) · Generated from the versioned issue readback.
 
 ## Founding hypothesis
-Supports H1 in #1. The brief's visuals (#89: ResultHero, FigureTiles, PoolBars, HolderConcentration, AuthorityChecks, ScoreGauge) are flat bars and numbers. A due-diligence report can be fact-driven without being dull: giving the same cited figures depth and motion on screen makes the brief more engaging for judges, while a flat view stays available for reading and printing. Because only the renderers change, every figure stays bound to the same cited observation and no stored brief changes.
+Supports H1 in #1. Five flow tabs split one story across views that judges have to compare; the combined ride-then-assemble view (#126) is the strongest of them. Three tabs (2D, 3D, and the combined view as "Ride the beam"), a 3D default and a 1x replay default make a run quicker to watch and easier to understand.
 
 ## User story
-As a reader of a brief on screen, I want its visuals to have depth and motion, with a tab back to the traditional flat view, so the report is engaging to look at but still easy to print.
+As a judge opening a run, I want a short choice of views with a sensible default and a replay that does not drag, so I can watch a whole run without hunting for the right tab or waiting.
 
 ## Use case · UC-052
-1. Owner asked (10 Dec 2026, 14:44 Sydney): "could our visualisations be more 3d and motion oriented too? we could do tabs on top of them for traditional view (2d) as well so if a user wants to print it they have those as well. We just feel like the DD report doesnt have to be totally boring just because it is fact driven"
-2. Above the brief's visuals, two tabs: "3D / Motion" and "Traditional (2D)". The choice applies to every visual in the brief and is remembered in the browser.
-3. Default on screen is 3D / Motion. A reader who prefers reduced motion gets Traditional (2D) by default; if they pick 3D they see depth without animation.
-4. 3D / Motion renderers for the catalog's glance components: pools as extruded bars on a tilted floor that grow in; holder concentration as a tilted ring chart that turns into place; the score as a dial whose needle sweeps to its value; figure tiles and authority badges as cards that flip in; the hero figure and its trend with depth. Animations play once when the visual scrolls into view.
-5. Every figure shown in 3D is the same observation, with the same citation chip, as in 2D. No figure is counted up or interpolated on screen: values appear at their exact cited value.
-6. Print always uses Traditional (2D), whatever tab is picked.
-7. Renderer-only: the A2UI catalog data, validation and the stored brief are unchanged, so no report version bump and no sample re-run. A component that fails to draw in 3D falls back to its 2D renderer.
-8. Phones: CSS 3D transforms only (no extra WebGL contexts beside the flow view), no idle looping animation.
+1. Owner asked (10 Dec 2026, 15:10 Sydney): "we should also remove "Ride the beam" and "Assemble" and rename "Ride + Assemble" to "Ride the beam" and use that one alone together with 2D and 3D tabs. Default to 3D view for pages"
+2. Owner asked (10 Dec 2026, 15:11 Sydney): "Default to 1x playback, because it seems like 1/5X is pretty long now. we should look at the average times and reconsider if 1/5X is too slow now and should use different intervals and a new default speed"
+3. Owner chose (10 Dec 2026, card): fix the remaining blank under the hand-off flash.
+4. The flow offers three views: 2D, 3D, Ride the beam. Ride the beam is the former Ride + Assemble (ride each hop, then hand off to the robot assembly and hero clip). The separate ride-only and Assemble-only views are removed.
+5. 3D is the default wherever 3D can run, phones included. Reduced motion or no WebGL: 2D only, no toggle.
+6. The assembly stage is mounted, hidden and held on its first frame for the whole ride, so the hand-off flash fades onto a decoded picture with no dark moment.
+7. Replay defaults to 1x. Speed steps are 1x, 1/2x, 1/4x, chosen from measured replay lengths of current runs.
 
 ## Acceptance scenarios · draft for human confirmation
 ```gherkin
-Feature: 3D / Motion view of the brief's visuals
+Feature: Three flow views and a 1x replay
 
   @SC-052-01
-  Scenario: 3D by default on screen
-    Given a finished brief with visuals and no stored view choice
-    When a reader without a reduced-motion preference opens it
-    Then the "3D / Motion" tab is selected and the visuals are drawn with depth
+  Scenario: Three views, 3D first
+    Given a run page in a browser with WebGL and no reduced-motion preference
+    When the page opens
+    Then the flow toggle shows exactly "2D", "3D" and "Ride the beam"
+    And "3D" is selected
 
   @SC-052-02
-  Scenario: Switch to the traditional view
-    Given the brief in 3D / Motion
-    When the reader picks "Traditional (2D)"
-    Then the visuals are the flat catalog renderers, and the choice is kept on the next visit
+  Scenario: Ride the beam ends on the robot without a dark frame
+    Given a finished run
+    When the viewer picks "Ride the beam"
+    Then the run replays with the live ride until the brief reaches the browser
+    And the flash hands off to an assembly video that already has a decoded frame
+    And "Report ready" appears only with the hero clip
 
   @SC-052-03
-  Scenario: Same evidence in both views
-    Given a brief's glance components
-    Then every figure in the 3D view shows the same cited value and citation chip as the 2D view
-
-  @SC-052-04
-  Scenario: Print is 2D
-    Given the brief in 3D / Motion
-    When it is printed
-    Then the printout shows the Traditional (2D) visuals and no tabs
-
-  @SC-052-05
-  Scenario: Reduced motion
-    Given a reader who prefers reduced motion and no stored choice
-    Then Traditional (2D) is selected, and picking 3D shows depth without animation
+  Scenario: Replay at 1x by default
+    Given a finished run
+    When the viewer presses Replay without changing the speed
+    Then the replay runs at 1x
+    And the speed choices are 1x, 1/2x and 1/4x
 ```
 
-## Plan → Design → Build → Review → Deploy → Verify
-- [x] **Plan** · Owner ask 10 Dec. Renderer-only; builds on PR 131.
-- [ ] **Design** · A motion registry in reddi-redd overrides six glance renderers on the same validated catalog data; 2D renderer kept beside each for print.
-- [ ] **Build** · Tabs, motion renderers, print CSS, unit tests for view choice and geometry.
-- [ ] **Review** · Desktop and phone screenshots, print emulation, reduced motion, build and checks.
-- [ ] **Deploy** · Merge on owner's go; Vercel production.
-- [ ] **Verify** · Owner's browser.
-
 ## Status
-Readiness: Ready — owner ask 10 Dec; scenarios draft for human confirmation. Follows #89 (closed) and #117 (PR 131).
+Readiness: Ready — owner asks 10 Dec; scenarios draft for human confirmation. Follows #126 (PR 129, PR 132).
+
+## Proof
+Unit tests and build; headless Chromium frame probe on a fixture run (blank frames counted per animation frame); measured replay totals for six stored production runs at each speed.
 
 [Delivery tracker](https://github.com/nissan/reddi-redd/issues/1)
-
 
 ---
 _Generated by [Claude Code](https://claude.ai/code)_
