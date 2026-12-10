@@ -3112,6 +3112,59 @@
         "planning/graph.json",
         "docs/issues/*"
       ]
+    },
+    {
+      "id": "2026-12-10-hybrid-landing",
+      "source": "Live check of #126 on production (10 Dec 14:40 Sydney): the ride's own \"Report ready\" link shows for ~1.2 s during the hand-off flash, before the finished robot. Owner asked to merge all when ready; this is the follow-up fix within SC-051-02.",
+      "asks": [
+        {
+          "id": "hybrid-landing",
+          "summary": "In Ride + Assemble, show \"Report ready\" only on the finished robot, not during the hand-off flash."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "hybrid-landing",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/126",
+          "body_sha256": "d70350e759aee799c6554fcd1e6c5b48934d4745d2e9282d7ab0d21d20be3f57"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 126 follow-up",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/126",
+      "owned_paths": [
+        "components/FlowScene.tsx",
+        "components/FlowStage.tsx",
+        "planning/intake.json"
+      ]
+    },
+    {
+      "id": "2026-12-10-assemble-seamless",
+      "source": "Owner on 10 December 2026 (14:35 Sydney): \"there is a slight flicker just before the final assembly and the come forward with the robot\"",
+      "asks": [
+        {
+          "id": "assemble-seamless",
+          "summary": "Remove the flicker where the assembly clip hands over to the power-up clip (video element reloading between files)."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "assemble-seamless",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/120",
+          "body_sha256": "dd44584749e25953bd73673e02a4dc5aed2c4e9e72f33b8ace290d2e1d05df6b"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 120 follow-up",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/120",
+      "owned_paths": [
+        "components/AssembleStage.tsx",
+        "lib/client/assemble.ts",
+        "app/globals.css",
+        "planning/intake.json"
+      ]
     }
   ]
 }

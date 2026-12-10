@@ -53,7 +53,7 @@ export function clipFor(s: FlowState): Clip {
   return "core";
 }
 
-const ORDER: Clip[] = ["core", "assemble", "hero"];
+export const ORDER: readonly Clip[] = ["core", "assemble", "hero"];
 
 /**
  * The clip to show next, given what is showing: never goes backwards, never skips the assembly,

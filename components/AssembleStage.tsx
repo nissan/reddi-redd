@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { LOGO, SPECIALIST, explain, type FlowState, type Hop } from "../lib/client/flow.ts";
-import { CLIPS, PARTS, PART_LABEL, clipFor, dockState, nextClip, type Clip } from "../lib/client/assemble.ts";
+import { CLIPS, ORDER, PARTS, PART_LABEL, clipFor, dockState, nextClip, type Clip } from "../lib/client/assemble.ts";
 import type { Stamped } from "../src/events.ts";
 
 type Props = {
@@ -41,18 +41,31 @@ export function AssembleStage({ state, current, animKey, event, onReadBrief, fro
     if (animKey < lastKey.current) {
       setClip(from);
       setEnded(false);
+      setBelow(null);
+      const v = videos.current[from];
+      if (v) {
+        v.currentTime = 0;
+        v.play().catch(() => undefined);
+      }
     }
     lastKey.current = animKey;
   }, [animKey, from]);
-  const video = useRef<HTMLVideoElement>(null);
+  // One <video> per clip, stacked and loaded up front (#126 follow-up): switching clips shows an
+  // element that is already decoded instead of reloading one, so there is no blank frame between
+  // the assembly and the power-up. The clip that just ended stays underneath until the next one paints.
+  const videos = useRef<Partial<Record<Clip, HTMLVideoElement | null>>>({});
   const [missing, setMissing] = useState(false);
-  const spec = CLIPS[clip];
+  const [below, setBelow] = useState<Clip | null>(null);
+  const shown = useRef<Clip>(clip);
   useEffect(() => {
-    const v = video.current;
+    const v = videos.current[clip];
+    if (shown.current !== clip) setBelow(shown.current);
+    shown.current = clip;
     if (!v) return;
-    v.load();
+    v.currentTime = 0;
     v.play().catch(() => undefined);
-  }, [spec.src]);
+  }, [clip]);
+  const stack = ORDER.slice(ORDER.indexOf(from));
 
   const caption = event ? explain(event, state) : null;
   // Opened straight on the assembly (Ride + Assemble), the report link waits for the finished robot.
@@ -63,23 +76,29 @@ export function AssembleStage({ state, current, animKey, event, onReadBrief, fro
     <div className="assemble">
       <div className="assemble-screen">
         {!missing ? (
-          <video
-            ref={video}
-            className="assemble-video"
-            src={spec.src}
-            poster={spec.poster}
-            muted
-            playsInline
-            autoPlay
-            preload="auto"
-            data-clip={clip}
-            onEnded={() => setEnded(true)}
-            loop={spec.loop}
-            onError={() => setMissing(true)}
-            aria-hidden="true"
-          />
+          stack.map((c) => (
+            <video
+              key={c}
+              ref={(el) => {
+                videos.current[c] = el;
+              }}
+              className={`assemble-video${c === clip ? " is-on" : c === below ? " is-below" : ""}`}
+              src={CLIPS[c].src}
+              poster={c === from ? CLIPS[c].poster : undefined}
+              muted
+              playsInline
+              autoPlay={c === clip}
+              preload="auto"
+              {...(c === clip ? { "data-clip": clip } : {})}
+              onEnded={() => c === clip && setEnded(true)}
+              onPlaying={() => c === clip && setBelow(null)}
+              loop={CLIPS[c].loop}
+              onError={() => setMissing(true)}
+              aria-hidden="true"
+            />
+          ))
         ) : (
-          <div className="assemble-video assemble-fallback" aria-hidden="true" />
+          <div className="assemble-video assemble-fallback is-on" aria-hidden="true" />
         )}
         <div className={`assemble-hud${landed ? " assemble-done" : ""}`}>
           <AnimatePresence mode="wait">
