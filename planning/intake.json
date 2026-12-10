@@ -2559,6 +2559,39 @@
         "public/video/assemble/*",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-10-soundtrack-every-view",
+      "source": "Owner on 10 December 2026 (12:17 Sydney) asked for sound on and off on the 2D, 3D and Ride the beam tabs as well, and to switch between soundtracks, since the sound no longer correlates with the Assemble video.",
+      "asks": [
+        {
+          "id": "soundtrack-every-view",
+          "summary": "One opt-in sound control in every flow view (2D, 3D, Ride the beam, Assemble) with a picker for the owner-supplied soundtracks."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "soundtrack-every-view",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/109",
+          "body_sha256": "a01755d51f2dbfb3c771dde3e7ee710394a49a94d51005ef7baae8b222daa56c"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, on the owner's MacBook for the ReddiREDD project thread), builder for issue 109",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/109",
+      "owned_paths": [
+        "components/FlowStage.tsx",
+        "components/SoundControl.tsx",
+        "lib/client/soundtrack.ts",
+        "lib/client/assemble.ts",
+        "app/globals.css",
+        "public/audio/*",
+        "test/soundtrack.test.ts",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/*"
+      ]
     }
   ]
 }

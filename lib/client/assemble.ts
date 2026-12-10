@@ -68,7 +68,7 @@ export function nextClip(showing: Clip, want: Clip, showingEnded: boolean): Clip
 }
 
 /**
- * Video files, rendered once and served from public/ (no audio track; the music is separate and opt-in).
+ * Video files, rendered once and served from public/ (no audio track; the music is separate and opt-in, see soundtrack.ts).
  * core: rtwin1 Wan 2.2 image-to-video, ping-pong looped. assemble: Runway Seedance 2.5, first frame = bare
  * core, last frame = assembled robot. hero: Runway Gen-4.5 from the assembled robot.
  */
@@ -77,6 +77,3 @@ export const CLIPS: Record<Clip, { src: string; poster: string; loop: boolean }>
   assemble: { src: "/video/assemble/assemble.mp4", poster: "/video/assemble/assemble.jpg", loop: false },
   hero: { src: "/video/assemble/hero.mp4", poster: "/video/assemble/hero.jpg", loop: false },
 };
-
-/** The owner-supplied track for the Assemble view (#106); the sound toggle stays hidden until it exists. */
-export const ASSEMBLE_TRACK = "/audio/assemble.mp3";
