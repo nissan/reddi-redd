@@ -3618,6 +3618,38 @@
           "body_sha256": "eb7ed2ec8f9ebcd1e869378c113916b82805846e5a5e138a4b0eee9d39582739"
         }
       ]
+    },
+    {
+      "id": "2026-12-10-brief-visuals-3d",
+      "source": "Owner on 10 December 2026 (14:44 Sydney): \"could our visualisations be more 3d and motion oriented too? we could do tabs on top of them for traditional view (2d) as well so if a user wants to print it they have those as well. We just feel like the DD report doesnt have to be totally boring just because it is fact driven\"",
+      "asks": [
+        {
+          "id": "brief-visuals-3d",
+          "summary": "Give the brief's visuals a 3D / Motion view, with a Traditional (2D) tab that print always uses."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "brief-visuals-3d",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/133",
+          "body_sha256": "9a562fda8fea3ef42e2d155fd233f74a81690a47d156f3ffbf5d501f759b601e"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 133",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/133",
+      "owned_paths": [
+        "components/BriefView.tsx",
+        "components/motion/*",
+        "lib/client/vizMode.ts",
+        "test/vizMode.test.ts",
+        "app/motion.css",
+        "app/layout.tsx",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/*"
+      ]
     }
   ]
 }
