@@ -3677,6 +3677,7 @@
         "components/PqVisuals.tsx",
         "lib/client/vizMode.ts",
         "test/vizMode.test.ts",
+        "test/pq-viz.test.ts",
         "app/globals.css",
         "planning/intake.json",
         "planning/graph.json",
