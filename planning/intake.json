@@ -2913,6 +2913,31 @@
       ]
     },
     {
+      "id": "2026-12-10-pq-verify-round-3",
+      "source": "Owner chose 'Merge PR 119' on 10 December 2026 (13:53 Sydney); PR 119 merged as c0ec13a. Production run 29c5f66b: the Squads v3 row now resolves (local XsDo trace, 4 of 6), but the Safety provider answered HTTP 502 'the model's answer was not JSON' on both tries. provider-kit 0.5.0 aborts the upstream request after its default 120 s timeoutMs, and an abort while reading the body surfaces as that message; a 16000-token answer at about 105 tokens/s takes about 150 s.",
+      "asks": [
+        {
+          "id": "safety-upstream-timeout",
+          "summary": "Give the devnet Safety provider's upstream call 270 s (inside the 300 s function limit) so a long answer is not cut off."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "safety-upstream-timeout",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/111",
+          "body_sha256": "eabeb2a9437ac65898a4883f1804b75f7c5673c2f522d5c3fd0e70a4fc835ee3"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 111",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/111",
+      "owned_paths": [
+        "providers/config/safety.devnet.json",
+        "planning/intake.json"
+      ]
+    },
+    {
       "id": "2026-12-10-assemble-continuity",
       "source": "Owner on 10 December 2026 (14:01 Sydney), on the merged Assemble bridge (PR 121): \"in the new video this piece disappears later when you bring in the arms\". Issue 120 reopened.",
       "asks": [
