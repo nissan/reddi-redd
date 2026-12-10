@@ -2938,6 +2938,64 @@
       ]
     },
     {
+      "id": "2026-12-10-assemble-continuity",
+      "source": "Owner on 10 December 2026 (14:01 Sydney), on the merged Assemble bridge (PR 121): \"in the new video this piece disappears later when you bring in the arms\". Issue 120 reopened.",
+      "asks": [
+        {
+          "id": "assemble-continuity",
+          "summary": "Keep the pink and teal shoulder pieces attached through the Assemble bridge; parts stay on once docked."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "assemble-continuity",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/120",
+          "body_sha256": "dd44584749e25953bd73673e02a4dc5aed2c4e9e72f33b8ace290d2e1d05df6b"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, on the owner's MacBook for the ReddiREDD project thread), builder for issue 120",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/120",
+      "owned_paths": [
+        "public/video/assemble/assemble.mp4",
+        "public/video/assemble/assemble.jpg",
+        "lib/client/assemble.ts",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/*"
+      ]
+    },
+    {
+      "id": "2026-12-10-coingecko-coverage-live",
+      "source": "Owner on 10 December 2026 (13:49 Sydney) said go for the live check of the CoinGecko additions. The production JUP brief ef03077f (fb16cfe) showed the busiest venue taken from a ticker list that includes flagged tickers, and the Safety prompt line for the new metrics was still pending behind the post-quantum change.",
+      "asks": [
+        {
+          "id": "coingecko-live-followup",
+          "summary": "Fix what the first live run of the CoinGecko additions showed, and add the pending Safety prompt line for the new safety metrics."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "coingecko-live-followup",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/113",
+          "body_sha256": "ffdff7723727033b7d8b1aaa1ae1177c7890e4eac3ee5e046e5384a5d4696efe"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud sandbox for the ReddiREDD project thread), builder for issue 113",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/113",
+      "owned_paths": [
+        "src/packs.ts",
+        "scripts/fixtures/make_coingecko.py",
+        "fixtures/coingecko/*",
+        "test/coverage.test.ts",
+        "providers/config/safety.*.json",
+        "planning/intake.json"
+      ]
+    },
+    {
       "id": "2026-12-10-sound-playlist",
       "source": "Owner on 10 December 2026 (14:07 Sydney): \"In the app if the sound is on and it finishes one song it shouldnt repeat it should go into the next song in the list and cycle thru that way\"",
       "asks": [

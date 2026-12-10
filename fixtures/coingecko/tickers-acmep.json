@@ -5,6 +5,20 @@
    "base": "ACME",
    "target": "USDT",
    "market": {
+    "name": "WashEx",
+    "identifier": "washex"
+   },
+   "converted_volume": {
+    "usd": 2000000
+   },
+   "bid_ask_spread_percentage": 6.3,
+   "is_anomaly": true,
+   "is_stale": false
+  },
+  {
+   "base": "ACME",
+   "target": "USDT",
+   "market": {
     "name": "Synthex",
     "identifier": "synthex"
    },

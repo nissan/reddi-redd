@@ -91,10 +91,10 @@ test("SC-048-03: new Analyst endpoints become cited observations", async () => {
   assert.equal(val(m, "largest_locked_wallet"), "Acme Treasury");
   assert.equal(val(m, "largest_locked_wallet_share"), 45);
   assert.equal(val(m, "locked_wallet_anomalies"), 1);
-  assert.equal(val(m, "ticker_venues"), 2);
-  assert.equal(val(m, "top_venue"), "Synthex");
-  assert.equal(val(m, "top_venue_volume_share"), 50);
-  assert.equal(val(m, "stale_or_anomalous_tickers"), 1);
+  assert.equal(val(m, "ticker_venues"), 3);
+  assert.equal(val(m, "top_venue"), "Synthex", "an anomalous ticker is never named the busiest venue");
+  assert.equal(val(m, "top_venue_volume_share"), 60, "flagged tickers are left out of the volume share");
+  assert.equal(val(m, "stale_or_anomalous_tickers"), 2);
   assert.match(String(val(m, "coingecko_insights")), /treasury proposal passes/);
   assert.match(String(val(m, "coingecko_insights")), /withheld/, "an insight that reads like an instruction is withheld");
   assert.equal(val(m, "fear_and_greed"), 44);
