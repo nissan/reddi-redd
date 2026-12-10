@@ -3,6 +3,7 @@ import { RUN_LIFETIME_MS, store } from "../../../../lib/server/store.ts";
 import { buildView, crossCheckView, keyExposureView } from "../../../../src/view.ts";
 import { deliveredEvent } from "../../../../src/delivery.ts";
 import { ruleGlance, type GlanceSpec } from "../../../../src/a2ui/glance.ts";
+import { addedSince, CURRENT_REPORT_VERSION, isLatest, isStockRun } from "../../../../src/reportVersion.ts";
 
 export const runtime = "nodejs";
 
@@ -27,10 +28,27 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const composing = run.status === "done" && !stored && Date.now() - Date.parse(run.createdAt) < RUN_LIFETIME_MS;
   const glance: GlanceSpec | null = view ? (stored ?? { source: "rules", components: ruleGlance(view), ...(composing ? { pending: true } : {}) }) : null;
   if (run.status === "running") return NextResponse.json({ run: { ...rest, view, crossCheck, keyExposure }, events: await store().events(id, after) });
+  const version = await versionInfo(run);
   // A finished run's stream ends with the hand-off of the brief UI to this browser (#87),
   // derived here from what is being served, never stored.
   const all = await store().events(id, 0);
   const delivered = deliveredEvent(all, view, Boolean(run.briefMarkdown));
   const events = [...all, ...(delivered ? [delivered] : [])].filter((e) => e.seq > after);
-  return NextResponse.json({ run: { ...rest, view, glance, crossCheck, keyExposure }, events });
+  return NextResponse.json({ run: { ...rest, view, glance, crossCheck, keyExposure, version }, events });
+}
+
+/**
+ * The report version of a finished brief (#117): whether it is the latest, what the latest adds,
+ * and the newest latest-version brief of the same token and mode, which an older page links to.
+ */
+async function versionInfo(run: NonNullable<Awaited<ReturnType<ReturnType<typeof store>["get"]>>>) {
+  if (run.reportVersion === null || !run.mint || isStockRun(run.mint)) return null;
+  const latest = isLatest(run.reportVersion) ? undefined : await store().latestBrief(run.mint, run.mode).catch(() => undefined);
+  const newer = latest && latest.id !== run.id && isLatest(latest.reportVersion) ? { id: latest.id, createdAt: latest.createdAt } : null;
+  return {
+    reportVersion: run.reportVersion,
+    latestVersion: CURRENT_REPORT_VERSION,
+    adds: addedSince(run.reportVersion).map((v) => v.adds),
+    newer,
+  };
 }

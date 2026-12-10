@@ -1,3 +1,5 @@
+import { isLatest } from "../src/reportVersion.ts";
+
 /**
  * The examples gallery on the home page (issue #59): finished briefs a judge can
  * open in one tap before starting a run of their own. Pure, so it is tested
@@ -13,6 +15,8 @@ export interface StoredRun {
   mint: string | null;
   briefMarkdown: string | null;
   chargedUsdc: string;
+  /** Report version (#117); absent or null where unknown. */
+  reportVersion?: number | null;
 }
 
 export interface Example {
@@ -24,6 +28,7 @@ export interface Example {
   chargedUsdc: string;
   createdAt: string;
   pinned: boolean;
+  reportVersion: number | null;
 }
 
 /** A brief is complete when every section has an answer and no specialist or composer failed outright. */
@@ -54,9 +59,12 @@ function title(markdown: string, fallback: string): string {
 /**
  * Pinned run ids first (in the order given), then the newest complete paid run
  * per token, then synthetic ones, up to `limit`. Incomplete or unfinished runs never show.
+ * Latest-version briefs (#117) come first in each group, and a pinned brief that is
+ * older than the latest version gives way to the newest latest-version brief of its token.
  */
 export function pickExamples(runs: StoredRun[], pinned: string[], limit = 4): Example[] {
   const usable = runs.filter((r) => r.status === "done" && r.briefMarkdown && complete(r.briefMarkdown));
+  const latest = (r: StoredRun) => isLatest(r.reportVersion ?? null);
   const byId = new Map(usable.map((r) => [r.id, r]));
   const out: StoredRun[] = [];
   const seen = new Set<string>();
@@ -67,10 +75,14 @@ export function pickExamples(runs: StoredRun[], pinned: string[], limit = 4): Ex
     seen.add(key);
     out.push(r);
   };
-  for (const id of pinned) add(byId.get(id));
   const newest = [...usable].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  for (const id of pinned) {
+    const r = byId.get(id);
+    add(r && !latest(r) ? newest.find((x) => latest(x) && x.mode === r.mode && (x.mint ?? x.query) === (r.mint ?? r.query)) ?? r : r);
+  }
   // Fully clean briefs first, then ones where the checker caught the summary.
   const clean = (r: StoredRun) => !/^- _Summary withheld: /m.test(r.briefMarkdown!);
+  for (const r of newest) if (r.mode === "live" && clean(r) && latest(r)) add(r);
   for (const r of newest) if (r.mode === "live" && clean(r)) add(r);
   for (const r of newest) if (r.mode === "live") add(r);
   for (const r of newest) if (r.mode === "fixture") add(r);
@@ -83,6 +95,7 @@ export function pickExamples(runs: StoredRun[], pinned: string[], limit = 4): Ex
     chargedUsdc: r.chargedUsdc,
     createdAt: r.createdAt,
     pinned: pin.has(r.id),
+    reportVersion: r.reportVersion ?? null,
   }));
 }
 
