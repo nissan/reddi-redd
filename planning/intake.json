@@ -2592,6 +2592,88 @@
         "planning/graph.json",
         "docs/issues/*"
       ]
+    },
+    {
+      "id": "2026-12-10-post-quantum-exposure",
+      "source": "Owner on 10 December 2026 (12:41 Sydney) asked whether the due diligence takes into account the post-quantum vulnerabilities announced in the last few days, and for a way to identify Solana tokens' risk to post-quantum attacks, directly and through their multisig account holders or update mechanisms. Follow-up on 10 December 2026 (12:50 Sydney) with the table of schemes Solana will support: research how to check for them in the due diligence, and web-search each token team's post-quantum roadmap. Further follow-up (12:56 Sydney): where possible, see how the CoinGecko API can help here as well.",
+      "asks": [
+        {
+          "id": "pq-status-question",
+          "summary": "Answer whether the current due diligence checks post-quantum risk and summarise this week's announcements with sources."
+        },
+        {
+          "id": "pq-exposure-check",
+          "summary": "Trace every key that controls a Solana token, directly and through multisigs and upgrade authorities, and report its post-quantum exposure as cited Safety evidence."
+        },
+        {
+          "id": "pq-schemes-and-team-plans",
+          "summary": "Detect control keys that sign through Falcon-512, ML-DSA-44, Winternitz, XMSS or MAYO-2 verifiers, and add a cited, dated register of each token team's published post-quantum plans."
+        },
+        {
+          "id": "pq-coingecko",
+          "summary": "Use the CoinGecko API (News, Insights, coin links) as cited evidence for post-quantum plans and team channels."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "pq-status-question",
+          "disposition": "informational",
+          "reason": "Answered in the project thread on 10 Dec with sources; status enquiry needs no ticket."
+        },
+        {
+          "ask": "pq-exposure-check",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/111",
+          "body_sha256": "eabeb2a9437ac65898a4883f1804b75f7c5673c2f522d5c3fd0e70a4fc835ee3"
+        },
+        {
+          "ask": "pq-schemes-and-team-plans",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/111",
+          "body_sha256": "eabeb2a9437ac65898a4883f1804b75f7c5673c2f522d5c3fd0e70a4fc835ee3"
+        },
+        {
+          "ask": "pq-coingecko",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/111",
+          "body_sha256": "eabeb2a9437ac65898a4883f1804b75f7c5673c2f522d5c3fd0e70a4fc835ee3"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 111",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/111",
+      "owned_paths": [
+        "src/verify/keys.ts",
+        "src/packs.ts",
+        "src/run.ts",
+        "src/brief.ts",
+        "src/specialists/fixture.ts",
+        "components/KeyExposurePanel.tsx",
+        "components/BriefView.tsx",
+        "lib/server/runs.ts",
+        "lib/server/config.ts",
+        "src/cli/demo.ts",
+        "providers/config/safety.devnet.json",
+        "providers/config/safety.mainnet.json",
+        "fixtures/keys/*",
+        "test/keys.test.ts",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/*",
+        "src/verify/pq.ts",
+        "src/verify/sources.ts",
+        "src/view.ts",
+        "src/events.ts",
+        "components/EventList.tsx",
+        "lib/client/flow.ts",
+        "app/globals.css",
+        "scripts/record-keys.mts",
+        "test/chain-model.ts",
+        "test/crosscheck.test.ts",
+        "fixtures/crosscheck/*",
+        "app/runs/*",
+        "app/api/runs/*"
+      ]
     }
   ]
 }

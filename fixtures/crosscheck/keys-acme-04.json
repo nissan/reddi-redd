@@ -1,0 +1,12 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": [
+    {
+      "signature": "SyntheticAcmeVaultTx1111111111111111111111111111111111111111111111111111111111",
+      "slot": 389999000,
+      "err": null,
+      "blockTime": 1765300000
+    }
+  ]
+}

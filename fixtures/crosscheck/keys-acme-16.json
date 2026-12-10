@@ -1,0 +1,54 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "context": {
+      "slot": 390000000
+    },
+    "value": {
+      "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      "executable": false,
+      "lamports": 1461600,
+      "data": {
+        "parsed": {
+          "type": "mint",
+          "info": {
+            "decimals": 6,
+            "isInitialized": true,
+            "supply": "1000000000000000",
+            "mintAuthority": "5EJSC29pGfb2y7N2yLywujMYVxQuAa8gz1Bak9xmXp3b",
+            "freezeAuthority": null,
+            "extensions": [
+              {
+                "extension": "permanentDelegate",
+                "state": {
+                  "delegate": "5EJSC29pGfb2y7N2yLywujMYVxQuAa8gz1Bak9xmXp3b"
+                }
+              },
+              {
+                "extension": "metadataPointer",
+                "state": {
+                  "authority": null,
+                  "metadataAddress": "7Mt9dQr4hN8U2jDy22qiixiBYJNv7LybExtBRVY6wtYz"
+                }
+              },
+              {
+                "extension": "tokenMetadata",
+                "state": {
+                  "updateAuthority": "EoixivYJzPUoSYXRhJm3eN4yAnivUUnJBPvn1uQTpneB",
+                  "mint": "7Mt9dQr4hN8U2jDy22qiixiBYJNv7LybExtBRVY6wtYz",
+                  "name": "ACME",
+                  "symbol": "ACME",
+                  "uri": "",
+                  "additionalMetadata": []
+                }
+              }
+            ]
+          }
+        },
+        "program": "spl-token-2022",
+        "space": 82
+      }
+    }
+  }
+}

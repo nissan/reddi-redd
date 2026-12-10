@@ -35,6 +35,75 @@
     },
     "pyth:latest:5f1a0c3e7b9d2a4c6e8f0a1b3c5d7e9f1a2b3c4d5e6f708192a3b4c5d6e7f809": {
       "file": "pyth-latest-acme.json"
+    },
+    "rpc:getAccountInfo:[\"F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp\",{\"encoding\":\"jsonParsed\",\"commitment\":\"confirmed\"}]": {
+      "file": "keys-acme-01.json"
+    },
+    "rpc:getAccountInfo:[\"5TaigTbb9f5VFAA43yU7EkVhY3h1y4B75c7ykWdRJXXX\",{\"encoding\":\"base64\",\"commitment\":\"confirmed\"}]": {
+      "file": "keys-acme-02.json"
+    },
+    "rpc:getAccountInfo:[\"EQB2fXu49ep28oRc9z15WJ4a2jEg7V6NDqnhMh59tQw7\",{\"encoding\":\"base64\",\"commitment\":\"confirmed\"}]": {
+      "file": "keys-acme-03.json"
+    },
+    "rpc:getSignaturesForAddress:[\"EQB2fXu49ep28oRc9z15WJ4a2jEg7V6NDqnhMh59tQw7\",{\"limit\":5,\"commitment\":\"confirmed\"}]": {
+      "file": "keys-acme-04.json"
+    },
+    "rpc:getTransaction:[\"SyntheticAcmeVaultTx1111111111111111111111111111111111111111111111111111111111\",{\"encoding\":\"jsonParsed\",\"maxSupportedTransactionVersion\":0,\"commitment\":\"confirmed\"}]": {
+      "file": "keys-acme-05.json"
+    },
+    "rpc:getMultipleAccounts:[[\"9NxXwwWaiQL1gn279bKn58nLCh26JpyZf5pjMhRqW1Nx\",\"ARh6UfSRgcPVExm7TbP57u9LXGJK9THctEoDLmtzo36J\"],{\"encoding\":\"base64\",\"commitment\":\"confirmed\",\"dataSlice\":{\"offset\":0,\"length\":8}}]": {
+      "file": "keys-acme-06.json"
+    },
+    "rpc:getAccountInfo:[\"9NxXwwWaiQL1gn279bKn58nLCh26JpyZf5pjMhRqW1Nx\",{\"encoding\":\"base64\",\"commitment\":\"confirmed\"}]": {
+      "file": "keys-acme-07.json"
+    },
+    "rpc:getAccountInfo:[\"CYDVifb9ZwDHYGR4u3fRw4GkyMBR1VRdvBN9RnHDDnZG\",{\"encoding\":\"base64\",\"commitment\":\"confirmed\"}]": {
+      "file": "keys-acme-08.json"
+    },
+    "rpc:getAccountInfo:[\"Ag9jeo3Mm948Ca2cPewUvB61LujdSfCGksK6LB1VQEyb\",{\"encoding\":\"base64\",\"commitment\":\"confirmed\"}]": {
+      "file": "keys-acme-09.json"
+    },
+    "rpc:getAccountInfo:[\"E1VgYxbuCpkwpnbvLZ3fH3Pj8wbiPptEMje1JbCeNUvr\",{\"encoding\":\"base64\",\"commitment\":\"confirmed\"}]": {
+      "file": "keys-acme-10.json"
+    },
+    "rpc:getAccountInfo:[\"TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA\",{\"encoding\":\"base64\",\"commitment\":\"confirmed\"}]": {
+      "file": "keys-acme-11.json"
+    },
+    "rpc:getAccountInfo:[\"SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf\",{\"encoding\":\"base64\",\"commitment\":\"confirmed\"}]": {
+      "file": "keys-acme-12.json"
+    },
+    "rpc:getAccountInfo:[\"Fy3YMJCvwbAXUgUM5b91ucUVA3jYzwWLHL3MwBqKsh8n\",{\"encoding\":\"base64\",\"commitment\":\"confirmed\",\"dataSlice\":{\"offset\":0,\"length\":45}}]": {
+      "file": "keys-acme-13.json"
+    },
+    "rpc:getAccountInfo:[\"E6VMwSmKwwyo4ksjAKGn8nGoi8byGXp76iVpGKizytCF\",{\"encoding\":\"base64\",\"commitment\":\"confirmed\"}]": {
+      "file": "keys-acme-14.json"
+    },
+    "rpc:getMultipleAccounts:[[\"HdkE3dPYgCRZJgLv64mbFmojyCprUim8VRXzK2wR6Qgm\",\"5qR1iCC5hinGAR9iE8dp5xJyh3Wq1Cwsxa4BuBuJieMr\",\"GvCGfvMTr8YZJZkV9KxaGF1Y2EzxUksur8iDwjVwJwGf\",\"7qCyy3NJQDMctSDiM4DxNjNR6TyasouyyRTBREhcXdsE\"],{\"encoding\":\"base64\",\"commitment\":\"confirmed\",\"dataSlice\":{\"offset\":0,\"length\":0}}]": {
+      "file": "keys-acme-15.json"
+    },
+    "rpc:getAccountInfo:[\"7Mt9dQr4hN8U2jDy22qiixiBYJNv7LybExtBRVY6wtYz\",{\"encoding\":\"jsonParsed\",\"commitment\":\"confirmed\"}]": {
+      "file": "keys-acme-16.json"
+    },
+    "rpc:getAccountInfo:[\"Gxo9aZPE41Sf5U2HwinkdrqdEcJNBT7ims5wTdMwcrQ\",{\"encoding\":\"base64\",\"commitment\":\"confirmed\"}]": {
+      "file": "keys-acme-17.json"
+    },
+    "rpc:getAccountInfo:[\"5EJSC29pGfb2y7N2yLywujMYVxQuAa8gz1Bak9xmXp3b\",{\"encoding\":\"base64\",\"commitment\":\"confirmed\"}]": {
+      "file": "keys-acme-18.json"
+    },
+    "rpc:getAccountInfo:[\"EoixivYJzPUoSYXRhJm3eN4yAnivUUnJBPvn1uQTpneB\",{\"encoding\":\"base64\",\"commitment\":\"confirmed\"}]": {
+      "file": "keys-acme-19.json"
+    },
+    "rpc:getSignaturesForAddress:[\"EoixivYJzPUoSYXRhJm3eN4yAnivUUnJBPvn1uQTpneB\",{\"limit\":5,\"commitment\":\"confirmed\"}]": {
+      "file": "keys-acme-20.json"
+    },
+    "rpc:getAccountInfo:[\"TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb\",{\"encoding\":\"base64\",\"commitment\":\"confirmed\"}]": {
+      "file": "keys-acme-21.json"
+    },
+    "rpc:getAccountInfo:[\"DoU57AYuPFu2QU514RktNPG22QhApEjnKxnBcu4BHDTY\",{\"encoding\":\"base64\",\"commitment\":\"confirmed\",\"dataSlice\":{\"offset\":0,\"length\":45}}]": {
+      "file": "keys-acme-22.json"
+    },
+    "rpc:getAccountInfo:[\"67Ga42womubnd5GfRuz4oWxir62fdLCV9AnFMiRvvpGU\",{\"encoding\":\"base64\",\"commitment\":\"confirmed\"}]": {
+      "file": "keys-acme-23.json"
     }
   }
 }

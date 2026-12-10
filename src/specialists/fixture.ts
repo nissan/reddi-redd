@@ -88,6 +88,40 @@ export function safetyFindings(p: EvidencePack): Finding[] {
     const o = p.observations.find((x) => x.metric === metric);
     if (o && o.coverage !== "present" && o.coverage !== "null") out.push({ text: `${metric.replace("_", " ")}: unknown, not reported by the source [${o.id}].`, claims: [] });
   }
-  out.push(...gaps(p));
+  out.push(...keyExposure(p));
+  out.push(...gaps(p).filter((f) => !/^(pq|control|cg pq|team) /.test(f.text)));
+  return out;
+}
+
+/** Control keys and post-quantum exposure (#111): an exposure indicator, never a verdict. */
+function keyExposure(p: EvidencePack): Finding[] {
+  const out: Finding[] = [];
+  const find = (m: string) => p.observations.find((o) => o.metric === m);
+  const min = find("pq_min_forged_keys");
+  const exposed = find("pq_exposed_keys");
+  if (min && typeof min.value === "number" && exposed && typeof exposed.value === "number") {
+    out.push({
+      text: `Forging ${fmt(min)} Ed25519 signature(s) [${min.id}] would exercise one of this token's own controls; ${fmt(exposed)} Ed25519 wallet key(s) [${exposed.id}] stand behind them, and each address is its public key, already on-chain. This is an exposure indicator if Ed25519 is broken, not a prediction.`,
+      claims: [claim(min), claim(exposed)],
+    });
+  } else if (min && min.value === "none") {
+    out.push({ text: `No Ed25519 key holds a live control of this token itself [${min.id}]: its own powers are renounced or immutable.`, claims: [] });
+  } else if (min) {
+    out.push({ text: `Who holds some of this token's control keys was not determined [${min.id}], so its post-quantum exposure is unknown, not absent.`, claims: [] });
+  }
+  const pqs = p.observations.filter((o) => o.metric === "control_pq_signer");
+  if (pqs.length) out.push({ text: `Some control keys sign through a post-quantum verifier (${pqs.map((o) => `${String(o.value)} [${o.id}]`).join(", ")}), so forging Ed25519 alone does not reach them; the verifiers are unaudited.`, claims: [] });
+  const plan = find("team_pq_plan");
+  if (plan?.value === "published") out.push({ text: `The issuer has published a post-quantum plan [${plan.id}]; see the cited statement for its scope.`, claims: [] });
+  else if (plan?.value === "comment-only") out.push({ text: `The issuer has commented on post-quantum risk but announced no plan for this token [${plan.id}].`, claims: [] });
+  else if (plan) out.push({ text: `No post-quantum plan from this token's team was found in the dated register [${plan.id}]; the network-level Solana plan still applies to holders' wallets.`, claims: [] });
+  const news = find("cg_pq_news");
+  if (news && typeof news.value === "number" && news.value > 0) out.push({ text: `CoinGecko News has ${fmt(news)} recent article(s) on this coin that mention post-quantum security [${news.id}]; a mention is not a plan.`, claims: [claim(news)] });
+  const net = find("cg_pq_news_solana");
+  if (net && typeof net.value === "number" && net.value > 0) out.push({ text: `CoinGecko News has ${fmt(net)} recent article(s) on Solana's post-quantum plans [${net.id}], which apply to every holder's wallet.`, claims: [claim(net)] });
+  const prog = find("pq_min_forged_keys_programs");
+  if (prog && typeof prog.value === "number") {
+    out.push({ text: `A program this token depends on can be upgraded with ${fmt(prog)} Ed25519 signature(s) [${prog.id}]; that exposure is shared by every account on the program, not specific to this token.`, claims: [claim(prog)] });
+  }
   return out;
 }

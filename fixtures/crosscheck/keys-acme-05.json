@@ -1,0 +1,61 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "slot": 389999000,
+    "transaction": {
+      "signatures": [
+        "SyntheticAcmeVaultTx1111111111111111111111111111111111111111111111111111111111"
+      ],
+      "message": {
+        "accountKeys": [
+          {
+            "pubkey": "CYDVifb9ZwDHYGR4u3fRw4GkyMBR1VRdvBN9RnHDDnZG",
+            "signer": true,
+            "writable": true,
+            "source": "transaction"
+          },
+          {
+            "pubkey": "9NxXwwWaiQL1gn279bKn58nLCh26JpyZf5pjMhRqW1Nx",
+            "signer": false,
+            "writable": true,
+            "source": "transaction"
+          },
+          {
+            "pubkey": "EQB2fXu49ep28oRc9z15WJ4a2jEg7V6NDqnhMh59tQw7",
+            "signer": false,
+            "writable": true,
+            "source": "transaction"
+          },
+          {
+            "pubkey": "ARh6UfSRgcPVExm7TbP57u9LXGJK9THctEoDLmtzo36J",
+            "signer": false,
+            "writable": false,
+            "source": "transaction"
+          },
+          {
+            "pubkey": "SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf",
+            "signer": false,
+            "writable": false,
+            "source": "transaction"
+          }
+        ],
+        "instructions": [
+          {
+            "programId": "SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf",
+            "accounts": [],
+            "data": ""
+          }
+        ]
+      }
+    },
+    "meta": {
+      "err": null,
+      "innerInstructions": [],
+      "loadedAddresses": {
+        "writable": [],
+        "readonly": []
+      }
+    }
+  }
+}
