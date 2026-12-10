@@ -530,11 +530,13 @@ function RideHud({
   landed,
   caption,
   far,
+  showLanding,
   onReadBrief,
 }: {
   hop: Hop | null;
   animKey: number;
   landed: boolean;
+  showLanding: boolean;
   caption: string | null;
   far: { id: NodeId; node: NodeState } | null;
   onReadBrief?: (e: React.MouseEvent) => void;
@@ -564,7 +566,7 @@ function RideHud({
           {far.node.lines.length > 0 && <div className="ride-who-state">{far.node.lines.slice(0, 3).join(" · ")}</div>}
         </div>
       )}
-      {landed && (
+      {landed && showLanding && (
         <motion.a
           href="#brief"
           className="ride-landing"
@@ -587,6 +589,7 @@ export default function FlowScene({
   event,
   ride = false,
   lite = false,
+  landing = true,
   onReadBrief,
 }: {
   state: FlowState;
@@ -598,6 +601,8 @@ export default function FlowScene({
   ride?: boolean;
   /** Phones: no post-processing, fewer stars and particles, capped pixel ratio. */
   lite?: boolean;
+  /** Show the ride's own "Report ready" link on landing. Ride + Assemble (#126) shows it on the finished robot instead. */
+  landing?: boolean;
   onReadBrief?: (e: React.MouseEvent) => void;
 }) {
   const active = current ? linkOf(current) : null;
@@ -646,7 +651,7 @@ export default function FlowScene({
       </Riding.Provider>
       </Portal.Provider>
     </div>
-      {ride && <RideHud hop={current} animKey={animKey} landed={landed} caption={caption} far={far} {...(onReadBrief ? { onReadBrief } : {})} />}
+      {ride && <RideHud hop={current} animKey={animKey} landed={landed} showLanding={landing} caption={caption} far={far} {...(onReadBrief ? { onReadBrief } : {})} />}
     </div>
   );
 }

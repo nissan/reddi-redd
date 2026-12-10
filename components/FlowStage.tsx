@@ -81,7 +81,7 @@ export function FlowStage({ onRideChange, onReadBrief, event, ...props }: Props 
             {...props}
             event={event ?? null}
             {...(onReadBrief ? { onReadBrief } : {})}
-            ride={<FlowScene {...props} event={event ?? null} ride lite={narrow} {...(onReadBrief ? { onReadBrief } : {})} />}
+            ride={<FlowScene {...props} event={event ?? null} ride lite={narrow} landing={false} />}
           />
         </Fallback>
       ) : assembling ? (
