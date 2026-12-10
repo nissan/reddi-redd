@@ -77,6 +77,19 @@ export function idleExpired(lastActivity: string, now = Date.now()): boolean {
   return now - new Date(lastActivity).getTime() >= IDLE_CLOSE_MINUTES * 60_000;
 }
 
+/**
+ * However busy, a Budget closes this long after it opened: its on-chain open window is about two
+ * hours (18,000 slots), and it must be closed by its payer before then, with time to spare.
+ */
+export const MAX_OPEN_MINUTES = 100;
+
+/** When an open Budget closes by itself: an hour after the last question, or at the age limit. */
+export function autoCloseAt(state: Pick<DeeperState, "openedAt" | "lastActivity">): number {
+  return Math.min(new Date(state.lastActivity).getTime() + IDLE_CLOSE_MINUTES * 60_000, new Date(state.openedAt).getTime() + MAX_OPEN_MINUTES * 60_000);
+}
+
+export const autoCloseDue = (state: Pick<DeeperState, "openedAt" | "lastActivity">, now = Date.now()) => now >= autoCloseAt(state);
+
 /** A run's open (or since closed) Go deeper Budget, stored with the run. Nothing in it is secret. */
 export interface DeeperState {
   budget: import("./rap/budget.ts").OpenBudget;
@@ -126,7 +139,7 @@ export function deeperPublic(state: DeeperState, firstCalls: Payment[]): DeeperP
     opener: state.opener,
     openSignature: state.budget.openSignature,
     ...(state.closeSignature ? { closeSignature: state.closeSignature } : {}),
-    ...(state.status === "open" ? { closesAt: new Date(new Date(state.lastActivity).getTime() + IDLE_CLOSE_MINUTES * 60_000).toISOString() } : {}),
+    ...(state.status === "open" ? { closesAt: new Date(autoCloseAt(state)).toISOString() } : {}),
     followUps: state.followUps.map((f) => ({
       topic: f.topic,
       at: f.at,

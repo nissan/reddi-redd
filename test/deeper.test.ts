@@ -9,7 +9,7 @@ import budgets from "@redditech/x402-solana/budget";
 import { buildView } from "../src/view.ts";
 import type { Recording } from "../src/verify/recording.ts";
 import { BudgetSession, deriveSpender, type OpenBudget } from "../src/rap/budget.ts";
-import { deeperMessage, deeperPublic, DEEPER_TOPICS, estimateUsdc, followUpSectionKey, idleExpired, IDLE_CLOSE_MINUTES, isDeeperTopic, previousFindings, specialistOf, withFollowUps, type DeeperState, type FollowUp } from "../src/deeper.ts";
+import { autoCloseAt, autoCloseDue, MAX_OPEN_MINUTES, deeperMessage, deeperPublic, DEEPER_TOPICS, estimateUsdc, followUpSectionKey, idleExpired, IDLE_CLOSE_MINUTES, isDeeperTopic, previousFindings, specialistOf, withFollowUps, type DeeperState, type FollowUp } from "../src/deeper.ts";
 import { ruleAnswer } from "../src/a2ui/concierge.ts";
 import { validate, dataModelOf } from "../src/a2ui/catalog.ts";
 
@@ -118,4 +118,14 @@ test("answered follow-ups show in Go deeper as audited sections; failed ones and
   const plain = ruleAnswer("Go deeper on safety", buildView(brief));
   assert.ok(plain.some((c) => c.component === "Text" && /nothing was paid/.test(c.text)));
   assert.equal(withFollowUps(brief, null), brief);
+});
+
+test("however busy, a Budget closes by itself 100 minutes after it opened, inside its on-chain window", () => {
+  const opened = Date.parse("2026-12-10T05:00:00Z");
+  const s = { openedAt: new Date(opened).toISOString(), lastActivity: new Date(opened + 90 * 60_000).toISOString() };
+  assert.equal(MAX_OPEN_MINUTES, 100);
+  assert.equal(autoCloseAt(s), opened + 100 * 60_000);
+  assert.equal(autoCloseDue(s, opened + 99 * 60_000), false);
+  assert.equal(autoCloseDue(s, opened + 100 * 60_000), true);
+  assert.equal(autoCloseAt({ ...s, lastActivity: new Date(opened + 10 * 60_000).toISOString() }), opened + 70 * 60_000);
 });

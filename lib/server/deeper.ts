@@ -3,7 +3,7 @@ import "server-only";
  * Paid Go deeper (#144). A paid live run leaves its Budget open after the brief; while it is open a
  * reader can ask one specialist at a time to go deeper, paid from that Budget, until they press
  * Finalise. A Budget nobody touches for IDLE_CLOSE_MINUTES closes by itself (owner's choice, 10 Dec
- * 2026), well inside its on-chain open window. A saved report whose Budget is closed can open a new
+ * 2026), and every Budget closes by MAX_OPEN_MINUTES, inside its on-chain open window. A saved report whose Budget is closed can open a new
  * one under the same guards as a run. Every state change goes through store().claimDeeper, so two
  * requests never pay or close at once.
  */
@@ -15,7 +15,7 @@ import { signedReceipt } from "../../src/receipts.ts";
 import { redact } from "../../src/events.ts";
 import type { Brief } from "../../src/brief.ts";
 import {
-  deeperMessage, followUpSectionKey, idleExpired, previousFindings, specialistOf,
+  autoCloseDue, deeperMessage, followUpSectionKey, previousFindings, specialistOf,
   type DeeperState, type DeeperTopic, type FollowUp,
 } from "../../src/deeper.ts";
 import { buyer, liveConfig } from "./config.ts";
@@ -66,15 +66,26 @@ export async function goDeeper(id: string, topic: DeeperTopic): Promise<FollowUp
   const { brief } = paidBrief(await store().get(id));
   const state = await claim(id);
   try {
-    if (idleExpired(state.lastActivity)) {
+    if (autoCloseDue(state)) {
       const closed = await closeBudget(state, "auto-closed");
       await release(id, closed);
-      throw new RunRefused("This brief's budget closed after an hour with no Go deeper call. Open a new one to go deeper.", 409);
+      throw new RunRefused("This brief's budget has closed by itself (an hour with no Go deeper call, or its time limit). Open a new one to go deeper.", 409);
     }
     const role = specialistOf(topic);
     const pack = brief.packs.find((p) => p.role === role);
     if (!pack) throw new RunRefused(`this brief has no ${role} evidence`, 409);
-    const session = await BudgetSession.resume({ connection: connection(), network: liveConfig().network, payer: buyer(), offers: await offers(), state: state.budget });
+    let session: BudgetSession;
+    try {
+      session = await BudgetSession.resume({ connection: connection(), network: liveConfig().network, payer: buyer(), offers: await offers(), state: state.budget });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (/the Budget is closed/.test(message)) {
+        await release(id, { ...state, status: "auto-closed", closedAt: new Date().toISOString() });
+        throw new RunRefused("This brief's budget is already closed on chain. Open a new one to go deeper.", 409);
+      }
+      await release(id, state);
+      throw new RunRefused(`The budget could not be reached just now: ${redact(message)}`, 502);
+    }
     const body = JSON.stringify({ messages: [{ role: "user", content: deeperMessage(brief.asset, pack, topic, previousFindings(brief.sections, topic, state.followUps)) }], max_tokens: MAX_TOKENS, temperature: 0 });
     let followUp: FollowUp;
     try {
@@ -98,11 +109,10 @@ export async function goDeeper(id: string, topic: DeeperTopic): Promise<FollowUp
     await release(id, { ...state, budget: session.state(), lastActivity: now, followUps: [...state.followUps, followUp] });
     return followUp;
   } catch (error) {
-    if (error instanceof RunRefused) {
-      const d = (await store().get(id))?.deeper;
-      if (d?.busyUntil) await release(id, d);
-    }
-    throw error;
+    // Never leave the busy mark behind: whatever failed, the next request may try again.
+    const d = (await store().get(id).catch(() => undefined))?.deeper;
+    if (d?.busyUntil) await release(id, d).catch(() => {});
+    throw error instanceof RunRefused ? error : new RunRefused(`The follow-up could not be made: ${redact(error instanceof Error ? error.message : String(error))}`, 502);
   }
 }
 
@@ -137,7 +147,7 @@ export async function sweepIdle(): Promise<string[]> {
   const open = await store().openDeepers().catch(() => [] as RunRow[]);
   const closed: string[] = [];
   for (const run of open) {
-    if (!run.deeper || !idleExpired(run.deeper.lastActivity)) continue;
+    if (!run.deeper || !autoCloseDue(run.deeper)) continue;
     if (!(await store().claimDeeper(run.id, new Date(Date.now() + BUSY_MS).toISOString()))) continue;
     const state = (await store().get(run.id))!.deeper!;
     await release(run.id, await closeBudget(state, "auto-closed"));
