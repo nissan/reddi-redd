@@ -2646,7 +2646,8 @@
         "test/crosscheck.test.ts",
         "planning/intake.json",
         "planning/graph.json",
-        "docs/issues/*"
+        "docs/issues/*",
+        "scripts/coverage-probe.mts"
       ]
     }
   ]
