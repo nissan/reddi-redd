@@ -347,3 +347,37 @@ test("SC-046-04b a Squads v3 authority behind the Token-2022 upgrade key (shape 
   assert.match(h.detail, /Squads v3 authority 1/);
   assert.equal(exp.controls.find((k) => k.role === `program_upgrade:${SQUADS_V3}`)!.holder.kind, "immutable");
 });
+
+/** The SC-046-04b chain: the Squads v3 transaction is the third newest. */
+function v3Chain() {
+  const c = baseChain(TOKEN_2022);
+  const ms = ChainModel.pda("v3-multisig", SQUADS_V3);
+  const auth = squadsV3Authority(ms, 1);
+  const members = ["a", "b", "c", "d", "e"].map((x) => W(`v3-${x}`));
+  c.squadsV3(ms, 3, members);
+  c.upgradeable(TOKEN_2022, auth);
+  c.upgradeable(SQUADS_V3, null);
+  c.activity(auth, "sigAta", [W("someone"), auth, TOKEN_2022], ["ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL", TOKEN_2022]);
+  c.activity(auth, "sigBuf", [W("other"), auth], ["BPFLoaderUpgradeab1e11111111111111111111111"]);
+  c.activity(auth, "sigV3", [members[0]!, ms, auth, ChainModel.pda("v3-tx", SQUADS_V3), SQUADS_V3], ["ComputeBudget111111111111111111111111111111", SQUADS_V3]);
+  return c;
+}
+test("SC-046-04c a rate-limited read (HTTP 429, seen on the public RPC 10 Dec) is retried, not read as not determined", async () => {
+  const c = v3Chain();
+  c.limited.set("getTransaction:sigV3", 1);
+  const exp = await traceKeyExposure({ mint: MINT }, c.sources());
+  const h = exp.controls.find((k) => k.role === `program_upgrade:${TOKEN_2022}`)!.holder;
+  assert.equal(h.kind, "squads");
+  assert.equal(h.threshold, 3);
+  assert.equal(c.limited.get("getTransaction:sigV3"), 0);
+});
+test("SC-046-04d a read the RPC keeps rate-limiting stays not determined, and the note names the real budget", async () => {
+  const c = v3Chain();
+  c.limited.set("getTransaction:sigV3", 99);
+  const exp = await traceKeyExposure({ mint: MINT }, c.sources(), 1_000);
+  const h = exp.controls.find((k) => k.role === `program_upgrade:${TOKEN_2022}`)!.holder;
+  assert.notEqual(h.kind, "squads");
+  assert.equal(h.forge, null);
+  const late = await traceKeyExposure({ mint: MINT }, c.sources(), -1);
+  assert.match(obs(late, "control_mint_account")!.note!, /time budget \(-0.001 s\) spent/);
+});
