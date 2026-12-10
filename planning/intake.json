@@ -3961,6 +3961,33 @@
         "scripts/demo/record-web-demo.mjs",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-11-demo-final-script",
+      "source": "Owner on 10 December 2026 (UTC) asked for a sped-up Ride the beam clip with the song's hook under the robot assembly as the video's ending, and picked the chorus of the lyric song on a card; the project coordinator then relayed four script edits (drop the wallet scene, new lines for scenes 3, 4 and 6) as approved by the owner on a demo review card, and asked for the repo's script, scene list and recorder to match the final cut. Standing rule: asks are for the submission.",
+      "asks": [
+        {
+          "id": "demo-final-script",
+          "summary": "Bring the demo script, scene list and recorder in line with the final cut: scenes s1-s7, s9, s9b and s11 (s8 wallet and s10 close out), new voice lines for s3, s4 and s6, and the s11 Ride the beam ending with its end card and song mix. No new runs or spend."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "demo-final-script",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/13",
+          "body_sha256": "45dd7c6cc1bf1aa905b317d0275d2b6ebf2479b3cd94ec858c301a5811506e71"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Remote Control session on the owner's MacBook for the ReddiREDD project thread), builder for the demo kit under issue 13",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/13",
+      "owned_paths": [
+        "scripts/demo/record-web-demo.mjs",
+        "scripts/demo/scenes.json",
+        "docs/demo/DEMO-SCRIPT.md",
+        "planning/intake.json"
+      ]
     }
   ]
 }

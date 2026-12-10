@@ -23,7 +23,7 @@
 //
 // Nothing here spends: scene 4 replays a finished paid run, Go deeper reads the stored
 // run (its Budget is closed, so no specialist is hired), the Tesla comparison hires no
-// agents, and the wallet scene uses the sample wallet. The recorder never presses
+// agents, and the closing Ride the beam scene replays the same finished run. The recorder never presses
 // "Run the agents" or "Open a budget", never types secrets, and only visits the public
 // web app, Solana Explorer (devnet) and the public GitHub repository.
 
@@ -294,21 +294,6 @@ await scene("s7-stock", null, async (page) => {
   await sleep(2500);
 });
 
-await scene("s8-wallet", null, async (page) => {
-  // The sample wallet (read-only, nothing to sign). A connected wallet would read mainnet the same way.
-  await page.goto(BASE, { waitUntil: "networkidle" });
-  await scrollTo(page, page.locator("#start"));
-  await clickSlow(page, page.locator("button", { hasText: "Synthetic run (no network)" }));
-  await clickSlow(page, page.locator("button.linkish", { hasText: "check a sample wallet" }));
-  const first = page.locator("button.cand").first();
-  await first.waitFor({ timeout: 30000 });
-  await sleep(600);
-  await first.evaluate((el) => el.scrollIntoView({ behavior: "smooth", block: "center" }));
-  await sleep(1000);
-  const all = page.locator("button.cand");
-  for (let i = 0; i < await all.count(); i++) { await glide(page, all.nth(i)); await sleep(900); }
-});
-
 await scene("s9-pay", null, async (page) => {
   await openRun(page, RUN);
   const pay = page.locator("section.brief2 section.payments");
@@ -328,20 +313,40 @@ await scene("s9-pay", null, async (page) => {
   }
 });
 
-await scene("s10-close", null, async (page) => {
-  // The public README section "Let another agent call it", then back to the home page.
-  await page.goto("https://github.com/nissan/reddi-redd#let-another-agent-call-it", { waitUntil: "domcontentloaded" });
-  const h = page.locator("h2", { hasText: "Let another agent call it" }).first();
-  await h.waitFor({ timeout: 30000 }).catch(() => {});
-  await h.evaluate((el) => el.scrollIntoView({ block: "center" })).catch(() => {});
-  await page.mouse.move(W / 2, H / 2);
-  await sleep(1500);
-  await page.mouse.wheel(0, 220);
-  await sleep(6500);
-  await page.goto(BASE, { waitUntil: "networkidle" });
-  await page.mouse.move(W / 2, H / 3);
-  await sleep(2000);
+await scene("s11-assemble", null, async (page) => {
+  // The closing beat: the same finished paid JUP run, replayed at 3x, ridden with "Ride the beam",
+  // through the robot assembly. The 3D stage is pinned full-frame for the video and its buttons are
+  // hidden; it is the app's own view. Times are saved so the cut can speed the ride and land the
+  // assembly on the song's chorus. Nothing is paid: it is a replay.
+  const t0 = Date.now();
+  await openRun(page, RUN);
+  await page.locator("section.stage").evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await page.locator("select[aria-label='Replay speed']").selectOption({ label: "3x" });
+  await sleep(800);
+  const ride = (Date.now() - t0) / 1000;
+  await page.locator("section.stage button", { hasText: /^Ride the beam$/ }).click();
+  await page.addStyleTag({ content: ".flow-stage{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;z-index:9990!important;margin:0!important;border-radius:0!important} .flow-stage .view-toggle, .flow-stage .flow-views, .flow-stage .sound-toggle, .flow-stage .sound-track{display:none!important}" });
+  await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+  await page.mouse.move(W - 30, H - 30);
+  await page.locator("section.stage").getByText("Report ready.", { exact: false }).waitFor({ state: "visible", timeout: 5 * 60000 });
+  const ready = (Date.now() - t0) / 1000;
+  await sleep(26000); // the robot assembles, then holds
+  writeFileSync(join(OUT, "clips", "s11-assemble.times.json"), JSON.stringify({ ride, ready }));
 });
+
+// The end card laid over the last seconds of s11 (transparent PNG).
+{
+  const page = await browser.newPage({ viewport: { width: W, height: H } });
+  await page.setContent(`<!doctype html><style>html,body{margin:0;background:transparent}
+.card{position:absolute;left:50%;transform:translateX(-50%);bottom:96px;padding:22px 40px 20px;border-radius:18px;background:rgba(11,11,20,.82);border:1px solid rgba(153,69,255,.55);box-shadow:0 0 40px rgba(20,241,149,.25);text-align:center;color:#fff;font-family:system-ui,-apple-system}
+.k{font:700 13px system-ui;letter-spacing:.22em;color:#14F195;text-transform:uppercase}
+.u{font:800 44px system-ui;margin:6px 0 4px;letter-spacing:-.01em}
+.t{font:600 18px system-ui;color:#d9d3ff}
+.s{font:500 13px system-ui;color:#a9a9c2;margin-top:10px}</style>
+<div class=card><div class=k>Reddi-REDD · research you can verify</div><div class=u>reddi-redd-web.vercel.app</div><div class=t>Open source · callable by link, HTTP or MCP</div><div class=s>Market data from CoinGecko · Solana devnet · Not investment advice</div></div>`);
+  await page.screenshot({ path: join(OUT, "clips", "endcard.png"), omitBackground: true });
+  await page.close();
+}
 
 await browser.close();
 } // end of recording (skipped with --recut)
@@ -352,6 +357,26 @@ if (!FFMPEG) {
   process.exit(0);
 }
 const probe = (f) => Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).toString().trim());
+// s11: 26 s. The ride (click to "Report ready") sped into 5 s, the robot assembly (22.5 s) at
+// about 2.1x into 10.5 s, then a 10.5 s hold on the finished robot with the end card fading in at
+// 16 s. Under it, the final chorus of the app's own song "Reddi Assemble" (1:56.3-2:22.3, so
+// "Ready, ready for the team" lands as the assembly starts), and the closing line at 19 s with
+// the music ducked. Also writes the song+line mix as the booth's reference audio for s11.
+const SONG = join(here, "../../public/audio/assemble-song.mp3");
+function assemble(silent, voice) {
+  const { ride, ready } = JSON.parse(readFileSync(join(OUT, "clips", "s11-assemble.times.json"), "utf8"));
+  const card = join(OUT, "clips", "endcard.png");
+  const part = join(OUT, "clips", "s11-assemble.voiced.mp4");
+  const a1 = ready - ride, b0 = ready, b1 = ready + 22.5, c1 = ready + 25.3;
+  const audio = `[2:a]afade=t=in:d=0.6,afade=t=out:st=23.4:d=2.6,volume='0.6*if(between(t,18.7,24.9),0.32,1)':eval=frame[m];[3:a]adelay=19000|19000[vo];[m][vo]amix=inputs=2:normalize=0:duration=first[a]`;
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", silent, "-loop", "1", "-t", "26", "-i", card, "-ss", "116.3", "-t", "26", "-i", SONG, "-i", voice, "-filter_complex",
+    `[0:v]fps=30,split=3[x][y][z];[x]trim=${ride.toFixed(2)}:${ready.toFixed(2)},setpts=(PTS-STARTPTS)/${(a1 / 5).toFixed(4)}[va];` +
+    `[y]trim=${b0.toFixed(2)}:${b1.toFixed(2)},setpts=(PTS-STARTPTS)/2.142857[vb];[z]trim=${b1.toFixed(2)}:${c1.toFixed(2)},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=7.7[vc];` +
+    `[va][vb][vc]concat=n=3:v=1:a=0[v0];[1:v]format=rgba,fade=t=in:st=16:d=1:alpha=1[card];[v0][card]overlay=0:0:shortest=1,trim=0:26,setpts=PTS-STARTPTS[v];` + audio,
+    "-map", "[v]", "-map", "[a]", "-t", "26", "-r", "30", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ar", "48000", part]);
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-ss", "116.3", "-t", "26", "-i", SONG, "-i", voice, "-filter_complex", audio.replace("[2:a]", "[0:a]").replace("[3:a]", "[1:a]"), "-map", "[a]", "-ar", "48000", join(OUT, "voice", "s11-assemble-mix.wav")]);
+  return part;
+}
 const parts = [];
 for (const s of scenes.filter((x) => !x.booth)) {
   const clip = join(OUT, "clips", `${s.id}.webm`);
@@ -359,6 +384,7 @@ for (const s of scenes.filter((x) => !x.booth)) {
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", clip, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30", "-vf", `scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=0x0b0b14`, silent]);
   const voice = voiceFile(s.id);
   if (!existsSync(voice)) continue;
+  if (s.id === "s11-assemble") { parts.push(assemble(silent, voice)); continue; }
   const v = probe(silent), a = probe(voice) + 0.8;
   const speed = v > a + 2 ? v / a : 1; // long live run: speed up to fit the line
   const part = join(OUT, "clips", `${s.id}.voiced.mp4`);
