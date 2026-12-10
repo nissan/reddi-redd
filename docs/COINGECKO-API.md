@@ -66,7 +66,7 @@ Use key: **Used** = already called before #113, listed with its caller · **#113
 | `/onchain/networks/{net}/tokens/{address}/pools` | All | Used | Market and Liquidity: pool price, reserves, 24h volume, buys and sells |
 | `/onchain/pools/megafilter` | An+ | No | screens many pools; `quote_token_preset=rwa_stock` (19 Oct) is a later idea for GapWatch |
 | `/onchain/networks/[{net}/]new_pools`, `/trending_pools`, `/onchain/pools/trending_search` | All / An+ | No | discovery lists |
-| `/onchain/networks/{net}/tokens/{address}` | All | #113 | Market: aggregate on-chain `price_usd`, `fdv_usd`, `market_cap_usd`, `volume_usd.h24`. Liquidity: `total_reserve_in_usd`. They check the deepest-pool price and our summed reserves |
+| `/onchain/networks/{net}/tokens/{address}` | All | #113 | Market: aggregate on-chain `price_usd`, `fdv_usd`, `market_cap_usd`, `volume_usd.h24`. Liquidity: `total_reserve_in_usd`. The price checks the deepest-pool price; the total reserve is shown on its own, not compared with our sum |
 | `/onchain/networks/{net}/tokens/multi/{addresses}` | All | Later | could batch the holdings baseline |
 | `/onchain/networks/{net}/tokens/{address}/info` | All | Used (more in #113) | Safety: authorities, holder count, top 10, GT score. #113 also reads `is_honeypot` (a deep-pass trigger and a holdings flag), `developer_holding_percentage`, `gt_score_details.*`, `holders.distribution_percentage.11_20` / `21_40`, `gt_verified`, `is_nsfw`, `launchpad_details.*` from the same response |
 | `/onchain/tokens/info_recently_updated` | All | No | feed, not per mint |
@@ -95,7 +95,7 @@ The Researcher computes some figures itself or reads them from the chain. #113 a
 | Mint and freeze authority | RPC mint account (#58) | token info authorities | already compared (#99) |
 | Total supply, top-10 share | RPC `getTokenSupply`, `getTokenLargestAccounts` | contract supply, token info top 10 | already compared (#99) |
 | Tokenized-stock per-share price | mint `scaledUiAmount` multiplier × on-chain price | `/derivatives/underlyings` | already compared (#28) |
-| Summed reserve of returned pools | our sum | token `total_reserve_in_usd` | #113 |
+| Summed reserve of returned pools | our sum | token `total_reserve_in_usd` | Dropped 10 Dec: the 21-token production re-run put the two between -63% and +17,214% apart, so they measure different things |
 | Circulating share | contract circulating ÷ total | `supply_breakdown` | #113 |
 | Deepest-pool price | pool attributes | token aggregate `price_usd` | #113 |
 | Wallet holdings | RPC `getTokenAccountsByOwner` | wallet `balances` | #113 (0.5% / 5% bands) |

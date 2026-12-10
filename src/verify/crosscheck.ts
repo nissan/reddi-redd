@@ -90,8 +90,9 @@ export const TOLERANCE: Record<string, Tolerance> = {
 export const OWN_TOLERANCE: Record<string, Tolerance & { against: string; kind: "relative" | "points"; label: string; why: string }> = {
   pool_price: { aligned: 1, conflict: 5, against: "onchain_price", kind: "relative", label: "CoinGecko token data",
     why: "The deepest pool's price against GeckoTerminal's price for the token across all its pools." },
-  returned_pools_reserve_total: { aligned: 25, conflict: 60, against: "onchain_total_reserve", kind: "relative", label: "CoinGecko token data",
-    why: "Our sum over the returned pools against GeckoTerminal's total reserve for the token; methods differ, so the band is wide." },
+  // Not compared: our summed reserve (both sides of the returned pools) against GeckoTerminal's total_reserve_in_usd.
+  // The 21-token production re-run (10 Dec, report v6) put them between -63% and +17,214% apart, both ways, so the two
+  // measure different things and a gap says nothing about our sum. onchain_total_reserve stays as its own observation.
   circulating_share: { aligned: 2, conflict: 10, against: "breakdown_circulating_share", kind: "points", label: "CoinGecko supply breakdown",
     why: "Our circulating ÷ total against the share the supply breakdown states." },
 };
