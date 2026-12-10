@@ -7,7 +7,7 @@
  * comes with a reddi.receipt.v2 signed by the provider, verified here.
  */
 import { digest, type AgentRole, type EventSink } from "../events.ts";
-import { createHash, createPrivateKey, randomBytes, sign as edSign } from "node:crypto";
+import { createHash, createPrivateKey, hkdfSync, randomBytes, sign as edSign } from "node:crypto";
 import { Connection, Keypair, PublicKey, Transaction, type TransactionInstruction } from "@solana/web3.js";
 import { verifyReddiReceiptV2 } from "@redditech/agent-protocol/receipt-v2";
 import x402 from "@redditech/x402-solana";
@@ -89,6 +89,28 @@ export async function discover(role: string, url: string, network: RapNetwork, f
   };
 }
 
+/**
+ * The Budget's spender key, derived from the payer's secret and the Budget's nonce (#144), so a
+ * later request can sign follow-up calls on a Budget left open without storing any secret. Only a
+ * holder of the payer key can derive it; the nonce is public (it is in the Budget's address seed).
+ */
+export function deriveSpender(payer: Keypair, nonce: Uint8Array): Keypair {
+  const seed = Buffer.from(hkdfSync("sha256", payer.secretKey, nonce, "reddi-redd/budget-spender/v1", 32));
+  return Keypair.fromSeed(seed);
+}
+
+/** What a later request needs to keep paying from an open Budget. Nothing in it is secret. */
+export interface OpenBudget {
+  budget: string;
+  createdSlot: string;
+  /** Hex of the 16-byte nonce the Budget was opened with. */
+  nonce: string;
+  total: string;
+  openSignature: string;
+  /** The last call sequence used per provider role; a provider refuses a sequence it has seen. */
+  sequences: Record<string, number>;
+}
+
 export class BudgetSession {
   private readonly sequences = new Map<string, number>();
   readonly calls: PaidCall[] = [];
@@ -103,7 +125,41 @@ export class BudgetSession {
     readonly total: bigint,
     readonly openSignature: string,
     private readonly fetchImpl: typeof fetch,
+    readonly nonce: Uint8Array = new Uint8Array(16),
   ) {}
+
+  /** The state to store so a later request can resume this Budget (#144). */
+  state(): OpenBudget {
+    return {
+      budget: this.budget.toBase58(),
+      createdSlot: this.createdSlot.toString(),
+      nonce: Buffer.from(this.nonce).toString("hex"),
+      total: this.total.toString(),
+      openSignature: this.openSignature,
+      sequences: Object.fromEntries(this.sequences),
+    };
+  }
+
+  /**
+   * Resume a Budget this payer opened earlier and left open (#144). The spender is derived again
+   * from the nonce; call sequences carry on from the stored ones. The Budget must still be open
+   * on chain: a closed one is refused before any call.
+   */
+  static async resume(input: { connection: Connection; network: RapNetwork; payer: Keypair; offers: ProviderOffer[]; state: OpenBudget; fetchImpl?: typeof fetch }): Promise<BudgetSession> {
+    const { connection, network, payer, offers, state } = input;
+    if ((await connection.getGenesisHash()) !== SOLANA_GENESIS_HASHES[network]) throw new Error("RPC endpoint is on another network");
+    const nonce = Uint8Array.from(Buffer.from(state.nonce, "hex"));
+    if (nonce.length !== 16) throw new Error("stored Budget nonce is not 16 bytes");
+    const budget = new PublicKey(state.budget);
+    const first = offers[0];
+    if (!first) throw new Error("no providers");
+    if (!budgetAddress(payer.publicKey, nonce, first.programId).equals(budget)) throw new Error("stored Budget does not belong to this payer");
+    const account = await connection.getAccountInfo(budget, "confirmed");
+    if (!account) throw new Error("the Budget is closed");
+    const session = new BudgetSession(connection, network, payer, deriveSpender(payer, nonce), budget, BigInt(state.createdSlot), offers, BigInt(state.total), state.openSignature, input.fetchImpl ?? fetch, nonce);
+    for (const [role, n] of Object.entries(state.sequences)) session.sequences.set(role, n);
+    return session;
+  }
 
   private static async send(connection: Connection, payer: Keypair, ix: TransactionInstruction): Promise<string> {
     const latest = await connection.getLatestBlockhash("confirmed");
@@ -141,7 +197,7 @@ export class BudgetSession {
     const total = sum * 2n;
     if (total > input.maxTotal) throw new Error(`Budget would need ${total} base units, above the ${input.maxTotal} ceiling`);
     const nonce = randomBytes(16);
-    const spender = Keypair.generate();
+    const spender = deriveSpender(payer, nonce);
     const budget = budgetAddress(payer.publicKey, nonce, first.programId);
     const minOpen = offers.reduce((m, o) => (o.minOpenSlotsLeft > m ? o.minOpenSlotsLeft : m), 0n);
     const signature = await BudgetSession.send(connection, payer, openBudgetInstruction({
@@ -160,7 +216,7 @@ export class BudgetSession {
     const account = await connection.getAccountInfo(budget, "confirmed");
     if (!account) throw new Error("Budget account not found after open");
     const { createdSlot } = decodeBudget(account.data);
-    return new BudgetSession(connection, network, payer, spender, budget, createdSlot, offers, total, signature, input.fetchImpl ?? fetch);
+    return new BudgetSession(connection, network, payer, spender, budget, createdSlot, offers, total, signature, input.fetchImpl ?? fetch, nonce);
   }
 
   /** One paid chat completion against a provider, reserving its slice on first use. */

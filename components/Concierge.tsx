@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ConciergeAnswer } from "../src/a2ui/concierge.ts";
 import { DEEPER } from "../src/a2ui/concierge.ts";
 import type { BriefView } from "../src/view.ts";
+import type { DeeperPublic } from "../src/deeper.ts";
 import { A2uiSurface } from "./A2uiSurface.tsx";
 import "./concierge.css";
 
@@ -22,7 +23,9 @@ const STEPS = ["Reading the stored run", "Composing from the catalog", "Checking
  * The working state while an answer is pending: a sweeping bar, a placeholder where the answer
  * will draw, and the seconds elapsed. With reduced motion only the seconds change.
  */
-function Pending() {
+const PAID_STEPS = ["Paying from this brief's Budget", "The specialist reads its evidence again", "Checking every new sentence"];
+
+function Pending({ title = "Composing an answer", steps = STEPS, slowAfter = 20, slow = "Still working. The server is slower than usual." }: { title?: string; steps?: string[]; slowAfter?: number; slow?: string } = {}) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const started = Date.now();
@@ -33,15 +36,15 @@ function Pending() {
     <div className="pending" role="status">
       <div className="pending-head">
         <span className="pending-dots" aria-hidden="true"><i /><i /><i /></span>
-        <strong>Composing an answer</strong>
+        <strong>{title}</strong>
         <span className="pending-time" aria-hidden="true">{seconds} s</span>
       </div>
       <div className="pending-bar" aria-hidden="true"><span /></div>
       <ol className="pending-steps" aria-hidden="true">
-        {STEPS.map((s, i) => <li key={s} style={{ animationDelay: `${i * 1.2}s` }}>{s}</li>)}
+        {steps.map((s, i) => <li key={s} style={{ animationDelay: `${i * 1.2}s` }}>{s}</li>)}
       </ol>
       <div className="pending-skeleton" aria-hidden="true"><span /><span /><span /></div>
-      {seconds >= 20 && <p className="pending-slow">Still working. The server is slower than usual.</p>}
+      {seconds >= slowAfter && <p className="pending-slow">{slow}</p>}
     </div>
   );
 }
@@ -89,7 +92,56 @@ function useDeeperButtons(view: BriefView, open: (role: Role) => void) {
   }, [view, open]);
 }
 
-export function Concierge({ view, target }: { view: BriefView; target: { recorded: string } | { run: string } }) {
+/**
+ * Paid Go deeper (#144): while this brief's Budget is open, ask the section's specialist for new
+ * findings, paid from it. Two steps so nothing is paid by one stray tap; the cost shown is an
+ * estimate from the specialist's first call, the receipt says what was charged.
+ */
+function PaidAsk({ runId, role, deeper, onAsked, onChanged }: { runId: string; role: Role; deeper: DeeperPublic; onAsked: () => void; onChanged: () => void }) {
+  const [step, setStep] = useState<"idle" | "confirm" | "asking">("idle");
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => { setStep("idle"); setMsg(null); }, [role]);
+  const who = role === "post-quantum" ? "Safety" : role[0]!.toUpperCase() + role.slice(1);
+  const estimate = deeper.estimates[role];
+  const ask = async () => {
+    setStep("asking");
+    setMsg(null);
+    try {
+      const res = await fetch(`/api/runs/${runId}/deeper`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ topic: role }) });
+      const body = (await res.json()) as { error?: string; failure?: string; costUsdc?: string; passed?: number; withheld?: number; receiptVerified?: boolean };
+      if (!res.ok) setMsg(body.error ?? `HTTP ${res.status}`);
+      else if (body.failure) setMsg(`${body.failure}.`);
+      else setMsg(`Paid ${body.costUsdc} USDC${body.receiptVerified ? " against a verified receipt" : ""}: ${body.passed} new finding${body.passed === 1 ? "" : "s"} passed the checks${body.withheld ? `, ${body.withheld} withheld` : ""}. They are below.`);
+      onAsked();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setStep("idle");
+      onChanged();
+    }
+  };
+  if (deeper.status !== "open") return null;
+  if (step === "asking") return <Pending title={`Asking the ${who} specialist to go deeper`} steps={PAID_STEPS} slowAfter={45} slow="Free devnet models can take a few minutes to answer. Keep this open; the answer is stored with the brief either way." />;
+  return (
+    <div className="paid-ask" role="group" aria-label="Paid follow-up">
+      {step === "idle" ? (
+        <>
+          <p className="small">Want more than the stored run? Ask the {who} specialist for new findings on this, paid from this brief&apos;s open Budget{estimate ? `, about ${estimate} devnet USDC` : ""}.</p>
+          <button type="button" className="btn btn-small btn-primary" onClick={() => setStep("confirm")}>Ask the {who} specialist for more</button>
+        </>
+      ) : (
+        <>
+          <p className="small"><strong>Pay{estimate ? ` about ${estimate} devnet USDC` : ""} from the Budget and ask?</strong> You are charged only for what the specialist uses, against a signed receipt. A failed call is not charged.</p>
+          <button type="button" className="btn btn-small btn-primary" onClick={ask}>Pay and ask</button>{" "}
+          <button type="button" className="btn btn-small" onClick={() => setStep("idle")}>Cancel</button>
+        </>
+      )}
+      {msg && <p className="small paid-ask-msg" role="status">{msg}</p>}
+    </div>
+  );
+}
+
+export function Concierge({ view, target, deeper, onChanged }: { view: BriefView; target: { recorded: string } | { run: string }; deeper?: DeeperPublic | null; onChanged?: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const [role, setRole] = useState<Role | null>(null);
@@ -134,12 +186,15 @@ export function Concierge({ view, target }: { view: BriefView; target: { recorde
           <span className="kicker">Go deeper · A2UI 1.0</span>
           <h2 id="concierge-title">{role === "post-quantum" ? `${title(role)}, in full` : role ? `${title(role)} specialist, in full` : "Go deeper"}</h2>
           <p className="muted small">{role === "post-quantum"
-            ? "Every control key the run traced, the post-quantum verifiers it checked, the issuer's and the network's plans and what CoinGecko News says, read from the stored run. No specialist is hired again."
-            : "Everything this specialist wrote and every figure it was given, read from the stored run and drawn from the brief's catalog of components. No specialist is hired again."}</p>
+            ? `Every control key the run traced, the post-quantum verifiers it checked, the issuer's and the network's plans and what CoinGecko News says, read from the stored run.${deeper?.status === "open" ? " This brief's Budget is still open, so you can also pay the Safety specialist for more." : " No specialist is hired again."}`
+            : `Everything this specialist wrote and every figure it was given, read from the stored run and drawn from the brief's catalog of components.${deeper?.status === "open" ? " This brief's Budget is still open, so you can also pay the specialist for more." : " No specialist is hired again."}`}</p>
         </div>
         <button type="button" className="concierge-close" onClick={() => dialog.current?.close()} aria-label="Close">×</button>
       </div>
       <div className="concierge-thread" aria-live="polite">
+        {role && "run" in target && deeper && (
+          <PaidAsk runId={target.run} role={role} deeper={deeper} onChanged={() => onChanged?.()} onAsked={() => { setResults((x) => ({ ...x, [role]: undefined })); void fetchRole(role); }} />
+        )}
         {role && !result && <Pending />}
         {result?.error && <p className="unverified">Could not load this: {result.error}</p>}
         {result?.answer && (

@@ -276,7 +276,9 @@ function postQuantumDeeper(view: BriefView): Component[] {
   }
   out.push({ id: "h_audit", component: "Text", variant: "heading", text: "What the brief says, sentence by sentence" });
   out.push({ id: "audit", component: "SentenceAudit", section: p(`/sections/${POST_QUANTUM_ROLE}`) });
-  out.push({ id: "note", component: "Text", variant: "caption", text: "Read from the stored run: no specialist was hired again and nothing was paid. Tap a figure to see the account it was read from." });
+  const more = followUpParts(POST_QUANTUM_ROLE, view);
+  out.push(...more);
+  out.push({ id: "note", component: "Text", variant: "caption", text: `${more.length ? PAID_NOTE : STORED_NOTE} Tap a figure to see the account it was read from.` });
   // The catalog caps a surface at 24 components, the root Column included: drop quoted notes first.
   while (out.length > 23) {
     let i = -1;
@@ -286,6 +288,22 @@ function postQuantumDeeper(view: BriefView): Component[] {
   }
   return out;
 }
+
+/** Paid follow-ups on this topic (#144), each as its own audited section, newest last; the last three fit a surface. */
+function followUpParts(role: Role, view: BriefView): Component[] {
+  const re = new RegExp(`^${role}-deeper-(\\d+)$`);
+  return view.sections.flatMap((s) => {
+    const m = re.exec(s.role);
+    if (!m) return [];
+    return [
+      { id: `h_more_${m[1]}`, component: "Text", variant: "heading", text: `Paid follow-up ${m[1]}: new findings, each checked like the brief's` } as Component,
+      { id: `more_${m[1]}`, component: "SentenceAudit", section: p(`/sections/${s.role}`) } as Component,
+    ];
+  }).slice(-6);
+}
+
+const STORED_NOTE = "Read from the stored run: no specialist was hired again and nothing was paid.";
+const PAID_NOTE = "The brief's own sentences are read from the stored run; each paid follow-up was a new call to the specialist, paid from this brief's Budget against a signed receipt.";
 
 function deeperAnswer(role: Role, view: BriefView): Component[] {
   if (role === POST_QUANTUM_ROLE) return postQuantumDeeper(view);
@@ -304,7 +322,9 @@ function deeperAnswer(role: Role, view: BriefView): Component[] {
   const more = unmentioned.filter((o) => !pools.includes(o)).slice(0, 12);
   if (more.length) out.push({ id: "unmentioned", component: "StepTable", title: "Given to the specialist, not mentioned", rows: more.map((o) => ({ label: labelOf(o), figure: p(`/observations/${o.id}`) })) });
   if (prefix && !pools.length && !more.length) out.push({ id: "all", component: "Text", variant: "caption", text: "It mentioned every figure it was given." });
-  out.push({ id: "note", component: "Text", variant: "caption", text: "Read from the stored run: no specialist was hired again and nothing was paid. Tap a figure to see its CoinGecko source." });
+  const paid = followUpParts(role, view);
+  out.push(...paid);
+  out.push({ id: "note", component: "Text", variant: "caption", text: `${paid.length ? PAID_NOTE : STORED_NOTE} Tap a figure to see its CoinGecko source.` });
   return out;
 }
 
