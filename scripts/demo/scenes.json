@@ -12,12 +12,12 @@
   {
     "id": "s3-quote",
     "caption": "Live CoinGecko baseline · quote only",
-    "voice": "The researcher reads a baseline from CoinGecko and plans the work: market, liquidity and safety specialists, plus a composer. It adds a deeper safety pass when the holders look concentrated, and quotes the cost before anything is spent."
+    "voice": "The researcher reads a baseline from CoinGecko: pools, token info and top holders. It plans the work: market, liquidity and safety specialists, plus a composer. It adds a deeper safety pass when the holders look concentrated, and quotes the cost before anything is spent."
   },
   {
     "id": "s4-run",
     "caption": "Paid run · Solana devnet, test USDC · live CoinGecko data",
-    "voice": "Then it runs on its own. The researcher is our agent: it pulls each figure from CoinGecko, cross-checks it against independent sources, and hands it to a specialist. The specialists are hired per run and can be swapped. Payment is a supporting layer, settled in devnet test USDC on Solana."
+    "voice": "Then it runs on its own. Another agent can start it too, by link, HTTP or MCP, with no person in the loop. The researcher is our agent: it pulls each figure from CoinGecko, cross-checks it against independent sources, and hands it to a specialist. The specialists are hired per run and can be swapped. Payment is a supporting layer, settled in devnet test USDC on Solana."
   },
   {
     "id": "s5-brief",
@@ -27,17 +27,12 @@
   {
     "id": "s6-deeper",
     "caption": "Go deeper · post-quantum exposure · stored run, nothing paid",
-    "voice": "Want more on one answer? Go deeper. Take post-quantum exposure: which keys control this token, and what a quantum attacker would have to forge. Here it is for a blue chip, Jupiter, and for a meme coin, BONK."
+    "voice": "Want more on one answer? Go deeper. While the budget is open, that can hire the specialist again through RAP, and the answer comes back as interface, composed on the fly with A2UI from the same checked figures. Here is post-quantum exposure, for Jupiter, and for BONK."
   },
   {
     "id": "s7-stock",
     "caption": "Live CoinGecko data · Solana mainnet mint reads",
     "voice": "The same agent covers tokenized stocks. For Tesla it finds every Solana wrapper CoinGecko lists, and compares each one with the real share price, the depth of its pool, and what its issuer can do to your tokens. One page tells you which wrapper tracks the share."
-  },
-  {
-    "id": "s8-wallet",
-    "caption": "Sample wallet · synthetic tokens · read-only",
-    "voice": "Or point it at a wallet. Connect one and it reads your holdings on Solana, read-only, ranks them by a CoinGecko safety baseline, and suggests which to brief first."
   },
   {
     "id": "s9-pay",
@@ -51,8 +46,8 @@
     "voice": "And you don't have to trust our video. Clone the repo and run one command, with no keys and no wallet. It re-checks every receipt and confirms the budget on chain."
   },
   {
-    "id": "s10-close",
-    "caption": "One link · HTTP · MCP",
-    "voice": "Other agents can call it too, by link, by HTTP or over MCP. Reddi-REDD: the research agent that refuses to state a number it can't prove. Market data from CoinGecko. Not investment advice."
+    "id": "s11-assemble",
+    "caption": "Ride the beam · replay of a finished paid devnet run at 3x · nothing paid",
+    "voice": "When the brief is done, the whole team assembles. Reddi-REDD: research you can verify."
   }
 ]
