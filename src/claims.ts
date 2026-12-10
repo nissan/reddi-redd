@@ -89,6 +89,12 @@ export function proseNumbers(text: string): string[] {
   return (prose.match(NUMBER) ?? []).filter((m) => Number.isFinite(parseWritten(m)));
 }
 
+/** The rank bounds a holder-bucket metric names: holders_11_20_share -> [11, 20]; others -> []. */
+export function rankBounds(metric: string | undefined): number[] {
+  const m = metric ? /(?:^|_)(\d+)_(\d+)(?:_|$)/.exec(metric) : null;
+  return m ? [Number(m[1]), Number(m[2])] : [];
+}
+
 /** The evidence IDs a text cites, in order, each once. */
 export function citedIds(text: string): string[] {
   const ids: string[] = [];
@@ -210,6 +216,8 @@ export function checkFindings(findings: Finding[], packs: EvidencePack[], mint: 
       if (f.claims.some((c) => closeEnough(n, c.value, m))) continue;
       // The scale of a cited score ("89.6 out of 100" for a score/100 observation) is part of its unit, not a new figure.
       if (f.claims.some((c) => scaleOf(c.unit) === n)) continue;
+      // So are the rank bounds of a cited holder bucket ("addresses ranked 11 to 20" for holders_11_20_share).
+      if (cited.some((id) => rankBounds(obs.get(id)?.metric).includes(n))) continue;
       reasons.push(`number ${m} in text has no cited evidence`);
     }
     return { ...f, status: reasons.length ? "withheld" : "ok", reasons };
