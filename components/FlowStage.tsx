@@ -4,16 +4,16 @@
  * not asked for reduced motion, otherwise the 2D SVG. Both draw the same state.
  * "Ride the beam" (#102) is the 3D scene with a first-person camera on each hop's beam;
  * it is never the default. "Assemble" (#106) is a pre-rendered robot video with this run's own
- * events drawn over it (no WebGL needed); it can play an optional track, off until the reader turns it on.
+ * events drawn over it (no WebGL needed). Music (#109) is one control for every view, off until the reader turns it on.
  */
-import { Component, useEffect, useRef, useState, type ReactNode } from "react";
+import { Component, useEffect, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useReducedMotion } from "motion/react";
 import type { FlowState, Hop } from "../lib/client/flow.ts";
 import { FlowView } from "./FlowView.tsx";
 import { AssembleStage } from "./AssembleStage.tsx";
 import type { Stamped } from "../src/events.ts";
-import { ASSEMBLE_TRACK } from "../lib/client/assemble.ts";
+import { SoundControl } from "./SoundControl.tsx";
 
 type Props = { state: FlowState; current: Hop | null; animKey: number };
 
@@ -43,48 +43,6 @@ class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, {
 type View = "2d" | "3d" | "ride" | "assemble";
 
 const LABEL: Record<View, string> = { "2d": "2D", "3d": "3D", ride: "Ride the beam", assemble: "Assemble" };
-
-/** The Assemble track: hidden unless the file exists, silent until the reader presses it. */
-function SoundToggle({ on }: { on: boolean }) {
-  const [available, setAvailable] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const audio = useRef<HTMLAudioElement | null>(null);
-  useEffect(() => {
-    let live = true;
-    fetch(ASSEMBLE_TRACK, { method: "HEAD" })
-      .then((r) => live && setAvailable(r.ok))
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, []);
-  useEffect(() => {
-    if (!on && audio.current) {
-      audio.current.pause();
-      setPlaying(false);
-    }
-  }, [on]);
-  useEffect(() => () => audio.current?.pause(), []);
-  if (!available || !on) return null;
-  const toggle = () => {
-    if (!audio.current) {
-      audio.current = new Audio(ASSEMBLE_TRACK);
-      audio.current.loop = true;
-      audio.current.volume = 0.55;
-    }
-    if (playing) {
-      audio.current.pause();
-      setPlaying(false);
-    } else {
-      audio.current.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
-    }
-  };
-  return (
-    <button type="button" className="sound-toggle" onClick={toggle} aria-pressed={playing} aria-label={playing ? "Stop the music" : "Play the music"}>
-      {playing ? "♪ Sound on" : "♪ Sound off"}
-    </button>
-  );
-}
 
 export function FlowStage({ onRideChange, onReadBrief, event, ...props }: Props & { event?: Stamped | null; onRideChange?: (riding: boolean) => void; onReadBrief?: (e: React.MouseEvent) => void }) {
   const reduced = useReducedMotion();
@@ -126,6 +84,7 @@ export function FlowStage({ onRideChange, onReadBrief, event, ...props }: Props 
       ) : (
         flat
       )}
+      <SoundControl />
       <div className="flow-legend" aria-label="Who the agents are">
         <div><span className="legend-dot ours" /> <strong>Researcher: our agent.</strong> It runs the CoinGecko workflow and checks every figure in the brief.</div>
         <div><span className="legend-dot rap" /> <strong>Specialists: hired through the Reddi Agent Protocol</strong> for each run. Any of them can be swapped for a better agent without changing the Researcher&apos;s workflow.</div>
@@ -139,7 +98,6 @@ export function FlowStage({ onRideChange, onReadBrief, event, ...props }: Props 
           ))}
         </div>
       )}
-      {canMove && <SoundToggle on={assembling} />}
     </div>
   );
 }
