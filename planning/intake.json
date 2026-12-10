@@ -17,7 +17,7 @@
         },
         {
           "id": "3",
-          "summary": "[REDD-002] Establish the judge\u2019s API access and real free-call allowance"
+          "summary": "[REDD-002] Establish the judge’s API access and real free-call allowance"
         },
         {
           "id": "4",
@@ -3932,6 +3932,33 @@
         "src/verify/crosscheck.ts",
         "test/coverage.test.ts",
         "docs/COINGECKO-API.md",
+        "planning/intake.json"
+      ]
+    },
+    {
+      "id": "2026-12-10-demo-script-final-story",
+      "source": "Nissan, project thread, 8 Dec: redo the demo scripts and recorded videos to fit the delivered improvements; 10 Dec 07:57 UTC: \"ok do our tasks now as suggested\" (rewrite the Reddi-REDD script and re-record after the restyle).",
+      "asks": [
+        {
+          "id": "demo-script-final-story",
+          "summary": "Rewrite the Reddi-REDD demo scenes and script for the final UI and the judge-review story; update the recorder to match."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "demo-script-final-story",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/13",
+          "body_sha256": "45dd7c6cc1bf1aa905b317d0275d2b6ebf2479b3cd94ec858c301a5811506e71"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Fable 5.2, cloud session, ReddiREDD project thread), builder",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/13",
+      "owned_paths": [
+        "docs/demo/DEMO-SCRIPT.md",
+        "scripts/demo/scenes.json",
+        "scripts/demo/record-web-demo.mjs",
         "planning/intake.json"
       ]
     }

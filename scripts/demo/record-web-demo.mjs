@@ -2,7 +2,7 @@
 // voiceover per scene (Kokoro-82M, voice af_heart) and a rough cut with the voice laid over.
 //
 // Run on a Mac with Google Chrome installed:
-//   npm i --no-save playwright-core@1.57.0 marked@18.4.0
+//   npm i --no-save playwright-core@1.57.0
 //   node scripts/demo/record-web-demo.mjs --out ~/code/reddi-redd-captures/demo
 //
 // Scenes marked "booth": true (a terminal shot) are not recorded here; record them
@@ -10,21 +10,22 @@
 //
 // Flags:
 //   --base <url>     web app (default https://reddi-redd-web.vercel.app)
-//   --run <id>       reuse an existing run instead of pressing "Run the agents"
+//   --run <id>       the finished paid devnet run to show (default: the 10 Dec JUP run below)
+//   --withheld-run <id>  a finished paid run whose checker withheld sentences, for the opening scene
+//   --bonk-run <id>  a finished paid meme-coin run, shown after JUP in the post-quantum Go deeper
 //   --no-voice       skip the voiceover and the rough cut
 //   --recut          keep the recorded clips; only remake the voice and both cuts
 //   --voice-engine   kokoro (default) or say (macOS fallback, not the demo voice)
 //   env KOKORO_PY    python in the Kokoro venv (default ~/code/Kokoro-FastAPI/.venv/bin/python)
 //   env KOKORO_SAY   one-shot script (default ~/rap-marketing/scripts/kokoro_say.py)
 //   --kokoro-voice   default af_heart;  --kokoro-speed  default 1.0
-//   --only <ids>     comma-separated scene ids to re-record (needs --run)
-//   --brief <path>   tokenized-stock brief markdown for the closing scene
-//                    (default fixtures/rwa-live/brief-tesla-nyse-open.md)
+//   --only <ids>     comma-separated scene ids to re-record; the others keep their clips
 //
-// A fresh paid run spends devnet test USDC from the app's demo wallet (about
-// 0.002). The owner approved one such run for the video on 7 Dec 2026.
-// The recorder never types secrets and only visits the public web app,
-// Solana Explorer (devnet) and the public GitHub repository.
+// Nothing here spends: scene 4 replays a finished paid run, Go deeper reads the stored
+// run (its Budget is closed, so no specialist is hired), the Tesla comparison hires no
+// agents, and the wallet scene uses the sample wallet. The recorder never presses
+// "Run the agents" or "Open a budget", never types secrets, and only visits the public
+// web app, Solana Explorer (devnet) and the public GitHub repository.
 
 import { chromium } from "playwright-core";
 import { execFileSync } from "node:child_process";
@@ -37,7 +38,9 @@ const args = process.argv.slice(2);
 const flag = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const BASE = flag("--base", "https://reddi-redd-web.vercel.app");
 const OUT = resolve(flag("--out", join(os.homedir(), "code/reddi-redd-captures/demo")).replace(/^~/, os.homedir()));
-const REUSE = flag("--run", null);
+const RUN = flag("--run", "63dfc3d9-8128-4c23-b9bc-3911e0986093"); // Jupiter, paid devnet run, report v6, 10 Dec 2026
+const BONK_RUN = flag("--bonk-run", "9a89144d-d47c-467e-adf2-f5317e6473dd"); // BONK, paid devnet run, report v6, Budget closed
+const WITHHELD_RUN = flag("--withheld-run", "355b8436-5b5e-494d-99f2-82fb6608be0f"); // PYTH, paid devnet run, 3 sentences withheld
 const VOICE = !args.includes("--no-voice");
 const ENGINE = flag("--voice-engine", "kokoro"); // kokoro (default) or say
 const home = (p) => p.replace(/^~/, os.homedir());
@@ -47,7 +50,6 @@ const KOKORO_VOICE = flag("--kokoro-voice", "af_heart");
 const KOKORO_SPEED = Number(flag("--kokoro-speed", "1.0"));
 const RECUT = args.includes("--recut"); // keep recorded clips; only remake voice and cuts
 const ONLY = flag("--only", null)?.split(",") ?? null; // re-record just these scenes; others reuse existing clips
-const BRIEF = resolve(flag("--brief", join(dirname(fileURLToPath(import.meta.url)), "../../fixtures/rwa-live/brief-tesla-nyse-open.md")).replace(/^~/, os.homedir()));
 const here = dirname(fileURLToPath(import.meta.url));
 const scenes = JSON.parse(readFileSync(join(here, "scenes.json"), "utf8"));
 const W = 1440, H = 900;
@@ -96,8 +98,10 @@ console.log("voice seconds", voiceSec);
 
 if (!RECUT) {
 // 2. Browser. Headless Chrome records video without a cursor, so draw one.
-const browser = await chromium.launch({ channel: "chrome", headless: true, args: [`--window-size=${W},${H}`, "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
-const phoneBrowser = await chromium.launch({ channel: "chrome", headless: true, args: ["--window-size=390,844", "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
+// The 3D flow view and brief visuals are WebGL: SwiftShader draws them at about 1.5 fps and stalls
+// the page, so use the Mac's GPU through ANGLE Metal (60 fps on an M3). --swiftshader forces software.
+const GL = args.includes("--swiftshader") ? ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"] : ["--use-angle=metal", "--enable-gpu"];
+const browser = await chromium.launch({ channel: "chrome", headless: true, args: [`--window-size=${W},${H}`, ...GL, "--ignore-gpu-blocklist"] });
 const cursorAndCaption = `
   addEventListener('DOMContentLoaded', () => {
     const c = document.createElement('div');
@@ -117,7 +121,7 @@ const cursorAndCaption = `
 async function scene(id, opts, body) {
   if (ONLY && !ONLY.includes(id)) { console.log("skip", id); return; }
   const s = scenes.find((x) => x.id === id);
-  const ctx = await (opts?.isMobile ? phoneBrowser : browser).newContext({ viewport: opts?.viewport ?? { width: W, height: H }, deviceScaleFactor: 1, isMobile: !!opts?.isMobile, hasTouch: !!opts?.isMobile, userAgent: opts?.userAgent, recordVideo: { dir: join(OUT, "raw"), size: opts?.viewport ?? { width: W, height: H } } });
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, recordVideo: { dir: join(OUT, "raw"), size: { width: W, height: H } } });
   await ctx.addInitScript(`window.__caption = ${JSON.stringify(s.caption)};` + cursorAndCaption);
   const page = await ctx.newPage();
   const t0 = Date.now();
@@ -144,20 +148,23 @@ async function scrollTo(page, locator) {
   await sleep(1200);
 }
 
-// Scenes 1-4 share one page in reality (home -> quote -> run), but are cut as
-// separate clips so each can be paced to its line. Scenes 2-4 replay the
-// same steps up to the point each scene starts.
+// Scenes 2 and 3 share one page in reality (home -> candidates -> quote), but are
+// cut as separate clips so each can be paced to its line. Scene 3 replays the
+// steps of scene 2 up to the point it starts. Nothing here presses "Run the agents".
 async function homeToQuote(page, upTo) {
   await page.goto(BASE, { waitUntil: "networkidle" });
   await page.mouse.move(W / 2, H / 3);
-  if (upTo === "home") {
-    await sleep(3000);
-    await clickSlow(page, page.locator("summary", { hasText: "How the specialists are paid" }));
-    return;
+  if (upTo === "find") {
+    // The examples gallery: finished briefs open in one tap.
+    const gallery = page.locator("a.example");
+    await scrollTo(page, page.locator("h2", { hasText: "Finished briefs" }));
+    for (let i = 0; i < Math.min(4, await gallery.count()); i++) await glide(page, gallery.nth(i));
+    await sleep(600);
   }
   const live = page.locator("button", { hasText: "Paid run on Solana devnet" });
   if (await live.isEnabled()) await clickSlow(page, live);
   const q = page.locator("#q");
+  await scrollTo(page, page.locator("#start"));
   await clickSlow(page, q);
   await q.fill(""); // the field starts with "JUP" prefilled
   await q.pressSequentially("JUP", { delay: 160 });
@@ -168,69 +175,151 @@ async function homeToQuote(page, upTo) {
   await clickSlow(page, cand);
   await page.locator(".quote").waitFor({ timeout: 60000 });
   await scrollTo(page, page.locator(".quote"));
-  if (upTo === "quote") { await glide(page, page.locator(".quote button.go")); return; }
+  await glide(page, page.locator(".quote button.go").last()); // hover only: no run is started
 }
 
-await scene("s1-home", null, (p) => homeToQuote(p, "home"));
+// A finished run opens at its last event with the brief below the flow view.
+async function openRun(page, id) {
+  await page.goto(`${BASE}/runs/${id}`, { waitUntil: "networkidle" });
+  await page.locator("section.brief2").waitFor({ timeout: 60000 });
+  await sleep(800);
+}
+
+await scene("s1-open", null, async (page) => {
+  // A finished paid run whose checker withheld sentences: the reason in red, then the count on the result card.
+  await openRun(page, WITHHELD_RUN);
+  const why = page.locator("section.brief2 .why", { hasText: "withheld" }).first();
+  await why.evaluate((el) => el.scrollIntoView({ behavior: "smooth", block: "center" }));
+  await sleep(1200);
+  await glide(page, why);
+  await sleep(4500);
+  await scrollTo(page, page.locator("section.brief2 header.result-card").first());
+  await glide(page, page.locator("section.brief2 header.result-card .amber").first());
+  await sleep(2000);
+});
+
 await scene("s2-find", null, (p) => homeToQuote(p, "find"));
 await scene("s3-quote", null, (p) => homeToQuote(p, "quote"));
 
-let runId = REUSE;
 await scene("s4-run", null, async (page) => {
-  if (runId) {
-    await page.goto(`${BASE}/runs/${runId}`, { waitUntil: "networkidle" });
-  } else {
-    await homeToQuote(page, "quote");
-    await clickSlow(page, page.locator(".quote button.go"));
-    await page.waitForURL(/\/runs\//, { timeout: 60000 });
-    runId = page.url().split("/runs/")[1].split(/[?#]/)[0];
-    console.log("run id", runId);
-  }
-  await page.mouse.move(W - 200, H - 120, { steps: 10 });
-  await page.locator("section.brief2").waitFor({ timeout: 8 * 60000 });
+  // Replay of the finished paid devnet run in the 3D flow view; no new run is paid for.
+  await openRun(page, RUN);
+  await page.locator("section.stage").evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await sleep(600);
+  const three = page.locator("section.stage button", { hasText: /^3D$/ });
+  if (await three.count()) await three.first().click();
+  await page.locator("select[aria-label='Replay speed']").selectOption({ label: "1x" });
+  await clickSlow(page, page.locator("section.stage button", { hasText: /^Replay$/ }));
+  await page.mouse.move(W / 2, H - 80, { steps: 10 });
+  await sleep(1500);
+  const ready = page.locator("section.stage").getByText("Report ready.", { exact: false });
+  await ready.waitFor({ state: "visible", timeout: 4 * 60000 });
+  await sleep(1500);
+  await clickSlow(page, page.locator("section.stage a", { hasText: "Read the brief" }).last());
   await sleep(1500);
 });
-writeFileSync(join(OUT, "run-id.txt"), runId + "\n");
-
-const openFinished = async (page) => {
-  await page.goto(`${BASE}/runs/${runId}`, { waitUntil: "networkidle" });
-  await page.locator("input.scrub:not([disabled])").waitFor({ timeout: 60000 }); // disabled until the run has loaded
-  await page.locator("input.scrub").focus();
-  await page.keyboard.press("End");
-  await page.locator("section.brief2").waitFor({ timeout: 30000 });
-  await sleep(800);
-};
+writeFileSync(join(OUT, "run-id.txt"), `${RUN}\nwithheld example: ${WITHHELD_RUN}\nmeme coin: ${BONK_RUN}\n`);
 
 await scene("s5-brief", null, async (page) => {
-  await openFinished(page);
+  await openRun(page, RUN);
   const brief = page.locator("section.brief2");
-  await scrollTo(page, brief.locator("header.result-card"));
-  await glide(page, brief.locator(".rui-glance .rui-tiles"));
+  await scrollTo(page, brief.locator("header.result-card").first());
   await sleep(1500);
-  await scrollTo(page, brief.locator(".rui-glance section.rui-pools"));
-  await glide(page, brief.locator(".rui-glance section.rui-pools .cite-value").first());
+  await scrollTo(page, brief.locator("article.answer").first());
+  await glide(page, brief.locator("article.answer").nth(0));
+  await glide(page, brief.locator("article.answer").nth(1));
+  await glide(page, brief.locator("article.answer").nth(2));
+  await sleep(1000);
+  // The visuals, then the one 3D / 2D pick that switches every visual on the page.
+  const pools = () => brief.locator("h3:visible", { hasText: "Where the liquidity sits" }).first();
+  await scrollTo(page, pools());
   await sleep(1500);
-  await glide(page, brief.locator(".rui-glance section.rui-holders .cite-value").first());
-  await sleep(1200);
-  await scrollTo(page, brief.locator(".answers"));
-  await glide(page, brief.locator(".answers article").last());
-  await sleep(2000);
+  await page.mouse.wheel(0, -260);
+  await sleep(600);
+  await clickSlow(page, page.locator("button", { hasText: "Traditional (2D)" }).first());
+  await scrollTo(page, pools());
+  await sleep(1800);
+  await scrollTo(page, page.locator("section.xc.kx"));
+  await sleep(2200);
   // Open one citation to show the CoinGecko endpoint and field behind a figure.
   await scrollTo(page, brief.locator("section.summary"));
   await clickSlow(page, brief.locator("section.summary .cite-value").first());
   await sleep(2500);
 });
 
-await scene("s6-pay", null, async (page) => {
-  await openFinished(page);
-  const pay = page.locator("section.brief2 .payments");
-  await scrollTo(page, pay);
-  await glide(page, pay.locator(".tablewrap tr").last());
+await scene("s6-deeper", null, async (page) => {
+  // Go deeper on post-quantum exposure, for a blue chip (JUP) and then a meme coin (BONK). Both
+  // Budgets are closed, so the panel reads the stored run (POST /api/ask only); no specialist is hired.
+  for (const [id, scroll] of [[RUN, true], [BONK_RUN, false]]) {
+    await openRun(page, id);
+    const b = page.locator("button.go-deeper[aria-label='Go deeper on Post-quantum exposure']").first();
+    await b.evaluate((el) => el.scrollIntoView({ behavior: "smooth", block: "center" }));
+    await sleep(1000);
+    await clickSlow(page, b);
+    await page.locator(".concierge-close").waitFor({ timeout: 60000 });
+    await page.mouse.move(W / 2, H / 2, { steps: 10 });
+    await sleep(5000);
+    if (scroll) {
+      await page.mouse.wheel(0, 460);
+      await sleep(2500);
+      await clickSlow(page, page.locator(".concierge-close"));
+      await sleep(600);
+    }
+  }
+});
+
+await scene("s7-stock", null, async (page) => {
+  // A tokenized-stock comparison: live CoinGecko data and mainnet mint reads, no agents hired, nothing paid.
+  await page.goto(BASE, { waitUntil: "networkidle" });
+  await scrollTo(page, page.locator("#start"));
+  const q = page.locator("#q");
+  await clickSlow(page, q);
+  await q.fill("");
+  await q.pressSequentially("Tesla", { delay: 140 });
+  await clickSlow(page, page.locator("form.search button[type=submit]"));
+  const go = page.locator("button.go", { hasText: "Compare Solana wrappers" });
+  await go.waitFor({ timeout: 30000 });
+  await clickSlow(page, go);
+  await page.waitForURL(/\/runs\//, { timeout: 90000 });
+  console.log("stock comparison", page.url());
+  const table = page.locator("table").first();
+  await table.waitFor({ timeout: 3 * 60000 });
+  await sleep(1000);
+  await table.evaluate((el) => el.scrollIntoView({ behavior: "smooth", block: "center" }));
   await sleep(1500);
+  const rows = table.locator("tbody tr");
+  for (let i = 0; i < await rows.count(); i++) { await glide(page, rows.nth(i)); await sleep(500); }
+  const pick = page.locator("p", { hasText: "Closest to the reference" }).first();
+  await glide(page, pick);
+  await sleep(2500);
+});
+
+await scene("s8-wallet", null, async (page) => {
+  // The sample wallet (read-only, nothing to sign). A connected wallet would read mainnet the same way.
+  await page.goto(BASE, { waitUntil: "networkidle" });
+  await scrollTo(page, page.locator("#start"));
+  await clickSlow(page, page.locator("button", { hasText: "Synthetic run (no network)" }));
+  await clickSlow(page, page.locator("button.linkish", { hasText: "check a sample wallet" }));
+  const first = page.locator("button.cand").first();
+  await first.waitFor({ timeout: 30000 });
+  await sleep(600);
+  await first.evaluate((el) => el.scrollIntoView({ behavior: "smooth", block: "center" }));
+  await sleep(1000);
+  const all = page.locator("button.cand");
+  for (let i = 0; i < await all.count(); i++) { await glide(page, all.nth(i)); await sleep(900); }
+});
+
+await scene("s9-pay", null, async (page) => {
+  await openRun(page, RUN);
+  const pay = page.locator("section.brief2 section.payments");
+  await scrollTo(page, pay);
+  const rows = pay.locator("tbody tr");
+  for (let i = 0; i < await rows.count(); i++) await glide(page, rows.nth(i));
+  await sleep(1000);
   // The Budget account is deleted when it closes, so show the close transaction instead.
   const closeTx = pay.locator("a[href*='/tx/']", { hasText: "closed" }).first();
   await glide(page, closeTx);
-  await sleep(1500);
+  await sleep(1000);
   const href = await closeTx.getAttribute("href");
   if (href?.startsWith("https://explorer.solana.com/")) {
     await page.goto(href, { waitUntil: "domcontentloaded" });
@@ -239,46 +328,22 @@ await scene("s6-pay", null, async (page) => {
   }
 });
 
-await scene("s7-replay", null, async (page) => {
-  await page.goto(`${BASE}/runs/${runId}`, { waitUntil: "networkidle" });
-  await page.locator("input.scrub:not([disabled])").waitFor({ timeout: 60000 }); // disabled until the run has loaded
-  await page.locator("input.scrub").focus();
-  await page.keyboard.press("End");
-  await sleep(500);
-  await page.locator("select[aria-label='Replay speed']").selectOption({ label: "1/10x" });
-  await clickSlow(page, page.locator(".controls button", { hasText: "Replay" }));
-  await page.mouse.move(W - 200, H - 120, { steps: 10 });
-});
-
-await scene("s8-phone", { viewport: { width: 390, height: 844 }, isMobile: true, userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36" }, async (page) => {
-  await page.goto(BASE, { waitUntil: "networkidle" });
-  await sleep(2500);
-  await page.mouse.wheel(0, 500);
-  await sleep(2000);
-  await page.goto(`${BASE}/runs/${runId}`, { waitUntil: "networkidle" });
-  await page.locator("input.scrub:not([disabled])").waitFor({ timeout: 60000 });
-  await sleep(3000);
-});
-
-await scene("s9-close", null, async (page) => {
-  const md = readFileSync(BRIEF, "utf8");
-  const { marked } = await import("marked"); // npm i --no-save marked@18.4.0 next to the recorder
-  const body = marked.parse(md);
-  await page.setContent(`<!doctype html><meta charset="utf-8"><title>Tokenized stock brief</title>
-<style>body{margin:0;background:#0b0b14;color:#e8e8f0;font:16px/1.5 system-ui}article{max-width:1240px;margin:0 auto;padding:40px 48px 120px}
-h1{font-size:30px;margin:0 0 12px}h2{font-size:22px;margin:28px 0 10px;color:#14F195}table{border-collapse:collapse;font-size:13px;width:100%}
-th,td{border:1px solid #2a2a40;padding:6px 8px;text-align:left;vertical-align:top}th{background:#16162a}code{color:#c9b6ff}
-li{font-size:12px;color:#aab;margin:2px 0;overflow-wrap:anywhere}strong{color:#fff}.src{font-size:12px;color:#889;margin-bottom:16px}</style>
-<article><div class="src">fixtures/rwa-live/${BRIEF.split("/").pop()} · generated by the Reddi-REDD researcher from live CoinGecko data and Solana mainnet mint reads</div>${body}</article>`, { waitUntil: "load" });
+await scene("s10-close", null, async (page) => {
+  // The public README section "Let another agent call it", then back to the home page.
+  await page.goto("https://github.com/nissan/reddi-redd#let-another-agent-call-it", { waitUntil: "domcontentloaded" });
+  const h = page.locator("h2", { hasText: "Let another agent call it" }).first();
+  await h.waitFor({ timeout: 30000 }).catch(() => {});
+  await h.evaluate((el) => el.scrollIntoView({ block: "center" })).catch(() => {});
   await page.mouse.move(W / 2, H / 2);
-  await sleep(4000);
-  await page.mouse.wheel(0, 380);
-  await sleep(3500);
-  await page.mouse.wheel(0, 380);
+  await sleep(1500);
+  await page.mouse.wheel(0, 220);
+  await sleep(6500);
+  await page.goto(BASE, { waitUntil: "networkidle" });
+  await page.mouse.move(W / 2, H / 3);
+  await sleep(2000);
 });
 
 await browser.close();
-await phoneBrowser.close();
 } // end of recording (skipped with --recut)
 
 // 3. Rough cut: each clip padded or sped up to its line, voice laid over, then joined.
@@ -304,9 +369,15 @@ for (const s of scenes.filter((x) => !x.booth)) {
 const list = join(OUT, "concat.txt");
 writeFileSync(list, parts.map((p) => `file '${p}'`).join("\n"));
 execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", join(OUT, "reddi-redd-demo-roughcut.mp4")]);
-// Silent full-length version for re-recording the voice in the booth.
+// Silent full-length version for re-recording the voice in the booth: the rough cut's
+// pictures with the draft voice taken out, so each scene keeps the pace of its line.
+const silentParts = parts.map((p) => {
+  const out = p.replace(/\.voiced\.mp4$/, ".paced.mp4");
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", p, "-an", "-c:v", "copy", out]);
+  return out;
+});
 const silentList = join(OUT, "concat-silent.txt");
-writeFileSync(silentList, scenes.filter((x) => !x.booth).map((s) => `file '${join(OUT, "clips", `${s.id}.mp4`)}'`).join("\n"));
+writeFileSync(silentList, silentParts.map((p) => `file '${p}'`).join("\n"));
 execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", silentList, "-c", "copy", join(OUT, "reddi-redd-demo-silent.mp4")]);
 console.log("rough cut", join(OUT, "reddi-redd-demo-roughcut.mp4"), probe(join(OUT, "reddi-redd-demo-roughcut.mp4")).toFixed(1) + "s");
 console.log("silent", join(OUT, "reddi-redd-demo-silent.mp4"), probe(join(OUT, "reddi-redd-demo-silent.mp4")).toFixed(1) + "s");

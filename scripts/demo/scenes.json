@@ -1,53 +1,58 @@
 [
   {
-    "id": "s1-home",
-    "caption": "Reddi-REDD · hosted web app",
-    "voice": "Before you buy a Solana token, you want three answers. Is the market real? Is there liquidity to get out? And can someone mint or freeze your tokens? Reddi-REDD answers them from CoinGecko data, and checks every number against the CoinGecko field it came from."
+    "id": "s1-open",
+    "caption": "Finished brief · live CoinGecko data",
+    "voice": "Most research agents will tell you anything. This one refuses to state a number it can't prove. Reddi-REDD is a due-diligence agent for Solana tokens and tokenized stocks, and every figure in its brief is checked against the CoinGecko response it came from."
   },
   {
     "id": "s2-find",
     "caption": "Live CoinGecko lookup · nothing paid yet",
-    "voice": "First, find the token. Names collide on Solana, so we search CoinGecko and list the candidate mints. No agent is hired until you confirm the exact one."
+    "voice": "Open a finished brief in one tap, or start your own. Names collide on Solana, so the agent searches CoinGecko and lists the candidate mints. Nothing runs until you confirm the exact one."
   },
   {
     "id": "s3-quote",
     "caption": "Live CoinGecko baseline · quote only",
-    "voice": "Our researcher agent reads a baseline from CoinGecko and proposes a plan: market, liquidity and safety specialists, plus a composer. Here it added a deep safety pass, because the top ten holders own most of the supply. The cost is quoted before anything is spent."
+    "voice": "The researcher reads a baseline from CoinGecko and plans the work: market, liquidity and safety specialists, plus a composer. It adds a deeper safety pass when the holders look concentrated, and quotes the cost before anything is spent."
   },
   {
     "id": "s4-run",
     "caption": "Paid run · Solana devnet, test USDC · live CoinGecko data",
-    "voice": "Now we run it. The researcher is our agent. It pulls each figure from CoinGecko and hands it to a specialist. The specialists are hired for this run through the Reddi Agent Protocol, and any of them can be swapped for a better agent without changing the researcher's workflow. Payment is a supporting layer: a small Budget is locked on Solana, each specialist is charged for the tokens it used, and signs a receipt."
+    "voice": "Then it runs on its own. The researcher is our agent: it pulls each figure from CoinGecko, cross-checks it against independent sources, and hands it to a specialist. The specialists are hired per run and can be swapped. Payment is a supporting layer, settled in devnet test USDC on Solana."
   },
   {
     "id": "s5-brief",
     "caption": "Brief from the run above",
-    "voice": "The brief opens with the answers: market tiles, where the liquidity sits, who holds the supply, and a verdict for each question. Every figure is a citation, back to the exact CoinGecko endpoint and field. A claim checker withholds any figure that doesn't match its source, and the composer can't add numbers of its own."
+    "voice": "The brief answers three questions. Is the market real? Can you get out? Can someone mint or freeze your tokens? Each answer has its pictures, and each figure is a citation back to the exact CoinGecko endpoint and field. Anything the claim checker can't match is withheld, and the brief says so."
   },
   {
-    "id": "s6-pay",
+    "id": "s6-deeper",
+    "caption": "Go deeper · post-quantum exposure · stored run, nothing paid",
+    "voice": "Want more on one answer? Go deeper. Take post-quantum exposure: which keys control this token, and what a quantum attacker would have to forge. Here it is for a blue chip, Jupiter, and for a meme coin, BONK."
+  },
+  {
+    "id": "s7-stock",
+    "caption": "Live CoinGecko data · Solana mainnet mint reads",
+    "voice": "The same agent covers tokenized stocks. For Tesla it finds every Solana wrapper CoinGecko lists, and compares each one with the real share price, the depth of its pool, and what its issuer can do to your tokens. One page tells you which wrapper tracks the share."
+  },
+  {
+    "id": "s8-wallet",
+    "caption": "Sample wallet · synthetic tokens · read-only",
+    "voice": "Or point it at a wallet. Connect one and it reads your holdings on Solana, read-only, ranks them by a CoinGecko safety baseline, and suggests which to brief first."
+  },
+  {
+    "id": "s9-pay",
     "caption": "Solana devnet · test USDC",
-    "voice": "When the brief is done, the Budget closes and unused USDC goes back. Each specialist's tokens, charge and signed receipt are listed, this run cost a fraction of a cent, and every payment can be checked on chain."
+    "voice": "Every run leaves evidence. Each specialist's tokens, charge and signed receipt are listed, the unused budget goes back, and the whole run costs a fraction of a cent."
   },
   {
-    "id": "s7-replay",
-    "caption": "Replay of the same run at one tenth speed",
-    "voice": "Here is the same run replayed at one tenth speed. Long model thinking is compressed and labelled with its real duration, so you can follow every message, payment and result."
-  },
-  {
-    "id": "s8-phone",
-    "caption": "Same web app on a phone · wallet connect is optional",
-    "voice": "The same web app works on a phone. Connecting a wallet is optional: it only shows your address, signs nothing, and the demo wallet still pays."
-  },
-  {
-    "id": "s8b-verify",
+    "id": "s9b-verify",
     "booth": true,
     "caption": "Recorded devnet run fixture · keyless check",
-    "voice": "And you don't have to trust our video. Clone the repo and run one command, with no keys and no wallet. It re-checks every receipt's signature, recomputes every charge, and confirms the Budget on chain."
+    "voice": "And you don't have to trust our video. Clone the repo and run one command, with no keys and no wallet. It re-checks every receipt and confirms the budget on chain."
   },
   {
-    "id": "s9-close",
-    "caption": "Live CoinGecko data · Solana mainnet mint reads",
-    "voice": "The same researcher also checks tokenized stocks, comparing every Solana wrapper of a stock by peg gap, liquidity and issuer controls. Reddi-REDD: receipted due diligence, built on CoinGecko and Solana. Market data from CoinGecko. Not investment advice."
+    "id": "s10-close",
+    "caption": "One link · HTTP · MCP",
+    "voice": "Other agents can call it too, by link, by HTTP or over MCP. Reddi-REDD: the research agent that refuses to state a number it can't prove. Market data from CoinGecko. Not investment advice."
   }
 ]
