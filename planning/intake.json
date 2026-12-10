@@ -3025,6 +3025,63 @@
       ]
     },
     {
+      "id": "2026-12-10-market-output-headroom",
+      "source": "Owner on 10 December 2026 (14:18 Sydney): 'if safety's payload size needs to increase for the post quantum info allow it'. Production run 453b0f1f (main 8261766+) confirmed Safety now passes (6 findings, 9254 output tokens), but the Market specialist used its whole 8000-token cap on both tries and was withheld, after #113 added more CoinGecko evidence to its pack.",
+      "asks": [
+        {
+          "id": "market-output-headroom",
+          "summary": "Give the devnet Market and Liquidity specialists the same headroom as Safety: 16000 output tokens and a 270 s upstream timeout (Liquidity used 7682 and 6420 of 8000 on 10 Dec)."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "market-output-headroom",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/111",
+          "body_sha256": "eabeb2a9437ac65898a4883f1804b75f7c5673c2f522d5c3fd0e70a4fc835ee3"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 111",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/111",
+      "owned_paths": [
+        "providers/config/market.devnet.json",
+        "providers/config/liquidity.devnet.json",
+        "src/specialists/rap.ts",
+        "planning/intake.json"
+      ]
+    },
+    {
+      "id": "2026-12-10-assemble-colours",
+      "source": "Owner on 10 December 2026 (14:12 Sydney), on PR 125: \"can we fix it so the colours match?\" Issue 120 reopened.",
+      "asks": [
+        {
+          "id": "assemble-colours",
+          "summary": "Keep each shoulder piece's colour and side the same from docking to forearm in the Assemble video."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "assemble-colours",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/120",
+          "body_sha256": "dd44584749e25953bd73673e02a4dc5aed2c4e9e72f33b8ace290d2e1d05df6b"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, on the owner's MacBook for the ReddiREDD project thread), builder for issue 120",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/120",
+      "owned_paths": [
+        "public/video/assemble/core.mp4",
+        "public/video/assemble/core.jpg",
+        "public/video/assemble/assemble.mp4",
+        "public/video/assemble/assemble.jpg",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/*"
+      ]
+    },
+    {
       "id": "2026-12-10-ride-assemble",
       "source": "Owner on 10 December 2026 (14:12 Sydney): \"So could we do one more tab that is like a hybrid of the Ride the beam and Assemble? ... the first part be dynamic code generated motion and the last part be the pre-packaged high quality animation\"",
       "asks": [
