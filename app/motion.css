@@ -1,0 +1,136 @@
+/*
+ * 3D / Motion view of the brief's visuals (#133, REDD-052). CSS 3D transforms and SVG only: no
+ * WebGL context beside the flow view, no idle loops. Each animation plays once when its visual
+ * scrolls into view (`.is-in`, components/motion/MotionSurface.tsx). Print always shows the
+ * Traditional (2D) renderer kept beside each motion one.
+ */
+
+/* Tabs above the visuals */
+.viz-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin: 18px 0 -4px; }
+.viz-bar .glance-note { margin: 0; flex: 1 1 320px; }
+.viz-tabs { display: inline-flex; align-items: center; gap: 6px; }
+.rr .viz-tabs button { padding: 5px 12px; font-size: 13.5px; border-radius: 999px; }
+.viz-print-hint { font-size: 12px; color: var(--mute); margin-left: 4px; }
+
+/* Screen shows the motion renderer, print the flat one */
+.viz-print-2d { display: none; }
+
+/* Pools: a row of towers in perspective, each as tall as its share of the largest pool */
+.m3-pools h3, .m3-holders h3 { margin: 0 0 6px; font-size: 15px; }
+.m3-city-stage { perspective: 1100px; perspective-origin: 30% 0; padding: 34px 26px 22px 8px; }
+.m3-city {
+  --tower-h: 150px;
+  display: flex; align-items: flex-end; gap: clamp(6px, 1.6vw, 16px); max-width: 760px; height: calc(var(--tower-h) + 22px);
+  transform-style: preserve-3d; transform: rotateX(-12deg) rotateY(-10deg);
+  background: linear-gradient(180deg, transparent calc(100% - 22px), rgba(125, 184, 255, 0.07) calc(100% - 22px));
+  border-radius: 6px;
+}
+.m3-tower { position: relative; flex: 1 1 0; max-width: 52px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; transform-style: preserve-3d; }
+.m3-box { --dz: 14px; position: relative; height: calc(var(--tower-h) * var(--h) / 100); min-height: 2px; transform-style: preserve-3d; transform-origin: bottom; }
+.m3-face { position: absolute; display: block; }
+.m3-front { inset: 0; border-radius: 2px 2px 0 0; background: linear-gradient(180deg, var(--info), #3d6fb8); }
+.m3-side { top: 0; bottom: 0; left: 100%; width: var(--dz); transform-origin: left; transform: rotateY(90deg); background: linear-gradient(180deg, #4f86d0, #24467e); }
+.m3-top { left: 0; right: 0; bottom: 100%; height: var(--dz); transform-origin: bottom; transform: rotateX(90deg); background: #c9e1ff; }
+.m3-tower:first-child .m3-front { box-shadow: 0 0 22px rgba(125, 184, 255, 0.35); }
+.m3-tower-n { height: 22px; line-height: 22px; text-align: center; font: 500 11px/22px var(--id); color: var(--mute); }
+.m3-pool-list { list-style: none; padding: 0; margin: 10px 0 6px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px 18px; font-size: 14px; }
+.m3-pool-list li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.m3-pool-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m3-pool-list .cite { flex: none; white-space: nowrap; }
+.m3-pool-n { flex: none; width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font: 500 11px var(--id); color: var(--info); background: rgba(125, 184, 255, 0.1); }
+
+/* Holders: a tilted ring with thickness that turns into place */
+.m3-holders-body { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.m3-ring-stage { width: 168px; height: 132px; display: grid; place-items: center; perspective: 640px; }
+.m3-ring { position: relative; width: 150px; height: 150px; transform-style: preserve-3d; transform: rotateX(54deg); }
+.m3-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: translateZ(var(--z)); overflow: visible; }
+.m3-ring circle { fill: none; stroke-width: 11; }
+.m3-ring-track { stroke: transparent; }
+.m3-ring-face .m3-ring-track { stroke: rgba(154, 164, 192, 0.14); }
+.m3-ring-arc { stroke-linecap: butt; }
+.m3-ring-side .m3-amber { stroke: #8f5a17; }
+.m3-ring-side .m3-coral { stroke: #9c3f36; }
+.m3-ring-face .m3-amber { stroke: var(--pay); filter: drop-shadow(0 0 4px rgba(245, 185, 66, 0.45)); }
+.m3-ring-face .m3-coral { stroke: var(--fail); }
+.m3-legend { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 14px; }
+.m3-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+.m3-key.m3-amber { background: var(--pay); }
+.m3-key.m3-coral { background: var(--fail); }
+
+/* Score: a dial tilted back, needle sweeps to the value */
+.m3-score { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.m3-dial-stage { width: 150px; perspective: 600px; }
+.m3-dial { display: block; width: 100%; overflow: visible; transform: rotateX(20deg); filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.45)); }
+.m3-dial-track, .m3-dial-value { fill: none; stroke-width: 9; stroke-linecap: round; }
+.m3-dial-track { stroke: #10152a; }
+.m3-dial-value { stroke: var(--ok); stroke-dasharray: 100; stroke-dashoffset: 0; filter: drop-shadow(0 0 4px rgba(60, 207, 145, 0.5)); }
+.m3-dial-tick { stroke: var(--mute); stroke-width: 1.5; stroke-linecap: round; opacity: 0.6; }
+.m3-needle { transform-box: view-box; transform-origin: 60px 62px; transform: rotate(var(--a)); fill: var(--ink); }
+.m3-hub { fill: var(--panel2); stroke: var(--ink); stroke-width: 1.5; }
+.m3-score-text { display: grid; justify-items: start; gap: 4px; flex: 1 1 200px; font-size: 14px; }
+.m3-score-text p { margin: 0; }
+.m3-score-label { font-weight: 600; text-transform: capitalize; }
+
+/* Hero, tiles, badges: the flat markup, staged in depth */
+.m3-hero { perspective: 900px; }
+.m3-hero .rui-spark { filter: drop-shadow(0 0 6px rgba(125, 184, 255, 0.55)); }
+.m3-hero .result-metric > span:first-child { text-shadow: 1px 1px 0 #2d3760, 2px 2px 0 #252e52, 3px 3px 0 #1d2544, 4px 10px 16px rgba(0, 0, 0, 0.55); }
+.m3-tiles, .m3-badges { perspective: 800px; }
+.m3-tiles .tile { box-shadow: 0 14px 26px -16px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.05); transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.m3-tiles .tile strong { text-shadow: 1px 1px 0 #252e52, 2px 2px 0 #1d2544; }
+.m3-badges .rui-tone-pass { box-shadow: 0 0 14px rgba(60, 207, 145, 0.22); }
+@media (hover: hover) {
+  .m3-tiles .tile:hover { transform: translateY(-3px) rotateX(6deg); box-shadow: 0 20px 30px -16px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.07); }
+}
+
+/* Motion: hidden until in view, then one entrance. Skipped entirely for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .m3-pools:not(.is-in) .m3-box { transform: scaleY(0); }
+  .m3-pools.is-in .m3-box { animation: m3-grow 1s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms) both; }
+  .m3-pools:not(.is-in) .m3-pool-list li { opacity: 0; }
+  .m3-pools.is-in .m3-pool-list li { animation: m3-fade 0.5s ease-out var(--d, 0ms) both; }
+  .m3-holders:not(.is-in) .m3-ring { opacity: 0; }
+  .m3-holders.is-in .m3-ring { animation: m3-turn 1.5s cubic-bezier(0.2, 0.75, 0.25, 1) both; }
+  .m3-score:not(.is-in) .m3-needle { transform: rotate(-120deg); }
+  .m3-score.is-in .m3-needle { animation: m3-sweep 1.3s cubic-bezier(0.3, 1.35, 0.45, 1) 0.15s both; }
+  .m3-score:not(.is-in) .m3-dial-value { stroke-dashoffset: 100; }
+  .m3-score.is-in .m3-dial-value { animation: m3-draw 1.2s ease-out 0.15s both; }
+  .m3-hero:not(.is-in) .rui-hero { opacity: 0; }
+  .m3-hero.is-in .rui-hero { animation: m3-rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .m3-hero.is-in .rui-spark polyline { stroke-dasharray: 2000; animation: m3-trace 1.6s ease-out 0.3s both; }
+  .m3-tiles:not(.is-in) .tile, .m3-badges:not(.is-in) .rui-badge { opacity: 0; }
+  .m3-tiles.is-in .tile { transform-origin: top; animation: m3-flip 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .m3-badges.is-in .rui-badge { animation: m3-card 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .m3-tiles.is-in .tile:nth-child(2), .m3-badges.is-in .rui-badge:nth-child(2) { animation-delay: 90ms; }
+  .m3-tiles.is-in .tile:nth-child(3), .m3-badges.is-in .rui-badge:nth-child(3) { animation-delay: 180ms; }
+  .m3-tiles.is-in .tile:nth-child(4), .m3-badges.is-in .rui-badge:nth-child(4) { animation-delay: 270ms; }
+}
+@keyframes m3-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes m3-fade { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+@keyframes m3-turn { from { opacity: 0; transform: rotateX(80deg) rotateZ(-220deg) scale(0.7); } 40% { opacity: 1; } to { opacity: 1; transform: rotateX(54deg) rotateZ(0) scale(1); } }
+@keyframes m3-sweep { from { transform: rotate(-120deg); } to { transform: rotate(var(--a)); } }
+@keyframes m3-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes m3-rise { from { opacity: 0; transform: translateY(14px) rotateX(-16deg); } to { opacity: 1; transform: none; } }
+@keyframes m3-trace { from { stroke-dashoffset: 2000; } to { stroke-dashoffset: 0; } }
+@keyframes m3-flip { from { opacity: 0; transform: rotateX(-80deg); } to { opacity: 1; transform: none; } }
+@keyframes m3-card { from { opacity: 0; transform: rotateY(-75deg) translateZ(-20px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 640px) {
+  .m3-ring-stage { width: 132px; height: 108px; }
+  .m3-ring { width: 120px; height: 120px; }
+  .m3-dial-stage { width: 124px; }
+  .m3-city { --tower-h: 110px; }
+  .m3-city-stage { padding-right: 18px; }
+  .m3-box { --dz: 9px; }
+  .viz-print-hint { display: none; }
+}
+
+/* Print: always the Traditional (2D) visuals, light paper, no tabs. */
+@media print {
+  .viz-3d { display: none !important; }
+  .viz-print-2d { display: block !important; }
+  .viz-tabs, .concierge-launch { display: none !important; }
+  :root { --bg: #fff; --panel: #fff; --panel2: #f2f4f8; --ink: #111522; --mute: #4a5168; --line: #c9cedb; color-scheme: light; }
+  body.rr { background: #fff !important; color: var(--ink); }
+  .rr .tile, .rr .rui-bar-track { background: #f2f4f8; }
+}

@@ -8,6 +8,7 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "@redditech/reddi-ui/react/styles.css";
 import "./globals.css";
 import "./theme.css";
+import "./motion.css";
 
 export const metadata = {
   title: "Reddi-REDD · the research agent that only states numbers it can prove",
