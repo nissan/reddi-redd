@@ -2994,6 +2994,35 @@
         "providers/config/safety.*.json",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-10-sound-playlist",
+      "source": "Owner on 10 December 2026 (14:07 Sydney): \"In the app if the sound is on and it finishes one song it shouldnt repeat it should go into the next song in the list and cycle thru that way\"",
+      "asks": [
+        {
+          "id": "sound-playlist",
+          "summary": "When a track finishes with sound on, play the next track in the list and cycle round instead of repeating."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "sound-playlist",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/109",
+          "body_sha256": "a0d6dab38cd615edcc6ed3b995b3547a77716dc5bb1458155fee3b825d0fa893"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 109 follow-up",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/109",
+      "owned_paths": [
+        "components/SoundControl.tsx",
+        "lib/client/soundtrack.ts",
+        "test/soundtrack.test.ts",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/*"
+      ]
     }
   ]
 }
