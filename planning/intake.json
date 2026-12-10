@@ -3333,6 +3333,31 @@
       ]
     },
     {
+      "id": "2026-12-10-heading-flash",
+      "source": "Found in the live check of PR 140 on 10 December 2026: when a replay starts, the run heading shows the typed query (\"JUP\") until the asset event replays. Fixed as part of the #138 replay polish at the coordinator's request.",
+      "asks": [
+        {
+          "id": "heading-flash",
+          "summary": "Keep the full token name in the run heading while a replay starts over."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "heading-flash",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/138",
+          "body_sha256": "a3bd1a3583d61863c4d438af8e0a4fdc769d7713ff5f5ca891c61947c43a9884"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 138",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/138",
+      "owned_paths": [
+        "app/runs/*/RunView.tsx",
+        "planning/intake.json"
+      ]
+    },
+    {
       "id": "2026-12-10-concierge-progress-declines",
       "source": "Owner on 10 December 2026 (15:07 Sydney), after asking the JUP brief's concierge about similar fake tokens: animate the composing state, and plainly decline questions it can't support with suggested questions it can answer.",
       "asks": [
