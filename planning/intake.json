@@ -3080,6 +3080,38 @@
         "planning/graph.json",
         "docs/issues/*"
       ]
+    },
+    {
+      "id": "2026-12-10-ride-assemble",
+      "source": "Owner on 10 December 2026 (14:12 Sydney): \"So could we do one more tab that is like a hybrid of the Ride the beam and Assemble? ... the first part be dynamic code generated motion and the last part be the pre-packaged high quality animation\"",
+      "asks": [
+        {
+          "id": "ride-assemble",
+          "summary": "Add a Ride + Assemble view: ride the beams live, then hand off to the pre-rendered robot assembly when the brief reaches the browser."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "ride-assemble",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/126",
+          "body_sha256": "d70350e759aee799c6554fcd1e6c5b48934d4745d2e9282d7ab0d21d20be3f57"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 126",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/126",
+      "owned_paths": [
+        "components/HybridStage.tsx",
+        "components/FlowStage.tsx",
+        "components/AssembleStage.tsx",
+        "lib/client/assemble.ts",
+        "test/assemble.test.ts",
+        "app/globals.css",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/*"
+      ]
     }
   ]
 }

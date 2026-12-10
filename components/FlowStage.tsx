@@ -12,6 +12,7 @@ import { useReducedMotion } from "motion/react";
 import type { FlowState, Hop } from "../lib/client/flow.ts";
 import { FlowView } from "./FlowView.tsx";
 import { AssembleStage } from "./AssembleStage.tsx";
+import { HybridStage } from "./HybridStage.tsx";
 import type { Stamped } from "../src/events.ts";
 import { SoundControl } from "./SoundControl.tsx";
 
@@ -40,9 +41,9 @@ class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, {
   }
 }
 
-type View = "2d" | "3d" | "ride" | "assemble";
+type View = "2d" | "3d" | "ride" | "assemble" | "hybrid";
 
-const LABEL: Record<View, string> = { "2d": "2D", "3d": "3D", ride: "Ride the beam", assemble: "Assemble" };
+const LABEL: Record<View, string> = { "2d": "2D", "3d": "3D", ride: "Ride the beam", assemble: "Assemble", hybrid: "Ride + Assemble" };
 
 export function FlowStage({ onRideChange, onReadBrief, event, ...props }: Props & { event?: Stamped | null; onRideChange?: (riding: boolean) => void; onReadBrief?: (e: React.MouseEvent) => void }) {
   const reduced = useReducedMotion();
@@ -65,15 +66,25 @@ export function FlowStage({ onRideChange, onReadBrief, event, ...props }: Props 
   const view: View = !canMove ? "2d" : picked ?? (narrow ? "2d" : "3d");
   const riding = view === "ride";
   const assembling = view === "assemble";
-  // Both story views pace the replay so each hop can be watched, and replay a finished run.
-  const paced = riding || assembling;
+  const hybrid = view === "hybrid";
+  // The story views pace the replay so each hop can be watched, and replay a finished run.
+  const paced = riding || assembling || hybrid;
   useEffect(() => {
     onRideChange?.(paced);
   }, [paced, onRideChange]);
   const pick = (v: View) => setPicked(v);
   return (
     <div className="flow-stage">
-      {assembling ? (
+      {hybrid ? (
+        <Fallback fallback={flat}>
+          <HybridStage
+            {...props}
+            event={event ?? null}
+            {...(onReadBrief ? { onReadBrief } : {})}
+            ride={<FlowScene {...props} event={event ?? null} ride lite={narrow} {...(onReadBrief ? { onReadBrief } : {})} />}
+          />
+        </Fallback>
+      ) : assembling ? (
         <Fallback fallback={flat}>
           <AssembleStage {...props} event={event ?? null} {...(onReadBrief ? { onReadBrief } : {})} />
         </Fallback>
@@ -91,7 +102,7 @@ export function FlowStage({ onRideChange, onReadBrief, event, ...props }: Props 
       </div>
       {canMove && (
         <div className="view-toggle" role="group" aria-label="Flow view">
-          {(["2d", "3d", "ride", "assemble"] as const).map((v) => (
+          {(["2d", "3d", "ride", "assemble", "hybrid"] as const).map((v) => (
             <button key={v} type="button" onClick={() => pick(v)} aria-pressed={view === v}>
               {LABEL[v]}
             </button>

@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Stamped } from "../src/events.ts";
 import { fold } from "../lib/client/flow.ts";
-import { PARTS, PART_LABEL, assembly, clipFor, dockState, nextClip } from "../lib/client/assemble.ts";
+import { HANDOFF_MS, PARTS, PART_LABEL, assembly, clipFor, dockState, handoffDue, nextClip } from "../lib/client/assemble.ts";
 
 const at = "2026-12-10T00:00:00.000Z";
 const ev = (e: object, seq: number) => ({ ...e, seq, at }) as Stamped;
@@ -66,4 +66,13 @@ test("the clip never goes back, never skips the assembly, and lets it finish", (
   assert.equal(nextClip("assemble", "hero", false), "assemble");
   assert.equal(nextClip("assemble", "hero", true), "hero");
   assert.equal(nextClip("hero", "hero", true), "hero");
+});
+
+test("SC-051-01/02: Ride + Assemble hands off only once the brief reaches the browser", () => {
+  const done = ev({ type: "brief.delivered", format: "view", answers: 3, sentences: 9, figures: 7, receipts: 4 }, 9);
+  const events = [started, hire("market", 2), answer("market", 200, 3), done];
+  assert.equal(handoffDue(fold(events, 1)), false, "ride while the run starts");
+  assert.equal(handoffDue(fold(events, 3)), false, "ride while specialists answer");
+  assert.equal(handoffDue(fold(events)), true, "hand off when the brief lands");
+  assert.ok(HANDOFF_MS >= 500 && HANDOFF_MS <= 2500, "the ride gets a moment to settle on the browser, not a long wait");
 });

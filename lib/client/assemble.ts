@@ -79,3 +79,14 @@ export const CLIPS: Record<Clip, { src: string; poster: string; loop: boolean }>
   assemble: { src: "/video/assemble/assemble.mp4", poster: "/video/assemble/assemble.jpg", loop: false },
   hero: { src: "/video/assemble/hero.mp4", poster: "/video/assemble/hero.jpg", loop: false },
 };
+
+/**
+ * "Ride + Assemble" (#126): ride the beams live, then hand off to the pre-rendered assembly once
+ * the brief has reached the browser. HANDOFF_MS lets the ride camera settle on the browser first.
+ */
+export const HANDOFF_MS = 1200;
+
+/** True once the run has delivered its brief to the browser: the ride part is over. */
+export function handoffDue(s: FlowState): boolean {
+  return Boolean(s.delivered) || s.nodes.browser.status === "done";
+}
