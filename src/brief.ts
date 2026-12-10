@@ -5,6 +5,7 @@ import type { CrossCheck } from "./verify/crosscheck.ts";
 import type { KeyExposure } from "./verify/keys.ts";
 import { PQ_REGISTER_DATE } from "./verify/pq.ts";
 import { formatUsdc } from "./tariff.ts";
+import { POST_QUANTUM_FRAMING, POST_QUANTUM_ROLE, POST_QUANTUM_TITLE } from "./postQuantum.ts";
 
 export interface Payment {
   role: string;
@@ -78,13 +79,18 @@ export function renderMarkdown(b: Brief): string {
       }
     } else L.push(`- _Summary withheld: ${b.summary.reasons.join("; ")}._`);
   }
+  const keys = b.sections.find((s) => s.role === "safety")?.keyExposure;
+  const pqSection = b.sections.some((s) => s.role === POST_QUANTUM_ROLE);
   for (const s of b.sections) {
-    L.push("", `## ${s.role[0]!.toUpperCase()}${s.role.slice(1)}`);
+    const pq = s.role === POST_QUANTUM_ROLE;
+    L.push("", `## ${pq ? POST_QUANTUM_TITLE : `${s.role[0]!.toUpperCase()}${s.role.slice(1)}`}`);
+    if (pq) L.push("", `_${POST_QUANTUM_FRAMING}_`, "");
     for (const f of s.findings) {
       if (f.status === "ok") L.push(`- ${f.text}${confidenceNote(f)}`);
       else if (!f.text) L.push(`- _Withheld: ${f.reasons.join("; ")}._`);
       else L.push(`- _Withheld by the claim checker: ${f.reasons.join("; ")}._`);
     }
+    if (pq && keys) keyLines(L, keys, "### Control keys behind it");
   }
   const checks = b.sections.flatMap((s) => s.crossCheck ?? []);
   if (checks.length) {
@@ -92,25 +98,8 @@ export function renderMarkdown(b: Brief): string {
     L.push("", "CoinGecko is the primary source. The Researcher recomputed each figure it could from free independent sources; a finding citing a figure that drifts is marked, never removed.");
     for (const k of checks) L.push(`- ${crossCheckLine(k)}`);
   }
-  const keys = b.sections.find((s) => s.role === "safety")?.keyExposure;
-  if (keys) {
-    const f = (x: number | string | null) => (x === null ? "not determined" : x === "none" ? "no Ed25519 path" : String(x));
-    L.push("", "## Control keys and post-quantum exposure");
-    L.push("", `Every key that can change this token, read from Solana mainnet. On Solana an address is its Ed25519 public key, so each wallet below has already published its key. ${keys.note}`);
-    L.push(`- Fewest Ed25519 signatures to exercise one of the token's own controls: **${f(keys.minForged)}**${keys.partial ? " (upper bound: some controls not determined)" : ""}; Ed25519 wallet keys behind them: ${keys.exposedKeys.length}.`);
-    L.push(`- Programs it depends on (systemic, shared by every token on them): fewest signatures to upgrade one: ${f(keys.minForgedPrograms)}.`);
-    for (const c of keys.controls) L.push(`- ${c.scope === "program" ? "Program: " : ""}${c.label} [${c.observationId}]: ${c.holder.address ? `\`${c.holder.address}\`` : "none"}. ${c.holder.detail} Fewest signatures: ${f(c.holder.forge)}.`);
-    L.push(`- Post-quantum signers among the holders: ${keys.pqSigners ?? 0}. Known post-quantum verifier programs live on mainnet: ${keys.verifiersLive?.length ? keys.verifiersLive.join("; ") : "none"}.`);
-    if (keys.coingecko) {
-      const n = (x: unknown[] | null) => (x === null ? "unavailable" : String(x.length));
-      const c = keys.coingecko;
-      L.push(`- CoinGecko News and Insights, post-quantum mentions: this coin ${n(c.news)}, insights ${n(c.insights)}, Solana ${n(c.networkNews)}. A mention is not a plan.`);
-      for (const a of [...(c.news ?? []), ...(c.insights ?? []), ...(c.networkNews ?? [])].slice(0, 6)) L.push(`  - ${a.postedAt.slice(0, 10)} ${a.url ? `[${a.title}](${a.url})` : a.title}${a.source ? ` (${a.source})` : ""}`);
-      const ch = c.channels ? [c.channels.homepage, c.channels.twitter, ...c.channels.announcements, ...c.channels.github].filter(Boolean) : [];
-      if (ch.length) L.push(`- Team channels listed on CoinGecko: ${ch.join(", ")}`);
-    }
-    L.push(keys.teamPlan ? `- Issuer's plan: ${keys.teamPlan.team}, ${keys.teamPlan.published}: ${keys.teamPlan.summary} ([source](${keys.teamPlan.url}))` : `- Issuer's plan: none found by web search as of ${PQ_REGISTER_DATE}. Network: ${keys.network.summary} ([source](${keys.network.url}))`);
-  }
+  // Briefs from before #142 have no post-quantum section: their key detail keeps its own heading.
+  if (keys && !pqSection) keyLines(L, keys, "## Control keys and post-quantum exposure");
   if (b.payments) {
     const p = b.payments;
     const cluster = p.network === "solana-devnet" ? "?cluster=devnet" : "";
@@ -146,4 +135,24 @@ function confidenceNote(f: CheckedFinding): string {
   const c = f.confidence;
   if (!c || c.level === "high" || c.level === "unchecked") return "";
   return ` _(${c.level} confidence: ${c.reasons.join("; ")})_`;
+}
+
+/** The traced control keys behind the post-quantum exposure (#111), as Markdown lines. */
+function keyLines(L: string[], keys: Omit<KeyExposure, "observations">, heading: string): void {
+  const f = (x: number | string | null) => (x === null ? "not determined" : x === "none" ? "no Ed25519 path" : String(x));
+  L.push("", heading);
+  L.push("", `Every key that can change this token, read from Solana mainnet. On Solana an address is its Ed25519 public key, so each wallet below has already published its key. ${keys.note}`);
+  L.push(`- Fewest Ed25519 signatures to exercise one of the token's own controls: **${f(keys.minForged)}**${keys.partial ? " (upper bound: some controls not determined)" : ""}; Ed25519 wallet keys behind them: ${keys.exposedKeys.length}.`);
+  L.push(`- Programs it depends on (systemic, shared by every token on them): fewest signatures to upgrade one: ${f(keys.minForgedPrograms)}.`);
+  for (const c of keys.controls) L.push(`- ${c.scope === "program" ? "Program: " : ""}${c.label} [${c.observationId}]: ${c.holder.address ? `\`${c.holder.address}\`` : "none"}. ${c.holder.detail} Fewest signatures: ${f(c.holder.forge)}.`);
+  L.push(`- Post-quantum signers among the holders: ${keys.pqSigners ?? 0}. Known post-quantum verifier programs live on mainnet: ${keys.verifiersLive?.length ? keys.verifiersLive.join("; ") : "none"}.`);
+  if (keys.coingecko) {
+    const n = (x: unknown[] | null) => (x === null ? "unavailable" : String(x.length));
+    const c = keys.coingecko;
+    L.push(`- CoinGecko News and Insights, post-quantum mentions: this coin ${n(c.news)}, insights ${n(c.insights)}, Solana ${n(c.networkNews)}. A mention is not a plan.`);
+    for (const a of [...(c.news ?? []), ...(c.insights ?? []), ...(c.networkNews ?? [])].slice(0, 6)) L.push(`  - ${a.postedAt.slice(0, 10)} ${a.url ? `[${a.title}](${a.url})` : a.title}${a.source ? ` (${a.source})` : ""}`);
+    const ch = c.channels ? [c.channels.homepage, c.channels.twitter, ...c.channels.announcements, ...c.channels.github].filter(Boolean) : [];
+    if (ch.length) L.push(`- Team channels listed on CoinGecko: ${ch.join(", ")}`);
+  }
+  L.push(keys.teamPlan ? `- Issuer's plan: ${keys.teamPlan.team}, ${keys.teamPlan.published}: ${keys.teamPlan.summary} ([source](${keys.teamPlan.url}))` : `- Issuer's plan: none found by web search as of ${PQ_REGISTER_DATE}. Network: ${keys.network.summary} ([source](${keys.network.url}))`);
 }

@@ -18,6 +18,7 @@ export const REPORT_VERSIONS: readonly ReportVersion[] = [
   { version: 3, adds: "a cross-check of CoinGecko figures against independent sources", issue: 99 },
   { version: 4, adds: "control keys and post-quantum exposure under Safety", issue: 111 },
   { version: 5, adds: "more CoinGecko evidence per specialist, checked against our own figures", issue: 113 },
+  { version: 6, adds: "post-quantum exposure as its own headed section of every Safety report", issue: 142 },
 ];
 
 export const CURRENT_REPORT_VERSION = REPORT_VERSIONS.at(-1)!.version;
@@ -30,7 +31,7 @@ export interface VersionedRun {
   mint: string | null;
   briefMarkdown: string | null;
   /** The structured brief (#58); only its sections are read. */
-  brief: { sections?: Array<{ crossCheck?: unknown; keyExposure?: unknown }> } | null;
+  brief: { sections?: Array<{ role?: string; crossCheck?: unknown; keyExposure?: unknown }> } | null;
   /** The version written when the run finished; runs before #117 have none. */
   storedVersion?: number | null;
 }
@@ -49,6 +50,7 @@ export function reportVersionOf(r: VersionedRun): number | null {
   if (Number.isInteger(r.storedVersion) && r.storedVersion! >= 1) return r.storedVersion!;
   if (!r.brief) return r.briefMarkdown ? 1 : null;
   const sections = r.brief.sections ?? [];
+  if (sections.some((s) => s.role === "post-quantum")) return 6;
   if (sections.some((s) => s.keyExposure !== undefined)) return 4;
   if (sections.some((s) => s.crossCheck !== undefined)) return 3;
   return 2;
