@@ -3801,6 +3801,141 @@
       ]
     },
     {
+      "id": "2026-12-10-close-retry-pq-keymap",
+      "source": "Production proof on 10 December 2026 (from about 19:40 Sydney): the Budgets that two runs left open (SPYx, NVDAx) were marked close-failed with no reason kept and no retry; the post-quantum Go deeper popup lacked the key map and timeline; readable text doubled count units (\"0 articles recent … articles\", \"1 keys\").",
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issues 144 and 151",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/144",
+      "owned_paths": [
+        "src/deeper.ts",
+        "lib/server/deeper.ts",
+        "lib/server/store.ts",
+        "app/api/runs/*/finalise/route.ts",
+        "components/DeeperBudget.tsx",
+        "components/Concierge.tsx",
+        "app/runs/*/RunView.tsx",
+        "app/theme.css",
+        "src/format.ts",
+        "test/deeper.test.ts",
+        "test/brief.test.ts",
+        "planning/intake.json"
+      ],
+      "asks": [
+        {
+          "id": "close-failed-retry",
+          "summary": "A Budget whose close failed keeps the reason, is retried by the sweep, and can be closed again from the page."
+        },
+        {
+          "id": "pq-popup-keymap",
+          "summary": "The post-quantum Go deeper popup shows the key map, signatures-to-forge tiles and timeline."
+        },
+        {
+          "id": "count-unit-wording",
+          "summary": "Counts read in the singular for one and are never given a second unit word."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "close-failed-retry",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/144",
+          "body_sha256": "eb7ed2ec8f9ebcd1e869378c113916b82805846e5a5e138a4b0eee9d39582739"
+        },
+        {
+          "ask": "pq-popup-keymap",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/151",
+          "body_sha256": "35e9ff4e62bc89b9b16ab1d9473ff0caa864ca95b870fc88c6ba2cb97725580b"
+        },
+        {
+          "ask": "count-unit-wording",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/151",
+          "body_sha256": "35e9ff4e62bc89b9b16ab1d9473ff0caa864ca95b870fc88c6ba2cb97725580b"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10-budget-already-closed",
+      "source": "Devnet trace on 10 December 2026: the SPYx and NVDAx Budgets were closed by the Market provider 72 minutes after opening; the program then answers \"The budget is already closed\", which the app did not recognise, so it recorded close-failed.",
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 144",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/144",
+      "owned_paths": [
+        "src/deeper.ts",
+        "lib/server/deeper.ts",
+        "test/deeper.test.ts",
+        "planning/intake.json"
+      ],
+      "asks": [
+        {
+          "id": "already-closed-wording",
+          "summary": "Treat the program's \"budget is already closed\" answer as closed, not as a failed close."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "already-closed-wording",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/144",
+          "body_sha256": "eb7ed2ec8f9ebcd1e869378c113916b82805846e5a5e138a4b0eee9d39582739"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10-charged-wording",
+      "source": "Sample pre-run on 10 December 2026: a Go deeper call whose answer was not valid findings JSON was charged (0.001857 USDC) while the confirm text said a failed call is not charged.",
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 144",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/144",
+      "owned_paths": [
+        "components/Concierge.tsx",
+        "lib/server/deeper.ts",
+        "planning/intake.json"
+      ],
+      "asks": [
+        {
+          "id": "charged-wording",
+          "summary": "Say plainly that an unusable answer is still charged; only an unanswered call is free."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "charged-wording",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/144",
+          "body_sha256": "eb7ed2ec8f9ebcd1e869378c113916b82805846e5a5e138a4b0eee9d39582739"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10-coingecko-reserve-check",
+      "source": "Follow-up to the owner's 10 December request (#113) that CoinGecko should verify our own figures. The 21-token production re-run (report v6, 10 Dec 04:44-07:13 UTC, run ids on #117) put our summed pool reserve against GeckoTerminal's total_reserve_in_usd between -63% and +17,214% apart, with 12 conflicts and 5 drifts. That check marked liquidity findings low confidence on most tokens without saying anything about our sum.",
+      "asks": [
+        {
+          "id": "coingecko-reserve-check",
+          "summary": "Stop grading our summed reserve against GeckoTerminal's total reserve, which measures something different; keep the total reserve as its own observation."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "coingecko-reserve-check",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/113",
+          "body_sha256": "ffdff7723727033b7d8b1aaa1ae1177c7890e4eac3ee5e046e5384a5d4696efe"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud sandbox for the ReddiREDD project thread), builder for issue 113",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/113",
+      "owned_paths": [
+        "src/verify/crosscheck.ts",
+        "test/coverage.test.ts",
+        "docs/COINGECKO-API.md",
+        "planning/intake.json"
+      ]
+    },
+    {
       "id": "2026-12-10-demo-script-final-story",
       "source": "Nissan, project thread, 8 Dec: redo the demo scripts and recorded videos to fit the delivered improvements; 10 Dec 07:57 UTC: \"ok do our tasks now as suggested\" (rewrite the Reddi-REDD script and re-record after the restyle).",
       "asks": [

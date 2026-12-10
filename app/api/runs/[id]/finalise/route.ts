@@ -11,7 +11,7 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
   if (!/^[0-9a-f-]{36}$/.test(id)) return NextResponse.json({ error: "no such run" }, { status: 404 });
   try {
     const s = await finalise(id);
-    if (s.status === "close-failed") return NextResponse.json({ error: "The Budget could not be closed just now. It closes by itself after an hour with no question, or in the RAP app." }, { status: 502 });
+    if (s.status === "close-failed") return NextResponse.json({ error: "The Budget could not be closed just now. Press Finalise again; it is also retried by itself, and can be closed in the RAP app." }, { status: 502 });
     return NextResponse.json({ status: s.status, ...(s.closeSignature ? { closeSignature: s.closeSignature } : {}) });
   } catch (error) {
     if (error instanceof RunRefused) return NextResponse.json({ error: error.message }, { status: error.status });

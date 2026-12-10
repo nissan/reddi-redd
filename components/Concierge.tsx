@@ -8,6 +8,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ConciergeAnswer } from "../src/a2ui/concierge.ts";
 import { DEEPER } from "../src/a2ui/concierge.ts";
+import type { KeyExposureView } from "../src/view.ts";
+import { PqVisuals } from "./PqVisuals.tsx";
 import type { BriefView } from "../src/view.ts";
 import type { DeeperPublic } from "../src/deeper.ts";
 import { A2uiSurface } from "./A2uiSurface.tsx";
@@ -132,7 +134,7 @@ function PaidAsk({ runId, role, deeper, onAsked, onChanged }: { runId: string; r
         </>
       ) : (
         <>
-          <p className="small"><strong>Pay{estimate ? ` about ${estimate} devnet USDC` : ""} from the Budget and ask?</strong> You are charged only for what the specialist uses, against a signed receipt. A failed call is not charged.</p>
+          <p className="small"><strong>Pay{estimate ? ` about ${estimate} devnet USDC` : ""} from the Budget and ask?</strong> You are charged only for what the specialist uses, against a signed receipt. A call the specialist does not answer is not charged; an answer that cannot be used is still charged.</p>
           <button type="button" className="btn btn-small btn-primary" onClick={ask}>Pay and ask</button>{" "}
           <button type="button" className="btn btn-small" onClick={() => setStep("idle")}>Cancel</button>
         </>
@@ -142,7 +144,7 @@ function PaidAsk({ runId, role, deeper, onAsked, onChanged }: { runId: string; r
   );
 }
 
-export function Concierge({ view, target, deeper, onChanged }: { view: BriefView; target: { recorded: string } | { run: string }; deeper?: DeeperPublic | null; onChanged?: () => void }) {
+export function Concierge({ view, target, deeper, onChanged, keyExposure }: { view: BriefView; target: { recorded: string } | { run: string }; deeper?: DeeperPublic | null; onChanged?: () => void; keyExposure?: KeyExposureView | null }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useVizMode();
   const opener = useRef<HTMLElement | null>(null);
@@ -214,6 +216,15 @@ export function Concierge({ view, target, deeper, onChanged }: { view: BriefView
         {result?.answer && (
           <div className="turn-a">
             <A2uiSurface messages={result.answer.messages} mode={mode} />
+            {role === "post-quantum" && keyExposure && (
+              // The key map, signatures-to-forge and timeline are not catalog components yet, so the app
+              // draws them from the same stored trace, beside the A2UI answer (#151).
+              <section className="concierge-pq" aria-label="Key map and timeline">
+                <h3>Who holds each control, and the plans</h3>
+                <p className="muted small">Drawn by the app from the same stored trace, beside the A2UI answer above.</p>
+                <PqVisuals data={keyExposure} />
+              </section>
+            )}
             <details className="a2-raw">
               <summary>View A2UI messages ({result.answer.messages.length})</summary>
               <pre>{result.answer.messages.map((m) => JSON.stringify(m)).join("\n")}</pre>

@@ -15,7 +15,7 @@ import { signedReceipt } from "../../src/receipts.ts";
 import { redact } from "../../src/events.ts";
 import type { Brief } from "../../src/brief.ts";
 import {
-  autoCloseDue, deeperMessage, followUpSectionKey, previousFindings, specialistOf,
+  autoCloseDue, budgetAlreadyClosed, closeRetryDue, deeperMessage, followUpSectionKey, previousFindings, specialistOf,
   type DeeperState, type DeeperTopic, type FollowUp,
 } from "../../src/deeper.ts";
 import { buyer, liveConfig } from "./config.ts";
@@ -46,11 +46,11 @@ function paidBrief(run: RunRow | undefined): { run: RunRow; brief: Brief } {
   return { run, brief: run.brief };
 }
 
-async function claim(id: string): Promise<DeeperState> {
+async function claim(id: string, statuses: DeeperState["status"][] = ["open"]): Promise<DeeperState> {
   const until = new Date(Date.now() + BUSY_MS).toISOString();
-  if (!(await store().claimDeeper(id, until))) {
+  if (!(await store().claimDeeper(id, until, statuses))) {
     const d = (await store().get(id))?.deeper;
-    if (!d || d.status !== "open") throw new RunRefused("This brief's budget is closed. Open a new one to go deeper.", 409);
+    if (!d || !statuses.includes(d.status)) throw new RunRefused("This brief's budget is closed. Open a new one to go deeper.", 409);
     throw new RunRefused("A Go deeper call is already running on this brief. Wait for it, then ask again.", 409);
   }
   return (await store().get(id))!.deeper!;
@@ -79,7 +79,7 @@ export async function goDeeper(id: string, topic: DeeperTopic): Promise<FollowUp
       session = await BudgetSession.resume({ connection: connection(), network: liveConfig().network, payer: buyer(), offers: await offers(), state: state.budget });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (/the Budget is closed/.test(message)) {
+      if (budgetAlreadyClosed(message)) {
         await release(id, { ...state, status: "auto-closed", closedAt: new Date().toISOString() });
         throw new RunRefused("This brief's budget is already closed on chain. Open a new one to go deeper.", 409);
       }
@@ -98,7 +98,7 @@ export async function goDeeper(id: string, topic: DeeperTopic): Promise<FollowUp
       const findings: CheckedFinding[] = parsed ? checkFindings(parsed, brief.packs, brief.asset.mint) : [];
       followUp = {
         topic, budget: state.budget.budget, at: new Date().toISOString(), payment, findings,
-        ...(call.status !== 200 ? { failure: `the ${role} specialist did not answer (HTTP ${call.status}; a failed call is not charged)` } : !parsed ? { failure: `the ${role} specialist's answer was not valid findings JSON, so none of it is shown` } : {}),
+        ...(call.status !== 200 ? { failure: `the ${role} specialist did not answer (HTTP ${call.status}; a failed call is not charged)` } : !parsed ? { failure: `the ${role} specialist's answer was not valid findings JSON, so none of it is shown; it answered, so the call was charged (${call.cost} USDC)` } : {}),
       };
     } catch (error) {
       // Keep the sequence the provider may have seen, so the next call never reuses it.
@@ -121,12 +121,16 @@ async function closeBudget(state: DeeperState, as: "finalised" | "auto-closed"):
   try {
     const session = await BudgetSession.resume({ connection: connection(), network: liveConfig().network, payer: buyer(), offers: await offers(), state: state.budget });
     const signature = await session.close();
-    return { ...state, status: as, closedAt: now, closeSignature: signature };
+    return { ...state, status: as, closedAt: now, closeSignature: signature, closeError: undefined };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    // Already closed on chain (for example by the RAP app): record it as closed, with no signature here.
-    if (/the Budget is closed/.test(message)) return { ...state, status: as, closedAt: now };
-    return { ...state, status: "close-failed", closedAt: now };
+    // Already closed on chain (by the RAP app, or by a provider once its slice was posted): record it as closed, with no signature here.
+    if (budgetAlreadyClosed(message)) return { ...state, status: as, closedAt: now, closeError: undefined };
+    // Keep the reason (redacted) on the run and in the function log: a failed close is retried by the sweep.
+    const reason = redact(message).slice(0, 300);
+    const attempts = (state.closeAttempts ?? 0) + 1;
+    console.error(`Go deeper: closing Budget ${state.budget.budget} failed (attempt ${attempts}): ${reason}`);
+    return { ...state, status: "close-failed", closedAt: now, closeError: reason, closeAttempts: attempts };
   }
 }
 
@@ -136,19 +140,26 @@ export const closeKept = (state: DeeperState) => closeBudget(state, "finalised")
 /** Finalise: close the Budget now. Unreserved funds return at once, the rest after the dispute window. */
 export async function finalise(id: string): Promise<DeeperState> {
   paidBrief(await store().get(id));
-  const state = await claim(id);
+  // A Budget whose close failed can be finalised again.
+  const state = await claim(id, ["open", "close-failed"]);
   const closed = await closeBudget(state, "finalised");
   await release(id, closed);
   return closed;
 }
 
-/** Close every open Budget idle past the limit. Cheap when none is open; safe to call on any request. */
+/**
+ * Close every open Budget idle past the limit, and try again on a Budget whose close failed (with a
+ * growing wait, a bounded number of times). Cheap when none is open; safe to call on any request.
+ */
 export async function sweepIdle(): Promise<string[]> {
   const open = await store().openDeepers().catch(() => [] as RunRow[]);
   const closed: string[] = [];
   for (const run of open) {
-    if (!run.deeper || !autoCloseDue(run.deeper)) continue;
-    if (!(await store().claimDeeper(run.id, new Date(Date.now() + BUSY_MS).toISOString()))) continue;
+    const d = run.deeper;
+    if (!d) continue;
+    const retry = closeRetryDue(d);
+    if (!(d.status === "open" ? autoCloseDue(d) : retry)) continue;
+    if (!(await store().claimDeeper(run.id, new Date(Date.now() + BUSY_MS).toISOString(), [d.status]))) continue;
     const state = (await store().get(run.id))!.deeper!;
     await release(run.id, await closeBudget(state, "auto-closed"));
     closed.push(run.id);
@@ -165,6 +176,7 @@ export async function openForSaved(id: string): Promise<DeeperState> {
   if (!cfg.ready) throw new RunRefused("Live runs are not configured on this deployment.", 503);
   const { run } = paidBrief(await store().get(id));
   if (run.deeper?.status === "open") return run.deeper;
+  if (run.deeper?.status === "close-failed") throw new RunRefused("This brief's last Budget has not closed yet. Close it first (Try closing it again), then open a new one.", 409);
   if (await store().running()) throw new RunRefused("A paid devnet run is in progress. Try again when it finishes.", 409);
   const used = (await store().liveRunsSince(new Date(Date.now() - 24 * 3600_000))) + (await store().deeperOpenedSince(new Date(Date.now() - 24 * 3600_000)));
   if (used >= cfg.dailyCap) throw new RunRefused(`Today's ${cfg.dailyCap} paid devnet budgets are used. The stored Go deeper view is free.`, 429);

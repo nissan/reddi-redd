@@ -50,7 +50,7 @@ export function DeeperBudget({ runId, deeper, paid, onChanged }: { runId: string
       </section>
     );
   }
-  const how = deeper?.status === "finalised" ? "finalised" : deeper?.status === "auto-closed" ? "closed by itself after an hour with no question" : deeper?.status === "close-failed" ? "could not be closed from here; it closes in the RAP app" : "closed";
+  const how = deeper?.status === "finalised" ? "finalised" : deeper?.status === "auto-closed" ? "closed by itself after an hour with no question" : deeper?.status === "close-failed" ? "could not be closed yet; it is retried by itself, or press Finalise again" : "closed";
   return (
     <section className="card deeper-budget" aria-label="Go deeper budget">
       <p>
@@ -58,8 +58,13 @@ export function DeeperBudget({ runId, deeper, paid, onChanged }: { runId: string
         {asked ? `${asked} paid follow-up${asked === 1 ? "" : "s"} on record. ` : ""}
         Go deeper still reads everything stored with this brief for free. To pay a specialist for more, open a new Budget.
       </p>
-      <button type="button" className="btn btn-small" disabled={step === "busy"} onClick={() => post("budget")}>{step === "busy" ? "Opening…" : "Open a budget to go deeper"}</button>{" "}
-      <span className="hint">Locks devnet USDC like a paid run and counts toward today&apos;s paid-run limit.</span>
+      {deeper?.status === "close-failed" && (
+        <p>
+          <button type="button" className="btn btn-small btn-primary" disabled={step === "busy"} onClick={() => post("finalise")}>Try closing it again</button>
+        </p>
+      )}
+      {deeper?.status !== "close-failed" && <><button type="button" className="btn btn-small" disabled={step === "busy"} onClick={() => post("budget")}>{step === "busy" ? "Opening…" : "Open a budget to go deeper"}</button>{" "}
+      <span className="hint">Locks devnet USDC like a paid run and counts toward today&apos;s paid-run limit.</span></>}
       {msg && <p className="error small" role="status">{msg}</p>}
     </section>
   );

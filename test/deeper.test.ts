@@ -9,7 +9,7 @@ import budgets from "@redditech/x402-solana/budget";
 import { buildView } from "../src/view.ts";
 import type { Recording } from "../src/verify/recording.ts";
 import { BudgetSession, deriveSpender, type OpenBudget } from "../src/rap/budget.ts";
-import { autoCloseAt, autoCloseDue, MAX_OPEN_MINUTES, deeperMessage, deeperPublic, DEEPER_TOPICS, estimateUsdc, followUpSectionKey, idleExpired, IDLE_CLOSE_MINUTES, isDeeperTopic, previousFindings, specialistOf, withFollowUps, type DeeperState, type FollowUp } from "../src/deeper.ts";
+import { autoCloseAt, autoCloseDue, budgetAlreadyClosed, closeRetryDue, MAX_CLOSE_ATTEMPTS, MAX_OPEN_MINUTES, deeperMessage, deeperPublic, DEEPER_TOPICS, estimateUsdc, followUpSectionKey, idleExpired, IDLE_CLOSE_MINUTES, isDeeperTopic, previousFindings, specialistOf, withFollowUps, type DeeperState, type FollowUp } from "../src/deeper.ts";
 import { ruleAnswer } from "../src/a2ui/concierge.ts";
 import { validate, dataModelOf } from "../src/a2ui/catalog.ts";
 
@@ -128,4 +128,30 @@ test("however busy, a Budget closes by itself 100 minutes after it opened, insid
   assert.equal(autoCloseDue(s, opened + 99 * 60_000), false);
   assert.equal(autoCloseDue(s, opened + 100 * 60_000), true);
   assert.equal(autoCloseAt({ ...s, lastActivity: new Date(opened + 10 * 60_000).toISOString() }), opened + 70 * 60_000);
+});
+
+test("a failed close is retried by the sweep with a growing wait, a bounded number of times", () => {
+  const at = Date.parse("2026-12-10T08:00:00Z");
+  const failed = { status: "close-failed" as const, closedAt: "2026-12-10T08:00:00Z", closeAttempts: 1 };
+  assert.equal(closeRetryDue(failed, at + 9 * 60_000), false);
+  assert.equal(closeRetryDue(failed, at + 10 * 60_000), true);
+  assert.equal(closeRetryDue({ ...failed, closeAttempts: 2 }, at + 15 * 60_000), false);
+  assert.equal(closeRetryDue({ ...failed, closeAttempts: 2 }, at + 20 * 60_000), true);
+  // A row stored before attempts were counted retries as attempt 1.
+  assert.equal(closeRetryDue({ status: "close-failed", closedAt: failed.closedAt }, at + 10 * 60_000), true);
+  assert.equal(closeRetryDue({ ...failed, closeAttempts: MAX_CLOSE_ATTEMPTS }, at + 24 * 3600_000), false);
+  assert.equal(closeRetryDue({ ...failed, status: "open" }, at + 24 * 3600_000), false);
+});
+
+test("the reading page sees why a close failed, only while it has", () => {
+  const base = { budget: { budget: "B", createdSlot: "1", nonce: "00".repeat(16), total: "80000", openSignature: "S", sequences: {} }, opener: "run" as const, openedAt: "2026-12-10T07:00:00Z", lastActivity: "2026-12-10T07:00:00Z", followUps: [] };
+  assert.equal(deeperPublic({ ...base, status: "close-failed", closeError: "boom" }, []).closeError, "boom");
+  assert.equal(deeperPublic({ ...base, status: "auto-closed", closeError: "boom" }, []).closeError, undefined);
+});
+
+test("a Budget already closed on chain is recognised in both wordings, and nothing else is", () => {
+  assert.equal(budgetAlreadyClosed("the Budget is closed"), true);
+  assert.equal(budgetAlreadyClosed("Simulation failed: custom program error: The budget is already closed"), true);
+  assert.equal(budgetAlreadyClosed("block height exceeded"), false);
+  assert.equal(budgetAlreadyClosed("the Budget is open"), false);
 });

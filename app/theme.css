@@ -197,3 +197,7 @@ h1, h2, h3, .rr h4 { font-family: var(--display); letter-spacing: -0.01em; font-
 .rr .paid-ask { border: 1px dashed var(--caught); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; }
 .rr .paid-ask p { margin: 4px 0 8px; }
 .rr .paid-ask-msg { margin-top: 8px; }
+
+/* #151: the post-quantum key map and timeline beside the Go deeper A2UI answer. */
+.concierge-pq { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--rule, rgba(127,127,127,.25)); }
+.concierge-pq h3 { margin: 0 0 .25rem; }
