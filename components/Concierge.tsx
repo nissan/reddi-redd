@@ -12,6 +12,37 @@ import "./concierge.css";
 
 type Turn = { question: string; answer?: ConciergeAnswer; error?: string };
 
+/** What the server does for each question, in order (lib/server/concierge.ts). */
+const STEPS = ["Reading the brief's evidence", "Composing from the catalog", "Checking every figure"];
+
+/**
+ * The working state while an answer is pending (#136): a sweeping bar, a placeholder where the
+ * answer will draw, and the seconds elapsed. With reduced motion only the seconds change.
+ */
+function Pending() {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const started = Date.now();
+    const t = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <div className="pending" role="status">
+      <div className="pending-head">
+        <span className="pending-dots" aria-hidden="true"><i /><i /><i /></span>
+        <strong>Composing an answer</strong>
+        <span className="pending-time" aria-hidden="true">{seconds} s</span>
+      </div>
+      <div className="pending-bar" aria-hidden="true"><span /></div>
+      <ol className="pending-steps" aria-hidden="true">
+        {STEPS.map((s, i) => <li key={s} style={{ animationDelay: `${i * 1.2}s` }}>{s}</li>)}
+      </ol>
+      <div className="pending-skeleton" aria-hidden="true"><span /><span /><span /></div>
+      {seconds >= 20 && <p className="pending-slow">Still working. Free models can be slow; if it runs out of time, a rule-based answer follows.</p>}
+    </div>
+  );
+}
+
 export function Concierge({ view, target }: { view: BriefView; target: { recorded: string } | { run: string } }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
@@ -58,16 +89,23 @@ export function Concierge({ view, target }: { view: BriefView; target: { recorde
           {turns.map((t, i) => (
             <div key={i} className="turn">
               <p className="turn-q"><b>You</b> {t.question}</p>
-              {!t.answer && !t.error && <p className="busy">Composing an answer…</p>}
+              {!t.answer && !t.error && <Pending />}
               {t.error && <p className="unverified">Could not answer: {t.error}</p>}
               {t.answer && (
                 <div className="turn-a">
                   <p className="turn-source">
-                    {t.answer.source === "model"
-                      ? <>Composed by <span className="mono">{t.answer.model}</span> · passed the catalog and claim checks</>
-                      : <>Rule-based answer{t.answer.fallbackReason ? ` · ${t.answer.fallbackReason}` : ""}</>}
+                    {t.answer.declined
+                      ? <>Not answered · outside this brief's evidence{t.answer.source === "model" ? <> · judged by <span className="mono">{t.answer.model}</span></> : " · scope check"}</>
+                      : t.answer.source === "model"
+                        ? <>Composed by <span className="mono">{t.answer.model}</span> · passed the catalog and claim checks</>
+                        : <>Rule-based answer{t.answer.fallbackReason ? ` · ${t.answer.fallbackReason}` : ""}</>}
                   </p>
-                  <A2uiSurface messages={t.answer.messages} />
+                  <div className={t.answer.declined ? "turn-declined" : undefined}><A2uiSurface messages={t.answer.messages} /></div>
+                  {t.answer.followUps?.length ? (
+                    <div className="turn-followups" aria-label="Questions this brief can answer">
+                      {t.answer.followUps.map((f) => <button type="button" key={f} onClick={() => ask(f)} disabled={busy}>{f}</button>)}
+                    </div>
+                  ) : null}
                   <details className="a2-raw">
                     <summary>View A2UI messages ({t.answer.messages.length})</summary>
                     <pre>{t.answer.messages.map((m) => JSON.stringify(m)).join("\n")}</pre>

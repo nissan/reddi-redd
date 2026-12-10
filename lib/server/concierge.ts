@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { answerMessages, checkModelComponents, modelPrompt, parseModelReply, repairPrompt, ruleAnswer, type ConciergeAnswer } from "../../src/a2ui/concierge.ts";
+import { answerMessages, checkModelComponents, declineComponents, declineReason, followUpsFor, modelPrompt, parseDecline, parseModelReply, repairPrompt, ruleReply, scopeOf, type ConciergeAnswer } from "../../src/a2ui/concierge.ts";
 import { buildView, type BriefView } from "../../src/view.ts";
 import { recordedView } from "./recordings.ts";
 import { store } from "./store.ts";
@@ -66,11 +66,28 @@ export async function callModel(messages: Turn[], model: string, key: string, ti
   }
 }
 
-/** Answer a question: the model composes if it can and its answer passes every check; otherwise fixed rules do. */
+/**
+ * Answer a question: the model composes if it can and its answer passes every check; otherwise
+ * fixed rules do. Questions the brief's evidence cannot support are declined, plainly, with
+ * questions it can answer (#136); known out-of-scope ones never reach the model.
+ */
 export async function ask(question: string, view: BriefView): Promise<ConciergeAnswer> {
   const surfaceId = `answer-${randomUUID().slice(0, 8)}`;
+  const scope = scopeOf(question, view);
+  if (scope.kind === "out") {
+    return answerMessages(surfaceId, question, declineComponents(scope.missing), view, { source: "rules", declined: scope.missing, followUps: scope.followUps });
+  }
   const { model, key, modelReady } = conciergeConfig();
-  const rules = (fallbackReason: string) => answerMessages(surfaceId, question, ruleAnswer(question, view), view, { source: "rules", fallbackReason });
+  const rules = (fallbackReason: string) => {
+    const r = ruleReply(question, view);
+    return answerMessages(surfaceId, question, r.components, view, { source: "rules", fallbackReason, ...(r.declined ? { declined: r.declined, followUps: r.followUps } : {}) });
+  };
+  const declinedByModel = (reply: string) => {
+    const reason = parseDecline(reply);
+    if (reason === undefined) return undefined;
+    const missing = declineReason(reason, view);
+    return answerMessages(surfaceId, question, declineComponents(missing), view, { source: "model", model, declined: missing, followUps: followUpsFor(question) });
+  };
   if (!modelReady) return rules(key ? "the configured model is not a free model" : "no model is configured on this deployment");
   if (!allowModelCall()) return rules("the model is busy; try again in a minute");
   const started = Date.now();
@@ -84,12 +101,16 @@ export async function ask(question: string, view: BriefView): Promise<ConciergeA
   } catch (e) {
     return rules(`the model call failed (${e instanceof Error ? e.message : String(e)})`);
   }
+  const declined = declinedByModel(reply);
+  if (declined) return declined;
   let checked = checkModelComponents(parseModelReply(reply), view);
   // One repair turn: the model sees exactly which checks failed. Its second answer faces the same checks.
   const left = BUDGET_MS - (Date.now() - started);
   if (!checked.ok && left >= MIN_REPAIR_MS) {
     try {
       const second = await callModel([...turns, { role: "assistant", content: reply }, { role: "user", content: repairPrompt(checked.reasons) }], model, key, Math.min(TIMEOUT_MS, left));
+      const declinedSecond = declinedByModel(second);
+      if (declinedSecond) return declinedSecond;
       checked = checkModelComponents(parseModelReply(second), view);
     } catch {
       // keep the first answer's reasons

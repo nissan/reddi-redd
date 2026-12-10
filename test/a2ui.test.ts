@@ -7,7 +7,7 @@ import { buildView } from "../src/view.ts";
 import type { Recording } from "../src/verify/recording.ts";
 import { CATALOG_ID, catalogDocument, dataModelOf, toMessages, validate, type Component } from "../src/a2ui/catalog.ts";
 import { checkProse } from "../src/a2ui/check.ts";
-import { checkModelComponents, repairPrompt, parseModelReply, ruleAnswer, SUGGESTED } from "../src/a2ui/concierge.ts";
+import { checkModelComponents, declineReason, parseDecline, repairPrompt, parseModelReply, ruleAnswer, ruleReply, scopeOf, SUGGESTED } from "../src/a2ui/concierge.ts";
 
 const rec = JSON.parse(readFileSync(new URL("../fixtures/runs/2026-12-06-jup-devnet.json", import.meta.url), "utf8")) as Recording;
 const payees = new Map(rec.providers.map((p) => [p.role, p.payee]));
@@ -113,4 +113,53 @@ test("a failed model answer gets one repair turn that names the failed checks", 
   assert.match(prompt, /JSON only/);
   const fixed = checkModelComponents([raw[0], { ...raw[1], text: "The brief cost 0.001438 USDC [C1]." }], view);
   assert.equal(fixed.ok, true, "citing C1 in the same sentence passes");
+});
+
+// #136: plain declines for questions the brief's evidence cannot support.
+const textOf = (comps: Component[]) => comps.flatMap((c) => (c.component === "Text" ? [c.text] : [])).join(" ");
+
+test("SC-053-03: a lookalike-token question is declined plainly, with what is missing and answerable follow-ups", () => {
+  for (const q of ["Are there similar fake tokens?", "Any scam copies of this coin?", "Which tokens impersonate JUP?", "other tokens with the same ticker"]) {
+    const s = scopeOf(q, view);
+    assert.equal(s.kind, "out", q);
+    const r = ruleReply(q, view);
+    assert.ok(r.declined && /did not search for other tokens/.test(r.declined), q);
+    assert.match(textOf(r.components), /I don't have the confidence to answer that/);
+    assert.ok(!r.components.some((c) => c.component === "VerdictCard" || c.component === "FigureTiles"), `${q}: a decline shows no verdicts or figures`);
+    assert.ok(r.followUps && r.followUps.length >= 3 && r.followUps.length <= 4);
+    const v = checkModelComponents(r.components, view);
+    assert.ok(v.ok, JSON.stringify(v));
+  }
+});
+
+test("forecasts, advice, news and other assets are declined; in-scope questions are not", () => {
+  for (const q of ["Will the price go up next week?", "Should I buy JUP?", "What is the latest news about the team?", "Is it better than bitcoin?", "tell me a joke"]) {
+    assert.ok(ruleReply(q, view).declined, q);
+  }
+  for (const q of ["Summarise this brief", "Who controls the mint and freeze keys?", "How concentrated are the holders?", "Is the trading volume real?", "Where do the figures come from?"]) {
+    assert.equal(scopeOf(q, view).kind, "topic", q);
+    assert.equal(ruleReply(q, view).declined, undefined, q);
+  }
+});
+
+test("SC-053-05: every follow-up offered after any decline is answerable", () => {
+  const offered = new Set<string>();
+  for (const q of ["similar fake tokens", "Will it moon?", "Should I invest?", "Any partnerships?", "JUP vs RAY", "what colour is it"]) {
+    for (const f of ruleReply(q, view).followUps ?? []) offered.add(f);
+  }
+  assert.ok(offered.size >= 6);
+  for (const f of offered) {
+    assert.equal(scopeOf(f, view).kind, "topic", f);
+    assert.ok(checkModelComponents(ruleAnswer(f, view), view).ok, f);
+  }
+});
+
+test("SC-053-04: a model decline is read, and a reason stating a figure is replaced", () => {
+  assert.equal(parseDecline('{"decline": "This brief has no data on other tokens."}'), "This brief has no data on other tokens.");
+  assert.equal(parseDecline('```json\n{"decline":"No news data."}\n```'), "No news data.");
+  assert.equal(parseDecline('{"components": []}'), undefined);
+  assert.equal(parseDecline("not json"), undefined);
+  assert.equal(declineReason("This brief has no data on other tokens.", view), "This brief has no data on other tokens.");
+  assert.doesNotMatch(declineReason("About 40 fake tokens exist.", view), /40/);
+  assert.doesNotMatch(declineReason("x".repeat(400), view), /xxxx/);
 });

@@ -17,7 +17,7 @@
         },
         {
           "id": "3",
-          "summary": "[REDD-002] Establish the judge\u2019s API access and real free-call allowance"
+          "summary": "[REDD-002] Establish the judge’s API access and real free-call allowance"
         },
         {
           "id": "4",
@@ -3243,6 +3243,47 @@
         "src/claims.ts",
         "test/brief.test.ts",
         "planning/intake.json"
+      ]
+    },
+    {
+      "id": "2026-12-10-concierge-progress-declines",
+      "source": "Owner on 10 December 2026 (15:07 Sydney), after asking the JUP brief's concierge about similar fake tokens: animate the composing state, and plainly decline questions it can't support with suggested questions it can answer.",
+      "asks": [
+        {
+          "id": "composing-animation",
+          "summary": "Animate the concierge's composing state so it visibly progresses."
+        },
+        {
+          "id": "plain-declines",
+          "summary": "Out-of-scope questions get a plain no-confidence decline plus answerable suggested questions; report whether CoinGecko or on-chain data could support lookalike-token detection."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "composing-animation",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/136",
+          "body_sha256": "13f2adff8f40dd8881c7263e4132a73b3556477560d171fea86f1c471c6606e0"
+        },
+        {
+          "ask": "plain-declines",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/136",
+          "body_sha256": "13f2adff8f40dd8881c7263e4132a73b3556477560d171fea86f1c471c6606e0"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 136",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/136",
+      "owned_paths": [
+        "src/a2ui/concierge.ts",
+        "lib/server/concierge.ts",
+        "components/Concierge.tsx",
+        "components/concierge.css",
+        "test/a2ui.test.ts",
+        "planning/graph.json",
+        "planning/intake.json",
+        "docs/issues/*"
       ]
     }
   ]

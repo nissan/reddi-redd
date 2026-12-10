@@ -13,6 +13,10 @@ export interface ConciergeAnswer {
   /** Why the model's answer was not used, when it was not. */
   fallbackReason?: string;
   model?: string;
+  /** Set when the concierge declined (#136): one sentence on what data the brief lacks. */
+  declined?: string;
+  /** Questions this brief can answer, offered after a decline. Each one is in scope. */
+  followUps?: string[];
   messages: A2uiMessage[];
 }
 
@@ -45,28 +49,110 @@ function answerFor(view: BriefView, key: "market" | "liquidity" | "safety"): Com
   return out;
 }
 
-/** A fixed-rule answer: picks components by keywords. Always valid for any finished brief. */
-export function ruleAnswer(question: string, view: BriefView): Component[] {
+export type Topic = "cost" | "safety" | "liquidity" | "market" | "evidence" | "overview";
+
+/** What each in-scope topic looks like. First match wins, in this order. */
+const TOPICS: Array<[Topic, RegExp]> = [
+  ["cost", /cost|pay|paid|charge|receipt|usdc|price of the brief|budget|who was/],
+  ["safety", /safe|mint|freeze|holder|concentrat|dominat|rug|authority|control|keys?\b/],
+  ["liquidity", /liquid|exit|pool|reserve|depth|sell/],
+  ["market", /market|volume|real|price|cap\b|trad/],
+  ["evidence", /evidence|source|proof|where.*from|citation|observ|verif/],
+  ["overview", /summar|overview|overall|tl;?dr|verdict|key (points|risks)|risk|(this|the) brief|explain|status/],
+];
+
+/**
+ * Questions the brief's evidence cannot support (#136). A brief holds CoinGecko and on-chain
+ * evidence about one mint at one moment: no search of other tokens, no forecasts, no advice,
+ * no news or social data. These are declined before any model call.
+ */
+const OUT_OF_SCOPE: Array<{ pattern: RegExp; missing: (v: BriefView) => string; suggest: string[] }> = [
+  {
+    pattern: /fake|scam|look.?alike|impersonat|copy.?cat|clone|counterfeit|spoof|similar (token|coin)s?|other (token|coin)s?|(token|coin)s? (like|similar)|same (name|ticker|symbol)|imitat|phish/,
+    missing: (v) => `This brief holds evidence about the one mint it was run on. It did not search for other tokens that share the name or ticker ${v.asset.symbol}, so it cannot say which ones imitate it.`,
+    suggest: ["Who controls the mint and freeze keys?", "How concentrated are the holders?", "Show me the evidence for the market answer"],
+  },
+  {
+    pattern: /predict|forecast|price target|go(ing)? (up|down)|\bmoon|pump|dump|will (it|the price|this|the token)|next (day|week|month|year)|in the future/,
+    missing: () => "This brief records what CoinGecko reported when it ran. It makes no forecasts, so it cannot say where the price goes next.",
+    suggest: ["Is the trading volume real?", "Is there enough exit liquidity?", "Show me the evidence for the market answer"],
+  },
+  {
+    pattern: /should i|\bbuy\b|invest|worth (it|buying|holding)|financial advice|\bape\b|good (bet|deal)/,
+    missing: () => "This brief checks evidence against fixed rules. It does not give buy, sell or hold advice.",
+    suggest: ["Why is safety marked caution?", "Is there enough exit liquidity?", "Summarise this brief"],
+  },
+  {
+    pattern: /news|\bteam\b|founder|roadmap|twitter|tweet|discord|telegram|community|sentiment|partnership|whitepaper|\bdevs?\b|developers?\b|announce/,
+    missing: () => "This brief holds market, pool and on-chain token data from CoinGecko. It has no news, team or social data.",
+    suggest: ["Summarise this brief", "Who controls the mint and freeze keys?", "Show me the evidence for the market answer"],
+  },
+  {
+    pattern: /versus|\bvs\.?\b|better than|bitcoin|ethereum|\bbtc\b|\beth\b|other chains?/,
+    missing: (v) => `This brief covers ${v.asset.name} on Solana only. It holds no figures for other assets or chains to compare against.`,
+    suggest: ["Summarise this brief", "Is the trading volume real?", "Is there enough exit liquidity?"],
+  },
+];
+
+const ANY_TOPIC_MISSING = "This question does not match any of the market, liquidity, safety, cost or evidence data this brief holds.";
+
+export type Scope = { kind: "topic"; topic: Topic } | { kind: "out"; missing: string; followUps: string[] } | { kind: "unknown"; missing: string; followUps: string[] };
+
+/** Up to four answerable questions: the given ones first, then the standard suggestions. */
+export function followUpsFor(question: string, first: string[] = []): string[] {
+  const asked = question.trim().toLowerCase();
+  return [...new Set([...first, ...SUGGESTED])].filter((q) => q.toLowerCase() !== asked).slice(0, 4);
+}
+
+/** Can this brief answer the question, and from which part of it? Out-of-scope patterns win. */
+export function scopeOf(question: string, view: BriefView): Scope {
   const q = question.toLowerCase();
-  let body: Component[];
-  if (/cost|pay|paid|charge|receipt|usdc|price of the brief|budget|who was/.test(q)) {
-    body = [{ id: "msg", component: "Text", text: "Here is what the brief cost and each specialist it paid. Verify any receipt in this browser." }, { id: "cost", component: "CostSummary", cost: p("/cost"), checker: p("/checker") }];
+  const out = OUT_OF_SCOPE.find((o) => o.pattern.test(q));
+  if (out) return { kind: "out", missing: out.missing(view), followUps: followUpsFor(question, out.suggest) };
+  const topic = TOPICS.find(([, re]) => re.test(q));
+  return topic ? { kind: "topic", topic: topic[0] } : { kind: "unknown", missing: ANY_TOPIC_MISSING, followUps: followUpsFor(question) };
+}
+
+/** The plain decline: no figures, no verdicts, only what is missing and an offer. */
+export function declineComponents(missing: string): Component[] {
+  const body: Component[] = [
+    { id: "msg", component: "Text", text: "I don't have the confidence to answer that from this brief." },
+    { id: "why", component: "Text", text: missing },
+    { id: "offer", component: "Text", variant: "caption", text: "Try one of the questions below instead. Each answer shows the figures it rests on." },
+  ];
+  return [{ id: "root", component: "Column", children: body.map((c) => c.id) }, ...body];
+}
+
+function topicAnswer(topic: Topic, view: BriefView): Component[] {
+  if (topic === "cost") {
+    const body: Component[] = [{ id: "msg", component: "Text", text: "Here is what the brief cost and each specialist it paid. Verify any receipt in this browser." }, { id: "cost", component: "CostSummary", cost: p("/cost"), checker: p("/checker") }];
     if (view.payments) body.push({ id: "steps", component: "PaymentSteps", payments: p("/payments") });
     else body.push({ id: "none", component: "Text", variant: "caption", text: "Synthetic run: no specialist was paid." });
-  } else if (/safe|mint|freeze|holder|concentrat|dominat|rug|authority/.test(q)) body = answerFor(view, "safety");
-  else if (/liquid|exit|pool|reserve|depth|sell/.test(q)) body = answerFor(view, "liquidity");
-  else if (/market|volume|real|price|cap/.test(q)) body = answerFor(view, "market");
-  else if (/evidence|source|proof|where.*from|citation|observ/.test(q)) {
-    const ids = Object.keys(view.observations).slice(0, 12);
-    body = [{ id: "msg", component: "Text", text: "Every figure in this brief comes from one of these CoinGecko observations. Open one to see its endpoint, JSON pointer and response digest." }, { id: "list", component: "CitationList", items: ids.map((id) => p(`/observations/${id}`)) }];
-  } else {
-    body = [
-      { id: "msg", component: "Text", text: "I can explain the three answers, show the evidence behind any figure, or break down what the brief cost. Here is the overall picture." },
-      ...view.answers.map((a, i): Component => ({ id: `v${i}`, component: "VerdictCard", answer: p(`/answers/${a.key}`) })),
-      { id: "cost", component: "CostSummary", cost: p("/cost"), checker: p("/checker") },
-    ];
+    return body;
   }
-  return [{ id: "root", component: "Column", children: body.map((c) => c.id) }, ...body];
+  if (topic === "safety" || topic === "liquidity" || topic === "market") return answerFor(view, topic);
+  if (topic === "evidence") {
+    const ids = Object.keys(view.observations).slice(0, 12);
+    return [{ id: "msg", component: "Text", text: "Every figure in this brief comes from one of these CoinGecko observations. Open one to see its endpoint, JSON pointer and response digest." }, { id: "list", component: "CitationList", items: ids.map((id) => p(`/observations/${id}`)) }];
+  }
+  return [
+    { id: "msg", component: "Text", text: "Here is the overall picture: the three answers and what the brief cost." },
+    ...view.answers.map((a, i): Component => ({ id: `v${i}`, component: "VerdictCard", answer: p(`/answers/${a.key}`) })),
+    { id: "cost", component: "CostSummary", cost: p("/cost"), checker: p("/checker") },
+  ];
+}
+
+/** A fixed-rule reply: an in-scope topic's answer, or a plain decline with answerable follow-ups. */
+export function ruleReply(question: string, view: BriefView): { components: Component[]; declined?: string; followUps?: string[] } {
+  const scope = scopeOf(question, view);
+  if (scope.kind !== "topic") return { components: declineComponents(scope.missing), declined: scope.missing, followUps: scope.followUps };
+  const body = topicAnswer(scope.topic, view);
+  return { components: [{ id: "root", component: "Column", children: body.map((c) => c.id) }, ...body] };
+}
+
+/** A fixed-rule answer's components. Always valid for any finished brief. */
+export function ruleAnswer(question: string, view: BriefView): Component[] {
+  return ruleReply(question, view).components;
 }
 
 /** The model's instructions: the catalog, the brief's facts it may bind to, and the output contract. */
@@ -78,6 +164,7 @@ export function modelPrompt(view: BriefView): string {
     `You answer questions about a finished due-diligence brief on ${view.asset.name} (${view.asset.symbol}) by composing UI from a fixed component catalog (A2UI 1.0).`,
     "Reply with JSON only: {\"components\": [...]} — a flat list, each {\"id\", \"component\", ...props}. One component must have id \"root\" and be a Column whose children list the other ids in order.",
     `Rules: bind every figure with {"@path": ...}; never put a number into a component except Text. Prefer to show figures with FigureTiles, CostSummary or PaymentSteps and keep Text to words. If a Text sentence states any number (counts and ranks included), it must equal an observation whose ID is in square brackets in that same sentence, e.g. "The brief cost ${view.cost.totalUsdc} USDC [C1]." Cite costs as [C1] (total), [C2] (specialists), [C3] (data). Keep Text under 3 sentences. Use 2-5 components. Do not invent IDs.`,
+    `If the question needs data that is not in the observations, costs or answers below (for example other or lookalike tokens, forecasts, buy or sell advice, news, team or social data), do not guess and do not show a general overview. Reply {"decline": "<one sentence, no numbers, naming the data this brief lacks>"} instead.`,
     `Catalog:\n${catalog}`,
     `Rule-based answers (statuses are fixed, do not contradict them):\n${answers}`,
     `Observations (cite by ID, bind with {"@path": "/observations/<ID>"}):\n${obs}`,
@@ -105,6 +192,26 @@ export function parseModelReply(text: string): unknown {
   }
 }
 
+/** The model's decline reason, when it chose to decline (#136). */
+export function parseDecline(text: string): string | undefined {
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(text);
+  const body = fenced ? fenced[1]! : text;
+  const start = body.indexOf("{");
+  const end = body.lastIndexOf("}");
+  if (start < 0 || end <= start) return undefined;
+  try {
+    const d = (JSON.parse(body.slice(start, end + 1)) as { decline?: unknown }).decline;
+    return typeof d === "string" && d.trim() ? d.trim() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** A model's decline reason, kept only if it is short and states no figure. */
+export function declineReason(reason: string, view: BriefView): string {
+  return reason.length <= 300 && checkProse(reason, view).length === 0 && !/\d/.test(reason) ? reason : ANY_TOPIC_MISSING;
+}
+
 /** Check a model's components (catalog + data model + prose rule). Returns them or the reasons. */
 export function checkModelComponents(raw: unknown, view: BriefView, model: DataModel = dataModelOf(view)): { ok: true; components: Component[] } | { ok: false; reasons: string[] } {
   const v = validate(raw, model);
@@ -115,5 +222,5 @@ export function checkModelComponents(raw: unknown, view: BriefView, model: DataM
 
 /** Wrap components as the A2UI stream, labelled with where they came from. */
 export function answerMessages(surfaceId: string, question: string, components: Component[], view: BriefView, meta: Omit<ConciergeAnswer, "messages">): ConciergeAnswer {
-  return { ...meta, messages: toMessages(surfaceId, components, dataModelOf(view), { question, source: meta.source, ...(meta.model ? { model: meta.model } : {}), ...(meta.fallbackReason ? { fallbackReason: meta.fallbackReason } : {}) }) };
+  return { ...meta, messages: toMessages(surfaceId, components, dataModelOf(view), { question, source: meta.source, ...(meta.model ? { model: meta.model } : {}), ...(meta.fallbackReason ? { fallbackReason: meta.fallbackReason } : {}), ...(meta.declined ? { declined: meta.declined, followUps: meta.followUps ?? [] } : {}) }) };
 }
