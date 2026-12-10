@@ -82,7 +82,7 @@ function PoolBars3D({ c, ctx }: Props<"PoolBars">) {
       </div>
       <ol className="m3-pool-list">
         {rows.map((o, i) => (
-          <li key={o?.id ?? i} style={delay(stagger(i))}>
+          <li key={o?.id ?? i} style={delay(stagger(i, 35, 420))}>
             <span className="m3-pool-n">{i + 1}</span><span className="m3-pool-name">{poolLabel(o, `Pool ${i + 1}`)}</span> <Figure o={o} />
           </li>
         ))}
@@ -95,7 +95,7 @@ function PoolBars3D({ c, ctx }: Props<"PoolBars">) {
 const RING_LAYERS = 10;
 
 function Ring({ rings }: { rings: Array<{ r: number; pct: number; tone: string }> }) {
-  // A stack of identical SVG layers a few pixels apart gives the ring its thickness.
+  // Identical SVG layers offset down and right give the ring thickness; the face stays flat-on so arc angles are true.
   return (
     <div className="m3-ring" aria-hidden="true">
       {Array.from({ length: RING_LAYERS }, (_, layer) => (
@@ -128,8 +128,8 @@ function HolderConcentration3D({ c, ctx }: Props<"HolderConcentration">) {
       <div className="m3-holders-body">
         <div className="m3-ring-stage"><Ring rings={rings} /></div>
         <ul className="m3-legend">
-          <li><i className="m3-key m3-amber" />Top ten holders <Figure o={top10} /></li>
-          {c.largest && <li><i className="m3-key m3-coral" />Largest single holder <Figure o={largest} /></li>}
+          <li><i className="m3-key m3-amber" />Top ten holders <span className="muted small">(outer ring)</span> <Figure o={top10} /></li>
+          {c.largest && <li><i className="m3-key m3-coral" />Largest single holder <span className="muted small">(inner ring)</span> <Figure o={largest} /></li>}
           {holders && <li className="muted small">Holders: <Figure o={holders} /></li>}
         </ul>
       </div>
