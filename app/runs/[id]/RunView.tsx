@@ -1,5 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { DeeperPublic } from "../../../src/deeper.ts";
+import { DeeperBudget } from "../../../components/DeeperBudget.tsx";
 import { marked } from "marked";
 import type { Stamped } from "../../../src/events.ts";
 import { fold, hop, networkLabel, plural } from "../../../lib/client/flow.ts";
@@ -40,6 +42,9 @@ interface Run {
   version?: VersionInfo | null;
   /** The older run this one refreshed (#117). */
   refreshOf?: string | null;
+  /** The Go deeper Budget (#144): open until Finalise, or closed; null when none was kept. */
+  deeper?: DeeperPublic | null;
+  settlement?: string;
 }
 
 interface VersionInfo {
@@ -114,6 +119,22 @@ export function RunView({ id }: { id: string }) {
   /** Riding the beam (#102): each hop stays on screen long enough for the camera to ride it. */
   const [riding, setRiding] = useState(false);
   const lastSeq = useRef(0);
+
+  // After a Go deeper payment, Finalise or a new Budget (#144): fetch the run again once.
+  const reload = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/runs/${id}?after=${lastSeq.current}`, { cache: "no-store" });
+      const body = (await res.json()) as { run?: Run; events?: Stamped[] };
+      if (!res.ok || !body.run) return;
+      setRun(body.run);
+      if (body.events?.length) {
+        lastSeq.current = body.events.at(-1)!.seq;
+        setEvents((prev) => [...prev, ...body.events!]);
+      }
+    } catch {
+      // the page keeps what it has
+    }
+  }, [id]);
 
   // Poll the stored event stream until the run finishes.
   useEffect(() => {
@@ -217,6 +238,7 @@ export function RunView({ id }: { id: string }) {
         {run?.version && <span className={`version-badge ${run.version.reportVersion >= run.version.latestVersion ? "is-latest" : "is-older"}`}>Report v{run.version.reportVersion}{run.version.reportVersion >= run.version.latestVersion ? " · latest" : ""}</span>}
       </p>
       {run?.version && finished && <VersionNotice id={id} version={run.version} mode={run.mode} />}
+      {run?.view && finished && run.status === "done" && <DeeperBudget runId={id} deeper={run.deeper} paid={run.mode === "live" && Boolean(run.view.payments)} onChanged={reload} />}
       {run?.refreshOf && <p className="hint refreshed-from">Refreshed from an <a href={`/runs/${run.refreshOf}`}>older brief of this token</a>.</p>}
       {error && <p className="error">Could not load this run: {error}</p>}
 
@@ -302,7 +324,7 @@ export function RunView({ id }: { id: string }) {
         />
       )}
       </div>
-      {run?.view && finished && <Concierge view={run.view} target={{ run: id }} />}
+      {run?.view && finished && <Concierge view={run.view} target={{ run: id }} deeper={run.deeper} onChanged={reload} />}
     </main>
   );
 }

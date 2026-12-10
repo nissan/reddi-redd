@@ -3652,6 +3652,71 @@
       ]
     },
     {
+      "id": "2026-12-10-budget-open-build",
+      "source": "Build of issue 144 after PR 137 merged (base 1ea8e6f); owner approved the provider redeploy on 10 December 2026 (16:35 Sydney).",
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 144",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/144",
+      "owned_paths": [
+        "src/deeper.ts",
+        "lib/server/deeper.ts",
+        "src/rap/budget.ts",
+        "src/runner.ts",
+        "lib/server/runs.ts",
+        "lib/server/store.ts",
+        "lib/server/concierge.ts",
+        "app/api/runs/**",
+        "app/runs/*/RunView.tsx",
+        "components/Concierge.tsx",
+        "components/DeeperBudget.tsx",
+        "src/a2ui/concierge.ts",
+        "src/view.ts",
+        "src/events.ts",
+        "lib/client/flow.ts",
+        "app/theme.css",
+        "providers/config/*",
+        "test/deeper.test.ts",
+        "test/a2ui.test.ts",
+        "planning/graph.json",
+        "planning/intake.json",
+        "docs/issues/*"
+      ],
+      "asks": [
+        {
+          "id": "budget-open-until-finalise",
+          "summary": "Leave the Budget open after the brief; paid Go deeper follow-ups until Finalise; auto-close when idle."
+        },
+        {
+          "id": "saved-report-budget",
+          "summary": "A saved report can open a new Budget to go deeper."
+        },
+        {
+          "id": "sample-deeper-answers",
+          "summary": "Sample reports carry pre-run deeper answers for every section so visitors need no Budget."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "budget-open-until-finalise",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/144",
+          "body_sha256": "eb7ed2ec8f9ebcd1e869378c113916b82805846e5a5e138a4b0eee9d39582739"
+        },
+        {
+          "ask": "saved-report-budget",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/144",
+          "body_sha256": "eb7ed2ec8f9ebcd1e869378c113916b82805846e5a5e138a4b0eee9d39582739"
+        },
+        {
+          "ask": "sample-deeper-answers",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/144",
+          "body_sha256": "eb7ed2ec8f9ebcd1e869378c113916b82805846e5a5e138a4b0eee9d39582739"
+        }
+      ]
+    },
+    {
       "id": "2026-12-10-viz-toggle-sync",
       "source": "Owner on 10 December 2026 (17:23 Sydney): \"fix them\", answering the offer to make the brief and post-quantum 3D / 2D toggles switch together and match in style.",
       "asks": [

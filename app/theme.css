@@ -190,3 +190,10 @@ h1, h2, h3, .rr h4 { font-family: var(--display); letter-spacing: -0.01em; font-
 .rr .version-notice { border-color: var(--caught); margin: 12px 0; }
 .rr .version-notice p { margin: 6px 0; }
 .rr .refreshed-from { margin: 4px 0 12px; }
+/* Go deeper Budget (#144) */
+.rr .deeper-budget { margin: 12px 0; }
+.rr .deeper-budget.is-open { border-color: var(--caught); }
+.rr .deeper-budget p { margin: 6px 0; }
+.rr .paid-ask { border: 1px dashed var(--caught); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; }
+.rr .paid-ask p { margin: 4px 0 8px; }
+.rr .paid-ask-msg { margin-top: 8px; }

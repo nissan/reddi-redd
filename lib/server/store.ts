@@ -4,6 +4,7 @@ import type { Stamped } from "../../src/events.ts";
 import type { Brief } from "../../src/brief.ts";
 import type { GlanceSpec } from "../../src/a2ui/glance.ts";
 import { CURRENT_REPORT_VERSION, reportVersionOf } from "../../src/reportVersion.ts";
+import type { DeeperState } from "../../src/deeper.ts";
 
 export interface RunRow {
   id: string;
@@ -25,6 +26,8 @@ export interface RunRow {
   reportVersion: number | null;
   /** The older run this one refreshed (#117), once the run has finished. */
   refreshOf?: string | null;
+  /** The run's Go deeper Budget and paid follow-ups (#144), stored beside the brief, not in it. */
+  deeper?: DeeperState | null;
 }
 
 /** What finish() stores besides the brief: the older run a refresh replaces (#117). */
@@ -50,6 +53,17 @@ export interface RunStore {
   latestBrief(mint: string, mode?: RunRow["mode"]): Promise<RunRow | undefined>;
   /** Mark live runs still "running" past STALE_MINUTES as failed (the host killed them); returns their ids. */
   expireStale(): Promise<string[]>;
+  /** Store a finished run's Go deeper state (#144) beside its brief; a run without a brief is left alone. */
+  setDeeper(id: string, state: DeeperState): Promise<void>;
+  /**
+   * Mark a paid follow-up in flight until `until`, only if the Budget is open and no other one is:
+   * the single gate against two follow-ups paying at once. Returns whether this caller got it.
+   */
+  claimDeeper(id: string, until: string): Promise<boolean>;
+  /** Runs whose Go deeper Budget is still open, for the idle close. */
+  openDeepers(): Promise<RunRow[]>;
+  /** Go deeper Budgets opened on saved reports since a time: they count against the daily cap. */
+  deeperOpenedSince(since: Date): Promise<number>;
 }
 
 /**
@@ -112,6 +126,22 @@ class MemoryStore implements RunStore {
     }
     return stale.map((r) => r.id);
   }
+  async setDeeper(id: string, state: DeeperState) {
+    const r = this.runs.get(id);
+    if (r && r.briefMarkdown !== null) r.deeper = state;
+  }
+  async claimDeeper(id: string, until: string) {
+    const d = this.runs.get(id)?.deeper;
+    if (!d || d.status !== "open" || (d.busyUntil && new Date(d.busyUntil).getTime() > Date.now())) return false;
+    d.busyUntil = until;
+    return true;
+  }
+  async openDeepers() {
+    return [...this.runs.values()].filter((r) => r.deeper?.status === "open");
+  }
+  async deeperOpenedSince(since: Date) {
+    return [...this.runs.values()].flatMap((r) => (r.deeper ? [r.deeper, ...(r.deeper.earlier ?? [])] : [])).filter((d) => d.opener === "saved" && new Date(d.openedAt) >= since).length;
+  }
 }
 
 class PgStore implements RunStore {
@@ -135,6 +165,7 @@ class PgStore implements RunStore {
       chargedUsdc: String(r.charged_usdc),
       reportVersion: briefMarkdown === null ? null : reportVersionOf({ mint, briefMarkdown, brief: stored?.brief ?? null, storedVersion: stored?.reportVersion ?? null }),
       refreshOf: stored?.refreshOf ?? null,
+      deeper: ((r.brief as { deeper?: DeeperState } | null)?.deeper) ?? null,
     };
   }
   async create(r: NewRun) {
@@ -156,6 +187,32 @@ class PgStore implements RunStore {
       ...(extra.refreshOf ? { refreshOf: extra.refreshOf } : {}),
     });
     await this.pool.query("update redd_web.runs set status = $2, brief = $3, charged_usdc = $4 where id = $1", [id, status, stored, chargedUsdc]);
+  }
+  async setDeeper(id: string, state: DeeperState) {
+    await this.pool.query("update redd_web.runs set brief = brief || jsonb_build_object('deeper', $2::jsonb) where id = $1 and brief is not null", [id, JSON.stringify(state)]);
+  }
+  async claimDeeper(id: string, until: string) {
+    // One statement: of two requests at once, only the update that flips busyUntil gets the call.
+    const { rowCount } = await this.pool.query(
+      `update redd_web.runs set brief = jsonb_set(brief, '{deeper,busyUntil}', to_jsonb($2::text))
+       where id = $1 and brief->'deeper'->>'status' = 'open'
+         and coalesce((brief->'deeper'->>'busyUntil')::timestamptz, 'epoch'::timestamptz) <= now()`,
+      [id, until],
+    );
+    return (rowCount ?? 0) === 1;
+  }
+  async openDeepers() {
+    const { rows } = await this.pool.query("select * from redd_web.runs where brief->'deeper'->>'status' = 'open' order by created_at desc limit 50");
+    return rows.map((r) => this.row(r));
+  }
+  async deeperOpenedSince(since: Date) {
+    const { rows } = await this.pool.query(
+      `select count(*)::int as n from redd_web.runs r,
+         lateral (select r.brief->'deeper' as d union all select jsonb_array_elements(coalesce(r.brief->'deeper'->'earlier', '[]'::jsonb))) x
+       where r.brief ? 'deeper' and x.d->>'opener' = 'saved' and (x.d->>'openedAt')::timestamptz >= $1`,
+      [since],
+    );
+    return Number(rows[0]?.n ?? 0);
   }
   async setGlance(id: string, glance: GlanceSpec) {
     await this.pool.query("update redd_web.runs set brief = brief || jsonb_build_object('glance', $2::jsonb) where id = $1 and brief is not null", [id, JSON.stringify(glance)]);
