@@ -12,13 +12,14 @@ import type { Brief } from "./brief.ts";
 import { citedIds, sentences } from "./claims.ts";
 import type { Observation } from "./evidence/types.ts";
 import { readable, readableText } from "./format.ts";
+import { POST_QUANTUM_ROLE, POST_QUANTUM_TITLE } from "./postQuantum.ts";
 
 // The view's shapes are the shared catalog's (@redditech/reddi-ui, #74 UC-032 step 6), so the
 // brief, the concierge and GapWatch read one definition.
 import type { BriefView, ViewCharge, ViewClaim, ViewObservation, ViewSection, ViewSentence } from "@redditech/reddi-ui";
 export type { BriefView, ViewCharge, ViewClaim, ViewObservation, ViewSection, ViewSentence } from "@redditech/reddi-ui";
 
-const TITLE: Record<string, string> = { market: "Market", liquidity: "Liquidity", safety: "Safety" };
+const TITLE: Record<string, string> = { market: "Market", liquidity: "Liquidity", safety: "Safety", [POST_QUANTUM_ROLE]: POST_QUANTUM_TITLE };
 
 /** Micro-units as a 6-decimal string, exactly. */
 function micro(n: bigint): string {
