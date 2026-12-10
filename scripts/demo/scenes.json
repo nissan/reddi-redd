@@ -36,8 +36,8 @@
   },
   {
     "id": "s8-wallet",
-    "caption": "Read-only · nothing to sign",
-    "voice": "Or point it at a wallet. It reads the holdings on Solana, read-only, ranks them by a CoinGecko safety baseline, and suggests which to brief first."
+    "caption": "Sample wallet · synthetic tokens · read-only",
+    "voice": "Or point it at a wallet. Connect one and it reads your holdings on Solana, read-only, ranks them by a CoinGecko safety baseline, and suggests which to brief first."
   },
   {
     "id": "s9-pay",
