@@ -7,7 +7,7 @@ import { buildView } from "../src/view.ts";
 import type { Recording } from "../src/verify/recording.ts";
 import { CATALOG_ID, catalogDocument, dataModelOf, toMessages, validate, type Component } from "../src/a2ui/catalog.ts";
 import { checkProse } from "../src/a2ui/check.ts";
-import { checkModelComponents, repairPrompt, parseModelReply, ruleAnswer, SUGGESTED } from "../src/a2ui/concierge.ts";
+import { checkModelComponents, declineReason, DEEPER, deeperRole, parseDecline, repairPrompt, parseModelReply, ruleAnswer, ruleReply, scopeOf, SUGGESTED } from "../src/a2ui/concierge.ts";
 
 const rec = JSON.parse(readFileSync(new URL("../fixtures/runs/2026-12-06-jup-devnet.json", import.meta.url), "utf8")) as Recording;
 const payees = new Map(rec.providers.map((p) => [p.role, p.payee]));
@@ -113,4 +113,133 @@ test("a failed model answer gets one repair turn that names the failed checks", 
   assert.match(prompt, /JSON only/);
   const fixed = checkModelComponents([raw[0], { ...raw[1], text: "The brief cost 0.001438 USDC [C1]." }], view);
   assert.equal(fixed.ok, true, "citing C1 in the same sentence passes");
+});
+
+// #136: plain declines for questions the brief's evidence cannot support.
+const textOf = (comps: Component[]) => comps.flatMap((c) => (c.component === "Text" ? [c.text] : [])).join(" ");
+
+test("SC-053-03: a lookalike-token question is declined plainly, with what is missing and answerable follow-ups", () => {
+  for (const q of ["Are there similar fake tokens?", "Any scam copies of this coin?", "Which tokens impersonate JUP?", "other tokens with the same ticker"]) {
+    const s = scopeOf(q, view);
+    assert.equal(s.kind, "out", q);
+    const r = ruleReply(q, view);
+    assert.ok(r.declined && /did not search for other tokens/.test(r.declined), q);
+    assert.match(textOf(r.components), /I don't have the confidence to answer that/);
+    assert.ok(!r.components.some((c) => c.component === "VerdictCard" || c.component === "FigureTiles"), `${q}: a decline shows no verdicts or figures`);
+    assert.ok(r.followUps && r.followUps.length >= 3 && r.followUps.length <= 4);
+    const v = checkModelComponents(r.components, view);
+    assert.ok(v.ok, JSON.stringify(v));
+  }
+});
+
+test("forecasts, advice, news and other assets are declined; in-scope questions are not", () => {
+  for (const q of ["Will the price go up next week?", "Should I buy JUP?", "What is the latest news about the team?", "Is it better than bitcoin?", "tell me a joke"]) {
+    assert.ok(ruleReply(q, view).declined, q);
+  }
+  for (const q of ["Summarise this brief", "Who controls the mint and freeze keys?", "How concentrated are the holders?", "Is the trading volume real?", "Where do the figures come from?"]) {
+    assert.equal(scopeOf(q, view).kind, "topic", q);
+    assert.equal(ruleReply(q, view).declined, undefined, q);
+  }
+});
+
+test("SC-053-05: every follow-up offered after any decline is answerable", () => {
+  const offered = new Set<string>();
+  for (const q of ["similar fake tokens", "Will it moon?", "Should I invest?", "Any partnerships?", "JUP vs RAY", "what colour is it"]) {
+    for (const f of ruleReply(q, view).followUps ?? []) offered.add(f);
+  }
+  assert.ok(offered.size >= 6);
+  for (const f of offered) {
+    assert.equal(scopeOf(f, view).kind, "topic", f);
+    assert.ok(checkModelComponents(ruleAnswer(f, view), view).ok, f);
+  }
+});
+
+test("SC-053-04: a model decline is read, and a reason stating a figure is replaced", () => {
+  assert.equal(parseDecline('{"decline": "This brief has no data on other tokens."}'), "This brief has no data on other tokens.");
+  assert.equal(parseDecline('```json\n{"decline":"No news data."}\n```'), "No news data.");
+  assert.equal(parseDecline('{"components": []}'), undefined);
+  assert.equal(parseDecline("not json"), undefined);
+  assert.equal(declineReason("This brief has no data on other tokens.", view), "This brief has no data on other tokens.");
+  assert.doesNotMatch(declineReason("About 40 fake tokens exist.", view), /40/);
+  assert.doesNotMatch(declineReason("x".repeat(400), view), /xxxx/);
+});
+
+test("go deeper: each preset opens its specialist's whole section from the stored run, with the figures it did not mention", () => {
+  for (const d of DEEPER.filter((x) => view.sections.some((s) => s.role === x.role))) {
+    assert.equal(scopeOf(d.question, view).kind, "deeper", d.question);
+    const comps = ruleAnswer(d.question, view);
+    const v = checkModelComponents(comps, view);
+    assert.ok(v.ok, `${d.question}: ${JSON.stringify(v)}`);
+    assert.ok(comps.some((c) => c.component === "SentenceAudit" && c.section["@path"] === `/sections/${d.role}`), d.question);
+    assert.ok(comps.some((c) => c.component === "VerdictCard" && c.answer["@path"] === `/answers/${d.role}`), d.question);
+  }
+  // The JUP recording's liquidity specialist cited 5 of its 24 figures; the other pool reserves show as bars.
+  const liq = ruleAnswer("Go deeper on liquidity", view);
+  const bars = liq.find((c) => c.component === "PoolBars");
+  assert.ok(bars && bars.component === "PoolBars" && bars.items.length >= 10);
+  const cited = new Set(view.sections.find((s) => s.role === "liquidity")!.sentences.flatMap((s) => s.ids));
+  assert.ok(bars.items.every((b) => !cited.has(b["@path"].split("/").pop()!)));
+  assert.equal(deeperRole("Tell me more about the holders"), "safety");
+  assert.equal(deeperRole("Is there enough exit liquidity?"), undefined);
+});
+
+test("go deeper on a section without its own answer or pack (#142 post-quantum) shows its sentences only", () => {
+  const safetySection = view.sections.find((s) => s.role === "safety")!;
+  const pqView = { ...view, sections: [...view.sections, { ...safetySection, role: "post-quantum", title: "Post-quantum exposure" }] };
+  assert.equal(scopeOf("Go deeper on post-quantum exposure", pqView).kind, "deeper");
+  const comps = ruleAnswer("Go deeper on post-quantum exposure", pqView);
+  const v = checkModelComponents(comps, pqView);
+  assert.ok(v.ok, JSON.stringify(v));
+  assert.ok(comps.some((c) => c.component === "SentenceAudit" && c.section["@path"] === "/sections/post-quantum"));
+  assert.ok(!comps.some((c) => c.component === "VerdictCard" || c.component === "PoolBars" || c.component === "StepTable"));
+  // Without that section the preset is not offered as a deeper question.
+  assert.notEqual(scopeOf("Go deeper on post-quantum exposure", view).kind, "deeper");
+});
+
+test("go deeper on post-quantum lays out the whole key trace, plans and news (#142 demo)", () => {
+  const pq = JSON.parse(readFileSync(new URL("../fixtures/a2ui/jup-v6-post-quantum.json", import.meta.url), "utf8")) as { section: (typeof view.sections)[number]; observations: typeof view.observations };
+  const pqView = { ...view, sections: [...view.sections, pq.section], observations: { ...view.observations, ...pq.observations } };
+  const reply = ruleReply("Go deeper on post-quantum exposure", pqView);
+  const comps = reply.components;
+  assert.ok(validate(comps, dataModelOf(pqView)).ok);
+  assert.ok(comps.length <= 24);
+  const byId = new Map(comps.map((c) => [c.id, c]));
+  // The headline figure has a plain label, not the metric name.
+  const hero = byId.get("hero") as Extract<Component, { component: "ResultHero" }>;
+  assert.equal(hero.figure["@path"], "/observations/S39");
+  assert.match(hero.label, /Ed25519 wallet keys/);
+  assert.match(hero.status ?? "", /not determined/);
+  // Every traced control is a row; controls a key could exercise get their stored note, cited.
+  const controls = byId.get("controls") as Extract<Component, { component: "StepTable" }>;
+  assert.deepEqual(controls.rows.map((r) => r.figure["@path"]), ["S29", "S30", "S31", "S32"].map((id) => `/observations/${id}`));
+  assert.ok(controls.rows.every((r) => !/_/.test(r.label)));
+  const texts = comps.filter((c): c is Extract<Component, { component: "Text" }> => c.component === "Text");
+  assert.ok(texts.some((t) => t.text.endsWith("[S31]")));
+  assert.ok(!texts.some((t) => t.text.endsWith("[S29]")), "a control nobody holds is not quoted again");
+  // Plans: the issuer's (none found), the team's channels and the verifier register, each cited.
+  for (const id of ["S34", "S35", "S33"]) assert.ok(texts.some((t) => t.text.endsWith(`[${id}]`)), id);
+  // News: a found Solana article is quoted, a zero count is not.
+  assert.ok(texts.some((t) => t.text.endsWith("[S38]")));
+  assert.ok(!texts.some((t) => t.text.endsWith("[S36]")));
+  assert.ok(texts.every((t) => t.text.length <= 700));
+  assert.ok(comps.some((c) => c.component === "SentenceAudit" && c.section["@path"] === "/sections/post-quantum"));
+  // Safety's go deeper no longer lists the post-quantum evidence as "not mentioned": it has its own section.
+  const safety = ruleAnswer("Go deeper on safety", pqView).find((c) => c.id === "unmentioned") as Extract<Component, { component: "StepTable" }> | undefined;
+  assert.ok(!safety || safety.rows.every((r) => !Object.keys(pq.observations).includes(r.figure["@path"].split("/").pop()!)));
+});
+
+test("go deeper on post-quantum pairs each control with the multisig that signs for it (USDC v6)", () => {
+  const pq = JSON.parse(readFileSync(new URL("../fixtures/a2ui/usdc-v6-post-quantum.json", import.meta.url), "utf8")) as { section: (typeof view.sections)[number]; observations: typeof view.observations };
+  const pqView = { ...view, sections: [...view.sections, pq.section], observations: { ...view.observations, ...pq.observations } };
+  const comps = ruleAnswer("Go deeper on post-quantum exposure", pqView);
+  assert.ok(validate(comps, dataModelOf(pqView)).ok);
+  const controls = comps.find((c) => c.id === "controls") as Extract<Component, { component: "StepTable" }>;
+  // mint, its 2-of-4 multisig, freeze, its 2-of-4 multisig, metadata, its 2-of-3 multisig, the token program; no owner-program rows.
+  assert.deepEqual(controls.rows.map((r) => r.figure["@path"].split("/").pop()), ["S27", "S26", "S30", "S29", "S33", "S32", "S34"]);
+  assert.match(controls.rows[1]!.label, /Multisig signatures needed \(2 of 4 signers\)/);
+  const hero = comps.find((c) => c.id === "hero") as Extract<Component, { component: "ResultHero" }>;
+  assert.equal(hero.figure["@path"], "/observations/S41");
+  assert.ok(!/not determined/.test(hero.status ?? ""));
+  // Circle's published plan is quoted with its citation.
+  assert.ok(comps.some((c) => c.component === "Text" && /^Circle \(USDC issuer\)/.test(c.text) && c.text.endsWith("[S36]")));
 });

@@ -53,7 +53,7 @@ export function readable(value: ObservationValue, unit: string, metric = ""): st
   if (value === null) return "unavailable";
   if (typeof value === "boolean") return value ? "yes" : "no";
   if (typeof value === "string") {
-    if (unit === "authority") return value === "none" ? "none set" : value === "live" ? "set" : `set (${value.slice(0, 4)}…${value.slice(-4)})`;
+    if (unit === "authority") return value === "none" ? "none set" : value === "live" ? "set" : /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value) ? `set (${value.slice(0, 4)}…${value.slice(-4)})` : value;
     return value;
   }
   if (!Number.isFinite(value)) return String(value);
