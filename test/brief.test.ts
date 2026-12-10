@@ -288,3 +288,17 @@ test("prose chips carry the figure only where the prose cites in place of a numb
   assert.equal(show("Deepest pool $1.38M [L1], price [M2]."), "Deepest pool $1.38M {L1}, price {$0.1992 M2}.");
   assert.equal(show("Unknown [Z9] stays an id."), "Unknown {Z9} stays an id.");
 });
+
+test("a cited holder bucket's rank bounds are labels, not figures (run 50a43d39, 10 Dec); other bare numbers still fail", () => {
+  const b11 = obs("holders_11_20_share", "percent", 6.1);
+  const b21 = obs("holders_21_40_share", "percent", 4.3);
+  const packs = [pack("safety", [b11, b21])];
+  const claims = [{ observationId: b11.id, value: 6.1, unit: "percent" }, { observationId: b21.id, value: 4.3, unit: "percent" }];
+  const [ok] = checkFindings([{ text: `Addresses ranked 11 to 20 hold 6.1% [${b11.id}] and those ranked 21 to 40 hold 4.3% [${b21.id}].`, claims }], packs, MINT);
+  assert.equal(ok!.status, "ok", ok!.reasons.join());
+  const [bad] = checkFindings([{ text: `Addresses ranked 11 to 30 hold 6.1% [${b11.id}].`, claims: claims.slice(0, 1) }], packs, MINT);
+  assert.equal(bad!.status, "withheld");
+  assert.match(bad!.reasons.join(), /number 30/);
+  const [uncited] = checkFindings([{ text: "Addresses ranked 11 to 20 hold a lot." , claims: [] }], packs, MINT);
+  assert.equal(uncited!.status, "withheld");
+});

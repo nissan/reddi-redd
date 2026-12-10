@@ -3218,6 +3218,32 @@
         "test/glance.test.ts",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-10-checker-rank-bounds",
+      "source": "Final #111 verification run 50a43d39 (main ec3d1c0): PR 130's wording is live, but the claim checker withheld a correct Safety holder-distribution finding because 'addresses ranked 11 to 20' and '21 to 40' were read as uncited figures; the Composer summary was then withheld too, since it cited S4, which only that finding cited.",
+      "asks": [
+        {
+          "id": "checker-rank-bounds",
+          "summary": "The claim checker treats the rank bounds named by a cited holder-bucket observation (holders_11_20_share -> 11, 20) as labels, like the existing 'top 10' rule; other bare numbers still fail."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "checker-rank-bounds",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/111",
+          "body_sha256": "eabeb2a9437ac65898a4883f1804b75f7c5673c2f522d5c3fd0e70a4fc835ee3"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 111",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/111",
+      "owned_paths": [
+        "src/claims.ts",
+        "test/brief.test.ts",
+        "planning/intake.json"
+      ]
     }
   ]
 }
