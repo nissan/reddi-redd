@@ -3112,6 +3112,32 @@
         "planning/graph.json",
         "docs/issues/*"
       ]
+    },
+    {
+      "id": "2026-12-10-safety-renounced-wording",
+      "source": "Production run 6482d2d9 (main 00b4b1b, all four specialists passed) showed the Safety specialist calling JUP's renounced mint and freeze authorities (control_* with coverage \"null\", value \"none\") 'unavailable': its prompt said any coverage other than \"present\" is unavailable, which contradicts the evidence contract where \"null\" on an authority means no authority is set.",
+      "asks": [
+        {
+          "id": "safety-null-coverage",
+          "summary": "Safety prompt: coverage \"null\" on an authority means renounced, not unavailable; only other non-present coverage is unavailable."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "safety-null-coverage",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/111",
+          "body_sha256": "eabeb2a9437ac65898a4883f1804b75f7c5673c2f522d5c3fd0e70a4fc835ee3"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 111",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/111",
+      "owned_paths": [
+        "providers/config/safety.devnet.json",
+        "providers/config/safety.mainnet.json",
+        "planning/intake.json"
+      ]
     }
   ]
 }
