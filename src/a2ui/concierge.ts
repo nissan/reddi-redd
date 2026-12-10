@@ -5,7 +5,7 @@
  * Pure: the model call itself lives in lib/server/concierge.ts.
  */
 import type { BriefView, ViewObservation } from "../view.ts";
-import { POST_QUANTUM_FRAMING, POST_QUANTUM_ROLE } from "../postQuantum.ts";
+import { POST_QUANTUM_FRAMING, POST_QUANTUM_ROLE } from "../postQuantumText.ts";
 import { COMPONENTS, dataModelOf, toMessages, validate, type A2uiMessage, type Component, type DataModel } from "./catalog.ts";
 import { checkProse } from "./check.ts";
 

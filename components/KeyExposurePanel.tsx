@@ -4,6 +4,7 @@
  * and through multisigs and program upgrades, read from Solana mainnet. An exposure indicator,
  * not a prediction or a safety verdict.
  */
+import { POST_QUANTUM_FRAMING, POST_QUANTUM_TITLE } from "../src/postQuantumText.ts";
 import type { KeyExposureView } from "../src/view.ts";
 
 const tone = (forge: string) => (forge.startsWith("1 ") ? "xc-conflict" : /^\d/.test(forge) ? "xc-drift" : forge === "no Ed25519 path" ? "xc-aligned" : "xc-unverified");
@@ -37,7 +38,8 @@ export function KeyExposurePanel({ data }: { data: KeyExposureView }) {
   );
   return (
     <section className="xc kx" aria-labelledby="kx-title">
-      <h2 id="kx-title">Control keys and post-quantum exposure</h2>
+      <h2 id="kx-title">{POST_QUANTUM_TITLE}: the control keys behind it</h2>
+      <p className="xc-lede kx-framing"><em>{POST_QUANTUM_FRAMING}</em></p>
       <p className="xc-lede">
         Every key that can change this token, read from Solana mainnet. On Solana an address is its Ed25519 public key, so each wallet here has already published its key.{" "}
         Fewest Ed25519 signatures to exercise one of the token&apos;s own controls:{" "}

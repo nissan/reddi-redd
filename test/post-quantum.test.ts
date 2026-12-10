@@ -80,3 +80,18 @@ test("SC-055-04: a stored brief with the section is report version 6; one withou
   assert.equal(reportVersionOf({ mint: "m", briefMarkdown: "x", brief: { sections: [{ role: "safety", keyExposure: {} }, { role: POST_QUANTUM_ROLE }] } }), 6);
   assert.equal(reportVersionOf({ mint: "m", briefMarkdown: "x", brief: { sections: [{ role: "safety", keyExposure: {} }] } }), 4);
 });
+
+test("SC-055-01c: the run page's key panel carries the section title and the framing line", () => {
+  // The root type check does not compile JSX, so the panel is checked at source level here.
+  const src = readFileSync(join(import.meta.dirname, "..", "components", "KeyExposurePanel.tsx"), "utf8");
+  assert.match(src, /\{POST_QUANTUM_TITLE\}: the control keys behind it/);
+  assert.match(src, /<em>\{POST_QUANTUM_FRAMING\}<\/em>/);
+  assert.match(src, /from "\.\.\/src\/postQuantumText\.ts"/);
+});
+
+test("SC-055-05: the Safety prompt asks for plain words, not the evidence contract's coverage terms", () => {
+  for (const net of ["devnet", "mainnet"]) {
+    const cfg = readFileSync(join(import.meta.dirname, "..", "providers", "config", `safety.${net}.json`), "utf8");
+    assert.match(cfg, /never use the words coverage, null or missing/);
+  }
+});
