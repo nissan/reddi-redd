@@ -10,6 +10,7 @@ import type { Rates } from "./tariff.ts";
 import { redact, usdc, type AgentRole, type EventSink } from "./events.ts";
 import { confidenceOf, crossCheck, tally } from "./verify/crosscheck.ts";
 import type { IndependentSources } from "./verify/sources.ts";
+import { POST_QUANTUM_ROLE, splitPostQuantum } from "./postQuantum.ts";
 import { placeKeyExposure, traceKeyExposure, type KeyExposure } from "./verify/keys.ts";
 
 export interface Specialists {
@@ -101,7 +102,19 @@ export async function runBrief(
     emit({ type: "findings.checked", role, passed: findings.length - withheld.length, withheld: withheld.length, reasons: withheld.flatMap((f) => f.reasons), ...(failed ? { failed } : {}) });
     return { role, findings, ...(crossChecks ? { crossCheck: crossChecks } : {}), ...(role === "safety" && keyExposure ? { keyExposure } : {}) };
   };
-  const sections: Brief["sections"] = [await section("market", 0), await section("liquidity", 1), await section("safety", 2)];
+  const marketSection = await section("market", 0);
+  const liquiditySection = await section("liquidity", 1);
+  const safetySection = await section("safety", 2);
+  // Issue #142: post-quantum exposure is its own headed section of every Safety report. The Safety
+  // specialist's key-exposure findings move under it; when it wrote none that passed, the Researcher's
+  // own rule-based finding from the same evidence fills it, and an untraced run says "not determined".
+  const pq = splitPostQuantum(safetySection.findings, packs[2]!, Boolean(keyExposure), check);
+  const sections: Brief["sections"] = [
+    marketSection,
+    liquiditySection,
+    { ...safetySection, findings: pq.safety },
+    { role: POST_QUANTUM_ROLE, findings: pq.postQuantum },
+  ];
   let summary: Brief["summary"];
   let composerFailed = false;
   if (specialists.composer) {

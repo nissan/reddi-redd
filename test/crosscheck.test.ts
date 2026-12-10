@@ -192,7 +192,8 @@ test("SC-042-04: without sources the brief, its evidence IDs and its checks are 
   }
   // The same findings pass and are withheld, with the same reasons. The sources' Solana RPC also feeds the
   // control-key trace (#111), whose own findings are added; they cite only the trace's appended observations.
-  const verdicts = (b: Brief) => b.sections.flatMap((s) => s.findings.map((f) => [f.text, f.status, f.reasons]));
+  // The post-quantum section (#142) says "not determined" without the trace and holds the trace's findings with it.
+  const verdicts = (b: Brief) => b.sections.filter((s) => s.role !== "post-quantum").flatMap((s) => s.findings.map((f) => [f.text, f.status, f.reasons]));
   const keyIds = new Set(after.packs[2]!.observations.slice(before.packs[2]!.observations.length).filter((o) => /^(control_|pq_|team_pq)/.test(o.metric)).map((o) => o.id));
   const fromTrace = (t: string) => [...t.matchAll(/\[(S\d+)\]/g)].some((m) => keyIds.has(m[1]!));
   assert.deepEqual(verdicts(after).filter(([t]) => !fromTrace(t as string)), verdicts(before));
