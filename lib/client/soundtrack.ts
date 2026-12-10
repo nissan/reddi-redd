@@ -21,3 +21,13 @@ export const TRACK_KEY = "reddi-redd.soundtrack";
 export function pickTrack(available: readonly Track[], stored: string | null): Track | null {
   return available.find((t) => t.id === stored) ?? available[0] ?? null;
 }
+
+/**
+ * The track to play after `current` finishes (SC-045-05): the next available one in list order,
+ * wrapping to the first after the last. A current track that is no longer available restarts the list.
+ */
+export function nextTrack(available: readonly Track[], current: string): Track | null {
+  if (available.length === 0) return null;
+  const i = available.findIndex((t) => t.id === current);
+  return available[(i + 1) % available.length] ?? null;
+}

@@ -2967,6 +2967,64 @@
       ]
     },
     {
+      "id": "2026-12-10-coingecko-coverage-live",
+      "source": "Owner on 10 December 2026 (13:49 Sydney) said go for the live check of the CoinGecko additions. The production JUP brief ef03077f (fb16cfe) showed the busiest venue taken from a ticker list that includes flagged tickers, and the Safety prompt line for the new metrics was still pending behind the post-quantum change.",
+      "asks": [
+        {
+          "id": "coingecko-live-followup",
+          "summary": "Fix what the first live run of the CoinGecko additions showed, and add the pending Safety prompt line for the new safety metrics."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "coingecko-live-followup",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/113",
+          "body_sha256": "ffdff7723727033b7d8b1aaa1ae1177c7890e4eac3ee5e046e5384a5d4696efe"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud sandbox for the ReddiREDD project thread), builder for issue 113",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/113",
+      "owned_paths": [
+        "src/packs.ts",
+        "scripts/fixtures/make_coingecko.py",
+        "fixtures/coingecko/*",
+        "test/coverage.test.ts",
+        "providers/config/safety.*.json",
+        "planning/intake.json"
+      ]
+    },
+    {
+      "id": "2026-12-10-sound-playlist",
+      "source": "Owner on 10 December 2026 (14:07 Sydney): \"In the app if the sound is on and it finishes one song it shouldnt repeat it should go into the next song in the list and cycle thru that way\"",
+      "asks": [
+        {
+          "id": "sound-playlist",
+          "summary": "When a track finishes with sound on, play the next track in the list and cycle round instead of repeating."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "sound-playlist",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/109",
+          "body_sha256": "a0d6dab38cd615edcc6ed3b995b3547a77716dc5bb1458155fee3b825d0fa893"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 109 follow-up",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/109",
+      "owned_paths": [
+        "components/SoundControl.tsx",
+        "lib/client/soundtrack.ts",
+        "test/soundtrack.test.ts",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/*"
+      ]
+    },
+    {
       "id": "2026-12-10-ride-assemble",
       "source": "Owner on 10 December 2026 (14:12 Sydney): \"So could we do one more tab that is like a hybrid of the Ride the beam and Assemble? ... the first part be dynamic code generated motion and the last part be the pre-packaged high quality animation\"",
       "asks": [

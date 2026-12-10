@@ -2,9 +2,10 @@
 /**
  * Music for the flow stage (#109): one control for every view, off until the reader turns it on.
  * The picker switches soundtracks; the music keeps playing when the reader changes view.
+ * A finished track hands over to the next one in the list, cycling round (no single-track repeat).
  */
 import { useEffect, useRef, useState } from "react";
-import { TRACKS, TRACK_KEY, pickTrack, type Track } from "../lib/client/soundtrack.ts";
+import { TRACKS, TRACK_KEY, nextTrack, pickTrack, type Track } from "../lib/client/soundtrack.ts";
 
 function storedTrack(): string | null {
   try {
@@ -62,8 +63,16 @@ export function SoundControl() {
   const start = (t: Track) => {
     audio.current?.pause();
     const a = new Audio(t.src);
-    a.loop = true;
     a.volume = 0.55;
+    // Playlist (SC-045-05): when a track finishes, play the next one in the list, cycling round.
+    a.onended = () => {
+      if (audio.current !== a) return;
+      const n = nextTrack(available, t.id);
+      if (!n) return;
+      setTrack(n);
+      storeTrack(n.id);
+      start(n);
+    };
     audio.current = a;
     a.play()
       .then(() => setPlaying(true))

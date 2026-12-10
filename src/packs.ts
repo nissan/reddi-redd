@@ -370,7 +370,10 @@ async function marketMore(b: PackBuilder, client: CoinGeckoClient, asset: Confir
     const tk = await safe(client.tickers(coinId));
     if (tk.status === 200) {
       const tickers = arr((tk.body as { tickers?: unknown })?.tickers);
-      const vols = tickers.map((t) => num((t as { converted_volume?: { usd?: unknown } })?.converted_volume?.usd) ?? 0);
+      // Tickers CoinGecko flags as anomalous or stale count toward venues but not toward volume: a wash-traded venue
+      // would otherwise be named the busiest (seen live on JUP, 10 Dec).
+      const flaggedTicker = (t: unknown) => (t as { is_anomaly?: unknown })?.is_anomaly === true || (t as { is_stale?: unknown })?.is_stale === true;
+      const vols = tickers.map((t) => flaggedTicker(t) ? 0 : num((t as { converted_volume?: { usd?: unknown } })?.converted_volume?.usd) ?? 0);
       const sum = vols.reduce((x, v) => x + v, 0);
       const venues = new Set(tickers.map((t) => (t as { market?: { identifier?: unknown } })?.market?.identifier).filter((x) => typeof x === "string"));
       b.aggregate(tk, "/tickers (distinct market.identifier, first page by volume)", "ticker_venues", "count", venues.size,
@@ -379,10 +382,10 @@ async function marketMore(b: PackBuilder, client: CoinGeckoClient, asset: Confir
         const i = vols.indexOf(Math.max(...vols));
         const venue = b.add(tk, `/tickers/${i}/market/name`, "top_venue", "text", { coinId });
         if (typeof venue.value === "string") venue.value = sanitizeUpstreamText(venue.value).text;
-        b.aggregate(tk, `/tickers/${i}/converted_volume/usd ÷ sum(/tickers/*/converted_volume/usd)`, "top_venue_volume_share", "percent",
-          pct((vols[i]! / sum) * 100), "The busiest venue's share of the volume on the first page of tickers.");
+        b.aggregate(tk, `/tickers/${i}/converted_volume/usd ÷ sum(/tickers/*/converted_volume/usd, not anomalous or stale)`, "top_venue_volume_share", "percent",
+          pct((vols[i]! / sum) * 100), "The busiest venue's share of the volume on the first page of tickers, leaving out tickers CoinGecko flags as anomalous or stale.");
         b.add(tk, `/tickers/${i}/bid_ask_spread_percentage`, "top_venue_spread", "percent", { numeric: true, coinId });
-        const flagged = tickers.filter((t) => (t as { is_anomaly?: unknown; is_stale?: unknown })?.is_anomaly === true || (t as { is_stale?: unknown })?.is_stale === true).length;
+        const flagged = tickers.filter(flaggedTicker).length;
         b.aggregate(tk, "/tickers (count where is_anomaly or is_stale)", "stale_or_anomalous_tickers", "count", flagged,
           "Tickers CoinGecko marks stale or anomalous; their volume may not be real.");
       }
