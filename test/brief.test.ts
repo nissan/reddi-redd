@@ -58,6 +58,9 @@ test("readable figures: prices keep cents, shares one decimal, counts grouped, s
   assert.equal(readable(1421195.76, "USD", "pool_reserve"), "$1.42M");
   assert.equal(readable(null, "USD"), "unavailable");
   assert.equal(readable("none", "authority"), "none set");
+  // A control that is not an address (an immutable program) reads as itself, not as a clipped address.
+  assert.equal(readable("immutable", "authority"), "immutable");
+  assert.equal(readable("61aq585V8cR2sZBeawJFt2NPqmN7zDi1sws4KLs5xHXV", "authority"), "set (61aq…xHXV)");
   // Only figures that match a checked claim are rewritten, with that claim's unit.
   assert.equal(readableText("Holds 64.6757 percent [S4] across 12 wallets.", [{ observationId: "S4", value: 64.6757, unit: "percent" }]), "Holds 64.7% [S4] across 12 wallets.");
 });

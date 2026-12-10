@@ -132,8 +132,10 @@ export function Concierge({ view, target }: { view: BriefView; target: { recorde
       <div className="concierge-head">
         <div>
           <span className="kicker">Go deeper · A2UI 1.0</span>
-          <h2 id="concierge-title">{role ? `${title(role)} specialist, in full` : "Go deeper"}</h2>
-          <p className="muted small">Everything this specialist wrote and every figure it was given, read from the stored run and drawn from the brief's catalog of components. No specialist is hired again.</p>
+          <h2 id="concierge-title">{role === "post-quantum" ? `${title(role)}, in full` : role ? `${title(role)} specialist, in full` : "Go deeper"}</h2>
+          <p className="muted small">{role === "post-quantum"
+            ? "Every control key the run traced, the post-quantum verifiers it checked, the issuer's and the network's plans and what CoinGecko News says, read from the stored run. No specialist is hired again."
+            : "Everything this specialist wrote and every figure it was given, read from the stored run and drawn from the brief's catalog of components. No specialist is hired again."}</p>
         </div>
         <button type="button" className="concierge-close" onClick={() => dialog.current?.close()} aria-label="Close">×</button>
       </div>

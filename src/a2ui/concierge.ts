@@ -4,7 +4,8 @@
  *
  * Pure: the model call itself lives in lib/server/concierge.ts.
  */
-import type { BriefView } from "../view.ts";
+import type { BriefView, ViewObservation } from "../view.ts";
+import { POST_QUANTUM_FRAMING, POST_QUANTUM_ROLE } from "../postQuantum.ts";
 import { COMPONENTS, dataModelOf, toMessages, validate, type A2uiMessage, type Component, type DataModel } from "./catalog.ts";
 import { checkProse } from "./check.ts";
 
@@ -165,12 +166,122 @@ function labelOf(o: { metric: string; note?: string }): string {
   return pool ? `${metric}, ${pool}` : metric;
 }
 
+/** The #111 evidence the post-quantum section draws on (same pattern as src/postQuantum.ts). */
+const PQ_METRIC = /^(control_|pq_|multisig_threshold$|team_pq_plan$|team_channels$|cg_pq_)/;
+const MAX_TEXT = 690;
+
+/** A Text that quotes a stored observation's note, cited by its ID, within the catalog's length. */
+function noteText(id: string, o: ViewObservation | undefined, lead = ""): Component | null {
+  const note = o?.note?.trim();
+  if (!o || !note) return null;
+  const cite = ` [${o.id}]`;
+  const body = `${lead}${note}`;
+  const text = body.length + cite.length > MAX_TEXT ? `${body.slice(0, MAX_TEXT - cite.length - 1).replace(/\s+\S*$/, "")}…${cite}` : `${body}${cite}`;
+  return { id, component: "Text", text };
+}
+
+/** Plain labels for the post-quantum figures (the catalog's tiles would show the raw metric name). */
+const PQ_LABELS: Record<string, string> = {
+  pq_exposed_keys: "Ed25519 wallet keys that can exercise this token's own controls",
+  pq_min_forged_keys: "Fewest Ed25519 signatures to exercise one of its controls",
+  pq_verifiers_live: "Post-quantum signature verifiers live on Solana mainnet",
+  team_pq_plan: "The issuer's published post-quantum plan",
+  pq_exposed_keys_programs: "Wallet keys behind the programs it depends on (systemic)",
+  pq_min_forged_keys_programs: "Fewest signatures to upgrade one of those programs",
+  multisig_threshold: "Multisig signatures required",
+  cg_pq_news: "CoinGecko News on this coin mentioning post-quantum",
+  cg_pq_insights: "CoinGecko Insights on this coin mentioning post-quantum",
+  cg_pq_news_solana: "CoinGecko News on Solana mentioning post-quantum",
+};
+
+/** A control row's label: the note's lead ("Mint authority (can create tokens)"), else the metric. */
+function controlLabel(o: ViewObservation): string {
+  const lead = /^([^.(]+\([^)]*\))/.exec(o.note ?? "")?.[1]?.trim();
+  const label = lead ?? o.metric.replace(/^control_/, "").replace(/_/g, " ");
+  return label.length > 80 ? `${label.slice(0, 79)}…` : label;
+}
+
+/**
+ * Go deeper on post-quantum exposure (#142, the demo's deep dive): everything the run's key trace,
+ * verifier register, team-plan register and CoinGecko News/Insights recorded, laid out so a reader
+ * can see what a broken Ed25519 would reach, who signs for each control, and what the issuer and
+ * the network plan. Built from stored observations only; every quoted note carries its ID.
+ */
+function postQuantumDeeper(view: BriefView): Component[] {
+  const obs = Object.values(view.observations).filter((o) => PQ_METRIC.test(o.metric));
+  const by = (metric: string) => obs.find((o) => o.metric === metric);
+  const out: Component[] = [
+    { id: "msg", component: "Text", text: `What a broken Ed25519 signature would reach for ${view.asset.symbol}: who holds each control and how many signatures it would take, the programs it depends on, and what its issuer and the network plan.` },
+    { id: "framing", component: "Text", variant: "caption", text: POST_QUANTUM_FRAMING },
+  ];
+  if (!obs.length) {
+    out.push({ id: "audit", component: "SentenceAudit", section: p(`/sections/${POST_QUANTUM_ROLE}`) });
+    out.push({ id: "none", component: "Text", variant: "caption", text: "This run did not trace the control keys, so its post-quantum exposure is not determined, not absent." });
+    return out;
+  }
+  const row = (metric: string) => {
+    const o = by(metric);
+    return o ? [{ label: PQ_LABELS[metric] ?? metric.replace(/_/g, " "), figure: p(`/observations/${o.id}`) }] : [];
+  };
+  const exposed = by("pq_exposed_keys");
+  const fewest = by("pq_min_forged_keys");
+  if (exposed) {
+    out.push({ id: "hero", component: "ResultHero", figure: p(`/observations/${exposed.id}`), label: PQ_LABELS.pq_exposed_keys!, ...(fewest ? { status: fewest.coverage === "missing" ? `The fewest signatures that would exercise one of them is not determined on this run: the trace could not tell who signs for at least one control [${fewest.id}].` : `Fewest Ed25519 signatures that would exercise one of them: [${fewest.id}]` } : {}) });
+  }
+  const glance = ["pq_verifiers_live", "team_pq_plan", "pq_exposed_keys_programs", "pq_min_forged_keys_programs"].flatMap(row);
+  if (glance.length) out.push({ id: "glance", component: "StepTable", title: "At a glance", rows: glance });
+
+  const controls = obs.filter((o) => o.metric.startsWith("control_") || o.metric === "multisig_threshold");
+  if (controls.length) {
+    out.push({ id: "controls", component: "StepTable", title: "Who can change this token, and who signs", rows: controls.slice(0, 12).map((o) => ({ label: o.metric === "multisig_threshold" ? PQ_LABELS.multisig_threshold! : controlLabel(o), figure: p(`/observations/${o.id}`) })) });
+    // The controls a key could actually exercise come first; "not set" ones say so in the table.
+    const live = controls.filter((o) => !/^none\b/.test(o.exact) && o.metric !== "multisig_threshold");
+    live.slice(0, 3).forEach((o, i) => {
+      const t = noteText(`control_${i}`, o);
+      if (t) out.push(t);
+    });
+  }
+  const programsNote = noteText("programs_note", by("pq_exposed_keys_programs"), "The programs it depends on: ");
+  if (programsNote) out.push(programsNote);
+  const plan = by("team_pq_plan");
+  if (plan || by("pq_verifiers_live")) {
+    out.push({ id: "h_plans", component: "Text", variant: "heading", text: "Plans to move to post-quantum keys" });
+    for (const [id, o] of [["plan", plan], ["channels", by("team_channels")], ["verifiers", by("pq_verifiers_live")]] as const) {
+      const t = noteText(id, o);
+      if (t) out.push(t);
+    }
+  }
+  const news = ["cg_pq_news", "cg_pq_insights", "cg_pq_news_solana"].flatMap(row);
+  if (news.length) {
+    out.push({ id: "news", component: "StepTable", title: "What CoinGecko News and Insights say", rows: news });
+    // Quote the article notes only when an article was found: a "0 of" note adds nothing to the tile.
+    for (const [id, o] of [["news_coin", by("cg_pq_news")], ["news_network", by("cg_pq_news_solana")]] as const) {
+      if (o && !/^0\b/.test(o.exact)) {
+        const t = noteText(id, o);
+        if (t) out.push(t);
+      }
+    }
+  }
+  out.push({ id: "h_audit", component: "Text", variant: "heading", text: "What the brief says, sentence by sentence" });
+  out.push({ id: "audit", component: "SentenceAudit", section: p(`/sections/${POST_QUANTUM_ROLE}`) });
+  out.push({ id: "note", component: "Text", variant: "caption", text: "Read from the stored run: no specialist was hired again and nothing was paid. Tap a figure to see the account it was read from." });
+  // The catalog caps a surface at 24 components, the root Column included: drop quoted notes first.
+  while (out.length > 23) {
+    let i = -1;
+    out.forEach((c, j) => { if (c.component === "Text" && !c.variant && c.id !== "msg") i = j; });
+    if (i < 0) break;
+    out.splice(i, 1);
+  }
+  return out;
+}
+
 function deeperAnswer(role: Role, view: BriefView): Component[] {
+  if (role === POST_QUANTUM_ROLE) return postQuantumDeeper(view);
   const section = view.sections.find((x) => x.role === role)!;
   const cited = new Set(section.sentences.flatMap((x) => x.ids));
   // Pack observation IDs start with their role's letter (src/packs.ts); other sections have no pack of their own.
   const prefix = ANSWER_ROLES.has(role) ? role[0]!.toUpperCase() : null;
-  const unmentioned = Object.values(view.observations).filter((o) => prefix !== null && o.id.startsWith(prefix) && /^[A-Z]\d+$/.test(o.id) && !cited.has(o.id) && !/^unavailable/.test(o.exact));
+  const unmentioned = Object.values(view.observations).filter((o) => prefix !== null && o.id.startsWith(prefix) && /^[A-Z]\d+$/.test(o.id) && !cited.has(o.id) && !/^unavailable/.test(o.exact) && !(view.sections.some((x) => x.role === POST_QUANTUM_ROLE) && PQ_METRIC.test(o.metric)));
   const out: Component[] = [
     { id: "msg", component: "Text", text: prefix ? `Everything the ${section.title} specialist wrote for this brief, each sentence checked against its evidence. Below it are the figures it was given but did not mention.` : `Everything this brief says about ${section.title.toLowerCase()}, each sentence checked against its evidence.` },
     ...(ANSWER_ROLES.has(role) && view.answers.some((a) => a.key === role) ? [{ id: "verdict", component: "VerdictCard", answer: p(`/answers/${role}`) } as Component] : []),

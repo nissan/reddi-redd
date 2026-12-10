@@ -195,3 +195,35 @@ test("go deeper on a section without its own answer or pack (#142 post-quantum) 
   // Without that section the preset is not offered as a deeper question.
   assert.notEqual(scopeOf("Go deeper on post-quantum exposure", view).kind, "deeper");
 });
+
+test("go deeper on post-quantum lays out the whole key trace, plans and news (#142 demo)", () => {
+  const pq = JSON.parse(readFileSync(new URL("../fixtures/a2ui/jup-v6-post-quantum.json", import.meta.url), "utf8")) as { section: (typeof view.sections)[number]; observations: typeof view.observations };
+  const pqView = { ...view, sections: [...view.sections, pq.section], observations: { ...view.observations, ...pq.observations } };
+  const reply = ruleReply("Go deeper on post-quantum exposure", pqView);
+  const comps = reply.components;
+  assert.ok(validate(comps, dataModelOf(pqView)).ok);
+  assert.ok(comps.length <= 24);
+  const byId = new Map(comps.map((c) => [c.id, c]));
+  // The headline figure has a plain label, not the metric name.
+  const hero = byId.get("hero") as Extract<Component, { component: "ResultHero" }>;
+  assert.equal(hero.figure["@path"], "/observations/S39");
+  assert.match(hero.label, /Ed25519 wallet keys/);
+  assert.match(hero.status ?? "", /not determined/);
+  // Every traced control is a row; controls a key could exercise get their stored note, cited.
+  const controls = byId.get("controls") as Extract<Component, { component: "StepTable" }>;
+  assert.deepEqual(controls.rows.map((r) => r.figure["@path"]), ["S29", "S30", "S31", "S32"].map((id) => `/observations/${id}`));
+  assert.ok(controls.rows.every((r) => !/_/.test(r.label)));
+  const texts = comps.filter((c): c is Extract<Component, { component: "Text" }> => c.component === "Text");
+  assert.ok(texts.some((t) => t.text.endsWith("[S31]")));
+  assert.ok(!texts.some((t) => t.text.endsWith("[S29]")), "a control nobody holds is not quoted again");
+  // Plans: the issuer's (none found), the team's channels and the verifier register, each cited.
+  for (const id of ["S34", "S35", "S33"]) assert.ok(texts.some((t) => t.text.endsWith(`[${id}]`)), id);
+  // News: a found Solana article is quoted, a zero count is not.
+  assert.ok(texts.some((t) => t.text.endsWith("[S38]")));
+  assert.ok(!texts.some((t) => t.text.endsWith("[S36]")));
+  assert.ok(texts.every((t) => t.text.length <= 700));
+  assert.ok(comps.some((c) => c.component === "SentenceAudit" && c.section["@path"] === "/sections/post-quantum"));
+  // Safety's go deeper no longer lists the post-quantum evidence as "not mentioned": it has its own section.
+  const safety = ruleAnswer("Go deeper on safety", pqView).find((c) => c.id === "unmentioned") as Extract<Component, { component: "StepTable" }> | undefined;
+  assert.ok(!safety || safety.rows.every((r) => !Object.keys(pq.observations).includes(r.figure["@path"].split("/").pop()!)));
+});
