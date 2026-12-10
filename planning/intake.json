@@ -3050,6 +3050,36 @@
         "src/specialists/rap.ts",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-10-assemble-colours",
+      "source": "Owner on 10 December 2026 (14:12 Sydney), on PR 125: \"can we fix it so the colours match?\" Issue 120 reopened.",
+      "asks": [
+        {
+          "id": "assemble-colours",
+          "summary": "Keep each shoulder piece's colour and side the same from docking to forearm in the Assemble video."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "assemble-colours",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/120",
+          "body_sha256": "dd44584749e25953bd73673e02a4dc5aed2c4e9e72f33b8ace290d2e1d05df6b"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, on the owner's MacBook for the ReddiREDD project thread), builder for issue 120",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/120",
+      "owned_paths": [
+        "public/video/assemble/core.mp4",
+        "public/video/assemble/core.jpg",
+        "public/video/assemble/assemble.mp4",
+        "public/video/assemble/assemble.jpg",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/*"
+      ]
     }
   ]
 }
