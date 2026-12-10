@@ -95,6 +95,13 @@ export const closeRetryDue = (state: Pick<DeeperState, "status" | "closedAt" | "
   state.status === "close-failed" && (state.closeAttempts ?? 1) < MAX_CLOSE_ATTEMPTS &&
   now >= new Date(state.closedAt ?? 0).getTime() + CLOSE_RETRY_MINUTES * 60_000 * (state.closeAttempts ?? 1);
 
+/**
+ * Whether a resume or close error means the Budget is already closed on chain: our own resume
+ * check ("the Budget is closed", account gone) or the program's answer ("The budget is already
+ * closed", for example after a provider closed it once its slice was posted).
+ */
+export const budgetAlreadyClosed = (message: string) => /the budget is closed|budget is already closed/i.test(message);
+
 export const autoCloseDue = (state: Pick<DeeperState, "openedAt" | "lastActivity">, now = Date.now()) => now >= autoCloseAt(state);
 
 /** A run's open (or since closed) Go deeper Budget, stored with the run. Nothing in it is secret. */
