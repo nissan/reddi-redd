@@ -161,6 +161,9 @@ export function RunView({ id }: { id: string }) {
   }, [shown, events.length, replay, beats, riding, events]);
 
   const state = useMemo(() => fold(events, shown), [events, shown]);
+  // The heading names the token from everything received so far, so a replay starting over does not
+  // drop back to the typed query ("JUP") until the asset event replays.
+  const asset = useMemo(() => fold(events, events.length).asset, [events]);
   const current = shown > 0 ? hop(events[shown - 1]!) : null;
   const cluster = state.settlement === "solana-devnet" ? "?cluster=devnet" : "";
   const nextBeat = replay && shown < events.length ? beats[shown] : undefined;
@@ -200,7 +203,7 @@ export function RunView({ id }: { id: string }) {
         <a href="/#start" className="btn btn-small">New brief</a>
       </TopBar>
       <header className="run-head">
-        <h1>{state.asset ?? run?.query ?? "Run"}</h1>
+        <h1>{asset ?? run?.query ?? "Run"}</h1>
         <div className={`mode-badge ${replay ? "badge-replay" : finished ? "badge-done" : "badge-live"}`}>
           {replay
             ? `Replay at ${SPEEDS.find((s) => s.value === replay.speed)?.label} · original run ${run ? new Date(run.createdAt).toLocaleString() : ""}`
