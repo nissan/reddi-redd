@@ -9,11 +9,7 @@ import { citedIds, type CheckedFinding, type Finding } from "./claims.ts";
 import type { EvidencePack } from "./evidence/types.ts";
 import { keyExposureFindings } from "./specialists/fixture.ts";
 
-export const POST_QUANTUM_ROLE = "post-quantum";
-export const POST_QUANTUM_TITLE = "Post-quantum exposure";
-/** The framing every rendering of the section carries (#111): an indicator, never a prediction. */
-export const POST_QUANTUM_FRAMING =
-  "An exposure indicator: what a broken Ed25519 signature scheme would reach for this token, its issuer's plan and the network's. Not a prediction, and nothing here is called quantum-safe.";
+export { POST_QUANTUM_FRAMING, POST_QUANTUM_ROLE, POST_QUANTUM_TITLE } from "./postQuantumText.ts";
 export const NOT_TRACED = "The control keys were not traced on this run (no Solana RPC source), so this token's post-quantum exposure is not determined, not absent.";
 export const TRACE_EMPTY = "The control-key trace gave no usable reading on this run, so this token's post-quantum exposure is not determined, not absent.";
 
