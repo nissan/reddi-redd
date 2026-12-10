@@ -114,7 +114,9 @@ input, select { font: inherit; background: var(--panel2); color: var(--ink); bor
 /* Assemble (#106): pre-rendered robot video with this run's events drawn over it. */
 .assemble { display: flex; flex-direction: column; gap: 8px; }
 .assemble-screen { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #070b18; }
-.assemble-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.assemble-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; z-index: 0; }
+.assemble-video.is-below { opacity: 1; z-index: 1; }
+.assemble-video.is-on { opacity: 1; z-index: 2; }
 .assemble-fallback { background: radial-gradient(circle at 50% 45%, rgba(155, 123, 255, 0.35), transparent 55%), #070b18; }
 .assemble-hud { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; z-index: 40; }
 .assemble-crew { list-style: none; margin: auto 0 0; padding: 0; display: grid; gap: 5px; max-width: min(46%, 360px); }
