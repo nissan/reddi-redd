@@ -96,3 +96,17 @@ test("SC-040-03: a finished run serves its stored layout unchanged; a just-finis
   assert.equal(out.bAfter, "model");
   assert.equal(out.c, null, "a failed run without a brief never gets visuals");
 });
+
+test("SC-049-06 (#117): a number written into a non-Text field fails the check, so the page never drops every visual", async () => {
+  const { validate, dataModelOfBrief } = await import("@redditech/reddi-ui");
+  const root = { id: "root", component: "DueDiligenceBrief", asset: { "@path": "/asset" }, visuals: { market: ["hero"] } };
+  const hero = (status: string) => [root, { id: "hero", component: "ResultHero", figure: { "@path": "/observations/M2" }, label: "Price", status }];
+  const bad = checkGlance(hero("24h change -1.92%"), view);
+  assert.equal(bad.ok, false);
+  assert.match(bad.ok ? "" : bad.reasons.join(" "), /hero\.status: states a number outside a citation/);
+  // Whatever passes here also passes the strict check the page renders with.
+  const good = hero("price from CoinGecko");
+  assert.ok(checkGlance(good, view).ok);
+  assert.ok(validate(good, dataModelOfBrief(view)).ok);
+  assert.ok(validate(ruleGlance(view), dataModelOfBrief(view)).ok, "the rule layout passes the page's check");
+});

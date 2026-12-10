@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { RUN_LIFETIME_MS, store } from "../../../../lib/server/store.ts";
 import { buildView, crossCheckView, keyExposureView } from "../../../../src/view.ts";
 import { deliveredEvent } from "../../../../src/delivery.ts";
-import { ruleGlance, type GlanceSpec } from "../../../../src/a2ui/glance.ts";
+import { checkGlance, ruleGlance, type GlanceSpec } from "../../../../src/a2ui/glance.ts";
 import { addedSince, CURRENT_REPORT_VERSION, isLatest, isStockRun } from "../../../../src/reportVersion.ts";
 
 export const runtime = "nodejs";
@@ -26,7 +26,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   // The brief's visuals (#89): as composed after the run finished, else the rule layout. A run still
   // inside its function's lifetime may yet get the model's layout, so the page keeps asking.
   const composing = run.status === "done" && !stored && Date.now() - Date.parse(run.createdAt) < RUN_LIFETIME_MS;
-  const glance: GlanceSpec | null = view ? (stored ?? { source: "rules", components: ruleGlance(view), ...(composing ? { pending: true } : {}) }) : null;
+  const glance: GlanceSpec | null = view ? servedGlance(stored ?? null, view, composing) : null;
   if (run.status === "running") return NextResponse.json({ run: { ...rest, view, crossCheck, keyExposure }, events: await store().events(id, after) });
   const version = await versionInfo(run);
   // A finished run's stream ends with the hand-off of the brief UI to this browser (#87),
@@ -51,4 +51,16 @@ async function versionInfo(run: NonNullable<Awaited<ReturnType<ReturnType<typeof
     adds: addedSince(run.reportVersion).map((v) => v.adds),
     newer,
   };
+}
+
+/**
+ * The visuals to serve: the stored layout when it passes today's checks, else the rule layout.
+ * A layout stored under an older, looser check would make the page drop every visual, so it is
+ * re-checked on the way out rather than trusted (#117).
+ */
+function servedGlance(stored: GlanceSpec | null, view: NonNullable<ReturnType<typeof buildView>>, composing: boolean): GlanceSpec {
+  if (!stored) return { source: "rules", components: ruleGlance(view), ...(composing ? { pending: true } : {}) };
+  const checked = checkGlance(stored.components, view);
+  if (checked.ok) return stored;
+  return { source: "rules", fallbackReason: "the layout stored with this run does not pass today's evidence checks", components: ruleGlance(view) };
 }
