@@ -88,13 +88,13 @@ export function safetyFindings(p: EvidencePack): Finding[] {
     const o = p.observations.find((x) => x.metric === metric);
     if (o && o.coverage !== "present" && o.coverage !== "null") out.push({ text: `${metric.replace("_", " ")}: unknown, not reported by the source [${o.id}].`, claims: [] });
   }
-  out.push(...keyExposure(p));
+  out.push(...keyExposureFindings(p));
   out.push(...gaps(p).filter((f) => !/^(pq|control|cg pq|team) /.test(f.text)));
   return out;
 }
 
 /** Control keys and post-quantum exposure (#111): an exposure indicator, never a verdict. */
-function keyExposure(p: EvidencePack): Finding[] {
+export function keyExposureFindings(p: EvidencePack): Finding[] {
   const out: Finding[] = [];
   const find = (m: string) => p.observations.find((o) => o.metric === m);
   const min = find("pq_min_forged_keys");

@@ -3358,6 +3358,42 @@
       ]
     },
     {
+      "id": "2026-12-10-pq-own-section",
+      "source": "Owner on 10 December 2026 (15:28 Sydney), relayed by the project coordinator: \"Post Quantum is a hot topic and needs to be its own headed analysis section of every safety report\".",
+      "asks": [
+        {
+          "id": "pq-own-section",
+          "summary": "Give post-quantum exposure its own headed section in every Safety report, kept as an exposure indicator."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "pq-own-section",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/142",
+          "body_sha256": "ea0d718f665ff90a885ff40345c9432c22d185f5beb1242c1169175daec18fe1"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 142",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/142",
+      "owned_paths": [
+        "src/postQuantum.ts",
+        "src/run.ts",
+        "src/brief.ts",
+        "src/view.ts",
+        "src/reportVersion.ts",
+        "src/specialists/fixture.ts",
+        "providers/config/safety.devnet.json",
+        "providers/config/safety.mainnet.json",
+        "test/post-quantum.test.ts",
+        "test/crosscheck.test.ts",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/REDD-055.md"
+      ]
+    },
+    {
       "id": "2026-12-10-brief-visuals-3d",
       "source": "Owner on 10 December 2026 (14:44 Sydney): \"could our visualisations be more 3d and motion oriented too? we could do tabs on top of them for traditional view (2d) as well so if a user wants to print it they have those as well. We just feel like the DD report doesnt have to be totally boring just because it is fact driven\"",
       "asks": [
