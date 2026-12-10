@@ -71,7 +71,8 @@ export function nextClip(showing: Clip, want: Clip, showingEnded: boolean): Clip
  * Video files, rendered once and served from public/ (no audio track; the music is separate and opt-in, see soundtrack.ts).
  * core: rtwin1 Wan 2.2 image-to-video, ping-pong looped. assemble: Runway Seedance 2.5, first frame = bare
  * core, last frame = assembled robot. hero: Runway Gen-4.5 from the assembled robot. Two broken steps are
- * bridged with Seedance first-and-last-frame clips (#120): assembly at 6.5 s, hero push-in at 0.8 s.
+ * bridged with Seedance first-and-last-frame clips (#120): assembly at 6.5 s, hero push-in at 0.8 s. The
+ * assembly bridge keeps the pink and teal shoulder pieces on: they slide down and become the forearms.
  */
 export const CLIPS: Record<Clip, { src: string; poster: string; loop: boolean }> = {
   core: { src: "/video/assemble/core.mp4", poster: "/video/assemble/core.jpg", loop: true },
