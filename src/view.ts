@@ -12,7 +12,7 @@ import type { Brief } from "./brief.ts";
 import { citedIds, sentences } from "./claims.ts";
 import type { Observation } from "./evidence/types.ts";
 import { readable, readableText } from "./format.ts";
-import { POST_QUANTUM_ROLE, POST_QUANTUM_TITLE } from "./postQuantum.ts";
+import { NETWORK_MILESTONES, NETWORK_PLAN_URL, POST_QUANTUM_ROLE, POST_QUANTUM_TITLE } from "./postQuantumText.ts";
 
 // The view's shapes are the shared catalog's (@redditech/reddi-ui, #74 UC-032 step 6), so the
 // brief, the concierge and GapWatch read one definition.
@@ -259,10 +259,21 @@ export interface KeyControlRow {
   detail: string;
   id: string;
   members?: Array<{ holder: string; kind: string; detail: string }>;
+  /** For the visuals (#146): the raw holder kind, its exact forge count, and a multisig's member count. */
+  kindKey: string;
+  forgeN: number | "none" | null;
+  memberCount?: number;
 }
 
 export interface KeyExposureView {
   minForged: string;
+  /** The exact values behind minForged / minForgedPrograms, for the visuals (#146). */
+  minForgedN: number | "none" | null;
+  minForgedProgramsN: number | "none" | null;
+  /** The day the trace read the chain (earliest Safety observation), YYYY-MM-DD. */
+  asOf: string | null;
+  /** Dated network milestones from the register, shown on the timeline. */
+  milestones: ReadonlyArray<{ date: string; label: string }>;
   minForgedPrograms: string;
   exposedKeys: number;
   exposedProgramKeys: number;
@@ -285,6 +296,12 @@ const KIND_LABEL: Record<string, string> = {
 const short = (a: string | null) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : "—");
 const forgeText = (f: number | string | null) => (f === null ? "not determined" : f === "none" ? "no Ed25519 path" : `${f} signature${f === 1 ? "" : "s"}`);
 
+/** The day the control-key trace read the chain: the earliest retrieval among its observations. */
+function keyAsOf(obs: Observation[]): string | null {
+  const days = obs.filter((o) => /^(control_|pq_)/.test(o.metric)).map((o) => o.source.retrievedAt.slice(0, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  return days[0] ?? null;
+}
+
 /** The control-key trace as plain JSON for the page; null for runs before #111 or without RPC. */
 export function keyExposureView(b: Brief): KeyExposureView | null {
   const k = b.sections.find((s) => s.role === "safety")?.keyExposure;
@@ -293,13 +310,17 @@ export function keyExposureView(b: Brief): KeyExposureView | null {
   const id = (m: string) => obs.find((o) => o.metric === m)?.id;
   return {
     minForged: forgeText(k.minForged), minForgedPrograms: forgeText(k.minForgedPrograms),
+    minForgedN: k.minForged, minForgedProgramsN: k.minForgedPrograms,
+    asOf: keyAsOf(obs),
+    milestones: k.network.url === NETWORK_PLAN_URL ? NETWORK_MILESTONES : [],
     exposedKeys: k.exposedKeys.length, exposedProgramKeys: k.exposedProgramKeys.length, partial: k.partial,
     pqSigners: k.pqSigners ?? 0, verifiersLive: k.verifiersLive ?? [],
     teamPlan: k.teamPlan ? { team: k.teamPlan.team, status: k.teamPlan.status, summary: k.teamPlan.summary, published: k.teamPlan.published, url: k.teamPlan.url } : null,
     network: k.network,
     rows: k.controls.map((c) => ({
       label: c.label, scope: c.scope, kind: KIND_LABEL[c.holder.kind] ?? c.holder.kind, holder: short(c.holder.address), forge: forgeText(c.holder.forge),
-      detail: c.holder.detail, id: c.observationId,
+      detail: c.holder.detail, id: c.observationId, kindKey: c.holder.kind, forgeN: c.holder.forge,
+      ...(c.holder.members?.length ? { memberCount: c.holder.members.length } : {}),
       ...(c.holder.members?.length || c.holder.configAuthority ? { members: [...(c.holder.members ?? []), ...(c.holder.configAuthority ? [{ ...c.holder.configAuthority, detail: `Config authority. ${c.holder.configAuthority.detail}` }] : [])]
         .map((m) => ({ holder: short(m.address), kind: KIND_LABEL[m.kind] ?? m.kind, detail: m.detail })) } : {}),
     })),
