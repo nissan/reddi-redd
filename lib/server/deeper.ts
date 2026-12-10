@@ -98,7 +98,7 @@ export async function goDeeper(id: string, topic: DeeperTopic): Promise<FollowUp
       const findings: CheckedFinding[] = parsed ? checkFindings(parsed, brief.packs, brief.asset.mint) : [];
       followUp = {
         topic, budget: state.budget.budget, at: new Date().toISOString(), payment, findings,
-        ...(call.status !== 200 ? { failure: `the ${role} specialist did not answer (HTTP ${call.status}; a failed call is not charged)` } : !parsed ? { failure: `the ${role} specialist's answer was not valid findings JSON, so none of it is shown` } : {}),
+        ...(call.status !== 200 ? { failure: `the ${role} specialist did not answer (HTTP ${call.status}; a failed call is not charged)` } : !parsed ? { failure: `the ${role} specialist's answer was not valid findings JSON, so none of it is shown; it answered, so the call was charged (${call.cost} USDC)` } : {}),
       };
     } catch (error) {
       // Keep the sequence the provider may have seen, so the next call never reuses it.
