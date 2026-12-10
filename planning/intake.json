@@ -3881,6 +3881,32 @@
           "body_sha256": "eb7ed2ec8f9ebcd1e869378c113916b82805846e5a5e138a4b0eee9d39582739"
         }
       ]
+    },
+    {
+      "id": "2026-12-10-charged-wording",
+      "source": "Sample pre-run on 10 December 2026: a Go deeper call whose answer was not valid findings JSON was charged (0.001857 USDC) while the confirm text said a failed call is not charged.",
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 144",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/144",
+      "owned_paths": [
+        "components/Concierge.tsx",
+        "lib/server/deeper.ts",
+        "planning/intake.json"
+      ],
+      "asks": [
+        {
+          "id": "charged-wording",
+          "summary": "Say plainly that an unusable answer is still charged; only an unanswered call is free."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "charged-wording",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/144",
+          "body_sha256": "eb7ed2ec8f9ebcd1e869378c113916b82805846e5a5e138a4b0eee9d39582739"
+        }
+      ]
     }
   ]
 }

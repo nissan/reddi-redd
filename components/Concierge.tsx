@@ -134,7 +134,7 @@ function PaidAsk({ runId, role, deeper, onAsked, onChanged }: { runId: string; r
         </>
       ) : (
         <>
-          <p className="small"><strong>Pay{estimate ? ` about ${estimate} devnet USDC` : ""} from the Budget and ask?</strong> You are charged only for what the specialist uses, against a signed receipt. A failed call is not charged.</p>
+          <p className="small"><strong>Pay{estimate ? ` about ${estimate} devnet USDC` : ""} from the Budget and ask?</strong> You are charged only for what the specialist uses, against a signed receipt. A call the specialist does not answer is not charged; an answer that cannot be used is still charged.</p>
           <button type="button" className="btn btn-small btn-primary" onClick={ask}>Pay and ask</button>{" "}
           <button type="button" className="btn btn-small" onClick={() => setStep("idle")}>Cancel</button>
         </>
