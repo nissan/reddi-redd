@@ -601,7 +601,7 @@ export default function FlowScene({
   ride?: boolean;
   /** Phones: no post-processing, fewer stars and particles, capped pixel ratio. */
   lite?: boolean;
-  /** Show the ride's own "Report ready" link on landing. Ride + Assemble (#126) shows it on the finished robot instead. */
+  /** Show the ride's own "Report ready" link on landing. Ride the beam (#126) shows it on the finished robot instead. */
   landing?: boolean;
   onReadBrief?: (e: React.MouseEvent) => void;
 }) {

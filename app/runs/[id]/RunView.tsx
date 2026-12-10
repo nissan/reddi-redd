@@ -89,10 +89,16 @@ function VersionNotice({ id, version, mode }: { id: string; version: VersionInfo
   );
 }
 
+/**
+ * Replay speeds (Nissan, 10 Dec): 1x by default. Current runs have about 42 events over 3 to 7 real
+ * minutes; long model waits are already compressed, so a 1x replay takes about 26 s (about 77 s riding
+ * the beam, which gives each hop at least one full ride). 1/5x took about 66 s (100 s riding) and 1/10x
+ * about 100 s (130 s riding), which felt long, so the slow steps are now 1/2x and 1/4x.
+ */
 const SPEEDS = [
   { label: "1x", value: 1 },
-  { label: "1/5x", value: 0.2 },
-  { label: "1/10x", value: 0.1 },
+  { label: "1/2x", value: 0.5 },
+  { label: "1/4x", value: 0.25 },
 ];
 
 export function RunView({ id }: { id: string }) {
@@ -101,7 +107,7 @@ export function RunView({ id }: { id: string }) {
   const [shown, setShown] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [replay, setReplay] = useState<{ speed: number; playing: boolean } | null>(null);
-  const [speed, setSpeed] = useState(0.2);
+  const [speed, setSpeed] = useState(1);
   /** Riding the beam (#102): each hop stays on screen long enough for the camera to ride it. */
   const [riding, setRiding] = useState(false);
   const lastSeq = useRef(0);

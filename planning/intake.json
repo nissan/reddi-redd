@@ -3246,6 +3246,60 @@
       ]
     },
     {
+      "id": "2026-12-10-three-views-1x",
+      "source": "Owner on 10 December 2026 (15:07-15:11 Sydney): fix the remaining hand-off blank (card), keep only 2D, 3D and Ride the beam (the former Ride + Assemble) with 3D by default, and replay at 1x by default with speed steps reconsidered from measured run lengths.",
+      "asks": [
+        {
+          "id": "handoff-blank",
+          "summary": "No dark moment under the hand-off flash."
+        },
+        {
+          "id": "three-views",
+          "summary": "Only 2D, 3D and Ride the beam (former Ride + Assemble); 3D by default."
+        },
+        {
+          "id": "replay-1x",
+          "summary": "Replay at 1x by default; new speed steps from measured run lengths."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "handoff-blank",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/138",
+          "body_sha256": "cf421c092ead0550240e574af562351975703c97830d0cef3f80fd3a508d92bd"
+        },
+        {
+          "ask": "three-views",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/138",
+          "body_sha256": "cf421c092ead0550240e574af562351975703c97830d0cef3f80fd3a508d92bd"
+        },
+        {
+          "ask": "replay-1x",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/138",
+          "body_sha256": "cf421c092ead0550240e574af562351975703c97830d0cef3f80fd3a508d92bd"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 138",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/138",
+      "owned_paths": [
+        "components/FlowStage.tsx",
+        "components/HybridStage.tsx",
+        "components/AssembleStage.tsx",
+        "components/FlowScene.tsx",
+        "app/runs/*/RunView.tsx",
+        "lib/client/replay.ts",
+        "app/globals.css",
+        "docs/demo/DEMO-SCRIPT.md",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/REDD-052.md"
+      ]
+    },
+    {
       "id": "2026-12-10-concierge-progress-declines",
       "source": "Owner on 10 December 2026 (15:07 Sydney), after asking the JUP brief's concierge about similar fake tokens: animate the composing state, and plainly decline questions it can't support with suggested questions it can answer.",
       "asks": [
