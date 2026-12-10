@@ -460,10 +460,16 @@ async function checkMarket(c: Checker, asset: ConfirmedAsset, s: IndependentSour
   const list = pairs(dex);
   const mcap = c.obs("market_cap");
   if (isNum(mcap)) {
-    const own = list.map((p, i) => ({ p, i })).filter(({ p }) => p.baseToken?.address === mint && num(p.marketCap) !== null)
-      .sort((x, y) => (num(y.p.liquidity?.usd) ?? 0) - (num(x.p.liquidity?.usd) ?? 0))[0];
-    if (own) c.compare(mcap, c.independent(mcap, dex, `/${own.i}/marketCap`, num(own.p.marketCap)!,
-      "DexScreener's market cap for the deepest pair; its circulating supply is also an estimate, so treat as a sanity check."), D, "relative");
+    // #114: the median over the token's own pairs, citing the pair nearest it. One mispriced pair
+    // (a $3.28T JUP pair on 10 Dec) must not make a conflict.
+    const own = list.map((p, i) => ({ p, i, v: num(p.marketCap) })).filter((x): x is { p: DexPair; i: number; v: number } => x.p.baseToken?.address === mint && x.v !== null && x.v > 0)
+      .sort((x, y) => x.v - y.v);
+    const mid = own.length ? own[Math.floor((own.length - 1) / 2)]! : undefined;
+    const cg = mcap.value as number;
+    if (mid && cg > 0 && (mid.v / cg > 100 || cg / mid.v > 100)) {
+      c.unverified(mcap, D, `DexScreener's median pair market cap (${mid.v}) is more than 100 times away from CoinGecko's; implausible, so not used.`);
+    } else if (mid) c.compare(mcap, c.independent(mcap, dex, `/${mid.i}/marketCap`, mid.v,
+      `DexScreener's median market cap over ${own.length} pair(s) where this token is the base; its circulating supply is also an estimate, so treat as a sanity check.`), D, "relative");
     else c.unverified(mcap, D, list.length ? "DexScreener reports no market cap for this token." : why(dex));
   }
   const vol = c.obs("volume_24h");

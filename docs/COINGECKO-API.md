@@ -1,6 +1,6 @@
 # CoinGecko API index
 
-What CoinGecko offers, what our plan allows, and what Reddi-REDD uses it for. Issue #113 (REDD-047).
+What CoinGecko offers, what our plan allows, and what Reddi-REDD uses it for. Issue #113 (REDD-048).
 
 - **Read from:** [Endpoint overview](https://docs.coingecko.com/reference/endpoint-overview) and [changelog](https://docs.coingecko.com/changelog), 10 Dec 2026. That is 101 REST endpoints (63 CoinGecko, 38 on-chain/GeckoTerminal).
 - **Our plan:** Analyst (`COINGECKO_PLAN=pro`, base `https://pro-api.coingecko.com/api/v3`, header `x-cg-pro-api-key`). The key is in 1Password as "Coingecko Hackathon API Key" and goes only into the Vercel environment, never into the repository or logs. Analyst covers every endpoint here except the five marked **Ent** (Enterprise).

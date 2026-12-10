@@ -1,6 +1,6 @@
 /**
- * Issue #113 (REDD-047): more of CoinGecko per specialist, and CoinGecko as the check on our own figures.
- * Scenarios SC-047-01 to SC-047-06 against the synthetic fixtures (scripts/fixtures/make_coingecko.py).
+ * Issue #113 (REDD-048): more of CoinGecko per specialist, and CoinGecko as the check on our own figures.
+ * Scenarios SC-048-01 to SC-048-06 against the synthetic fixtures (scripts/fixtures/make_coingecko.py).
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -42,7 +42,7 @@ const down: IndependentSources = {
   pythFeeds: async () => none("pyth"), pythLatest: async () => none("pyth"),
 };
 
-test("SC-047-01: the index lists every endpoint the client calls, with its tier and use", () => {
+test("SC-048-01: the index lists every endpoint the client calls, with its tier and use", () => {
   const doc = readFileSync(join(ROOT, "docs", "COINGECKO-API.md"), "utf8");
   const src = readFileSync(join(ROOT, "src", "evidence", "coingecko.ts"), "utf8");
   // Every path template in the client, with ${...} parts generalised, appears in the index.
@@ -57,7 +57,7 @@ test("SC-047-01: the index lists every endpoint the client calls, with its tier 
   assert.match(doc, /Where CoinGecko is the check on our own work/);
 });
 
-test("SC-047-02: Safety reads the whole token info response with no extra call for it", async () => {
+test("SC-048-02: Safety reads the whole token info response with no extra call for it", async () => {
   const c = client();
   const a = await asset(c, LISTED);
   const calls: string[] = [];
@@ -79,7 +79,7 @@ test("SC-047-02: Safety reads the whole token info response with no extra call f
   assert.ok(p.decisions.some((d) => /honeypot/.test(d)), p.decisions.join(" | "));
 });
 
-test("SC-047-03: new Analyst endpoints become cited observations", async () => {
+test("SC-048-03: new Analyst endpoints become cited observations", async () => {
   const c = client();
   const a = await asset(c, LISTED);
   const [m, l, s] = await Promise.all([marketPack(c, a), liquidityPack(c, a), safetyPack(c, a)]);
@@ -122,7 +122,7 @@ test("SC-047-03: new Analyst endpoints become cited observations", async () => {
   assert.equal(by(l2, "lp_large_removals_7d")!.poolAddress, a2.pools.find((p) => p.dex === "pumpswap")!.address);
 });
 
-test("SC-047-04: CoinGecko checks our own figures, and a conflict lowers confidence without hiding the finding", async () => {
+test("SC-048-04: CoinGecko checks our own figures, and a conflict lowers confidence without hiding the finding", async () => {
   const c = client();
   const a = await asset(c, LISTED);
   const l = await liquidityPack(c, a);
@@ -147,7 +147,7 @@ test("SC-047-04: CoinGecko checks our own figures, and a conflict lowers confide
     [["circulating_share", "aligned"], ["pool_price", "aligned"]]);
 });
 
-test("SC-047-05: refused or unsupported endpoints are missing with a reason, and the pack still builds", async () => {
+test("SC-048-05: refused or unsupported endpoints are missing with a reason, and the pack still builds", async () => {
   const c = client();
   const a = await asset(c, LISTED);
   const l = await liquidityPack(c, a);
@@ -167,7 +167,7 @@ test("SC-047-05: refused or unsupported endpoints are missing with a reason, and
     assert.doesNotMatch(o.note!, /\d/, `${o.id} ${o.note}`);
 });
 
-test("SC-047-06: existing evidence IDs keep their meaning", async () => {
+test("SC-048-06: existing evidence IDs keep their meaning", async () => {
   const c = client();
   const a = await asset(c, LISTED);
   const [m, l, s] = await Promise.all([marketPack(c, a), liquidityPack(c, a), safetyPack(c, a)]);
@@ -178,7 +178,7 @@ test("SC-047-06: existing evidence IDs keep their meaning", async () => {
   assert.deepEqual(s.observations.slice(0, 5).map((o) => o.metric), ["mint_authority", "freeze_authority", "holder_count", "top10_holder_share", "gt_score"]);
 });
 
-test("UC-047 holdings: CoinGecko's wallet balances check the RPC read", async () => {
+test("UC-048 holdings: CoinGecko's wallet balances check the RPC read", async () => {
   const r = await checkHoldings(client(), SYNTHETIC_WALLET, 5, SYNTHETIC_OWNER);
   const b = r.coingeckoBalances!;
   assert.equal(b.status, "drift");
@@ -190,7 +190,7 @@ test("UC-047 holdings: CoinGecko's wallet balances check the RPC read", async ()
   assert.equal(compareBalances(SYNTHETIC_WALLET, { status: 403, body: null }).status, "unverified");
 });
 
-test("UC-047 tokenized stocks: venues and issuer scale are appended to the equity pack", async () => {
+test("UC-048 tokenized stocks: venues and issuer scale are appended to the equity pack", async () => {
   const RWA = join(ROOT, "fixtures", "rwa");
   const r = await equityPack(new CoinGeckoClient(new FixtureTransport(RWA)), new FixtureMintReader(RWA, true, "2026-12-05T15:00:00Z"), "acme-corp");
   const o = (metric: string) => r.pack.observations.filter((x) => x.metric === metric);
@@ -203,7 +203,7 @@ test("UC-047 tokenized stocks: venues and issuer scale are appended to the equit
   assert.ok(caps.some((c) => x.observationIds.includes(c.id)));
 });
 
-test("SC-047-05: a transport error on an added endpoint costs only that figure", async () => {
+test("SC-048-05: a transport error on an added endpoint costs only that figure", async () => {
   const inner = new FixtureTransport(DIR);
   const flaky = { get: (path: string, q?: Record<string, string>) => (/top_traders|holders_chart|\/global$/.test(path) ? Promise.reject(new Error("socket hang up")) : inner.get(path, q)) };
   const c = new CoinGeckoClient(flaky);
