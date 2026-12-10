@@ -128,3 +128,12 @@ test("SC-028-02: the gallery shows complete briefs, pinned first, one per token"
   assert.deepEqual(ranked.map((e) => e.id), [id(1), id(8)]);
   assert.deepEqual(pinnedIds(` ${id(1)} , nope,${id(3)}`), [id(1), id(3)]);
 });
+
+test("SC-052-04: 2x and 3x replays are really faster, think pauses included", () => {
+  const times = [0, 400, 900, 9000, 9300, 20000];
+  const at = (speed: number) => totalMs(schedule(times, { speed }));
+  assert.ok(at(2) < at(1) * 0.6);
+  assert.ok(at(3) < at(2) * 0.75);
+  const fast = schedule(times, { speed: 3 });
+  assert.equal(fast[3]!.compressedFromMs, 8100);
+});

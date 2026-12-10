@@ -12,7 +12,7 @@ import { AnimatePresence, motion } from "motion/react";
 import * as THREE from "three";
 import type { Stamped } from "../src/events.ts";
 import { LOGO, ROLE, SPECIALIST, explain, type FlowState, type Hop, type NodeId, type NodeState, type Tone } from "../lib/client/flow.ts";
-import { RIDE_FOV, RIDE_TRAVEL_S, homePose, landingPose, rideProgress, ridePose, smoothing } from "../lib/client/ride.ts";
+import { RIDE_FOV, homePose, landingPose, rideProgress, ridePose, rideTravel, smoothing } from "../lib/client/ride.ts";
 
 type Vec = [number, number, number];
 
@@ -320,18 +320,18 @@ function Vault({ node }: { node: NodeState }) {
 }
 
 /** One glowing packet per hop, travelling the link in the hop's direction, then a ripple where it lands. */
-function Packet({ hop, ride }: { hop: Hop; ride: boolean }) {
+function Packet({ hop, ride, tempo }: { hop: Hop; ride: boolean; tempo: number }) {
   const link = linkOf(hop);
   const mesh = useRef<THREE.Mesh>(null);
   const ripple = useRef<THREE.Mesh>(null);
   const t0 = useRef<number | null>(null);
   const colour = TONE[hop.tone];
-  const DURATION = ride ? RIDE_TRAVEL_S : 0.9;
+  const DURATION = ride ? rideTravel(tempo) : 0.9;
   useFrame(({ clock }) => {
     if (!link || !mesh.current) return;
     if (t0.current === null) t0.current = clock.elapsedTime;
     const t = Math.min(1, (clock.elapsedTime - t0.current) / DURATION);
-    const eased = ride ? rideProgress(clock.elapsedTime - t0.current) : t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+    const eased = ride ? rideProgress(clock.elapsedTime - t0.current, DURATION) : t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
     mesh.current.position.copy(CURVES[link.id].getPoint(link.reverse ? 1 - eased : eased));
     mesh.current.visible = t < 1;
     if (ripple.current) {
@@ -449,7 +449,7 @@ function easeFov(camera: THREE.Camera, fov: number, dt: number) {
  * packet, and travels with it. Keyed by the hop, so each hop starts its own clock. Between
  * hops it settles behind the Researcher; the browser hand-off ends inside the lit screen.
  */
-function RideCamera({ hop, look }: { hop: Hop | null; look: RefObject<THREE.Vector3 | null> }) {
+function RideCamera({ hop, look, tempo }: { hop: Hop | null; look: RefObject<THREE.Vector3 | null>; tempo: number }) {
   const link = hop ? linkOf(hop) : null;
   const t0 = useRef<number | null>(null);
   const home = useMemo(() => homePose(new THREE.Vector3(...NODES.hub.pos)), []);
@@ -463,11 +463,11 @@ function RideCamera({ hop, look }: { hop: Hop | null; look: RefObject<THREE.Vect
     let pose = home;
     let rate = 3;
     if (link) {
-      const s = rideProgress(elapsed);
+      const s = rideProgress(elapsed, rideTravel(tempo));
       pose = ridePose(CURVES[link.id], s, link.reverse);
       rate = 9;
       // After arriving at the browser, glide into the screen and stay there.
-      if (!link.reverse && link.id === "browser" && elapsed > RIDE_TRAVEL_S) {
+      if (!link.reverse && link.id === "browser" && elapsed > rideTravel(tempo)) {
         pose = landing;
         rate = 2.2;
       }
@@ -531,8 +531,10 @@ function RideHud({
   caption,
   far,
   showLanding,
+  tempo,
   onReadBrief,
 }: {
+  tempo: number;
   hop: Hop | null;
   animKey: number;
   landed: boolean;
@@ -573,7 +575,7 @@ function RideHud({
           onClick={onReadBrief}
           initial={{ opacity: 0, scale: 0.94 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: RIDE_TRAVEL_S + 0.6, type: "spring", stiffness: 300, damping: 24 }}
+          transition={{ delay: rideTravel(tempo) + 0.6, type: "spring", stiffness: 300, damping: 24 }}
         >
           <strong>Report ready</strong> · Read the brief ↓
         </motion.a>
@@ -590,8 +592,11 @@ export default function FlowScene({
   ride = false,
   lite = false,
   landing = true,
+  tempo = 1,
   onReadBrief,
 }: {
+  /** Replay speed: above 1x each ride is shortened to match (2x, 3x). */
+  tempo?: number;
   state: FlowState;
   current: Hop | null;
   animKey: number;
@@ -637,10 +642,10 @@ export default function FlowScene({
         <DataSource node={state.nodes.coingecko} />
         <Vault node={state.nodes.solana} />
         <Screen node={state.nodes.browser} still={ride} />
-        {current && <Packet key={animKey} hop={current} ride={ride} />}
+        {current && <Packet key={animKey} hop={current} ride={ride} tempo={tempo} />}
         <HopLabel hop={current} animKey={animKey} />
         {ride && farId && <RideTag id={farId} />}
-        {ride ? <RideCamera key={animKey} hop={current} look={look} /> : <CameraDrift />}
+        {ride ? <RideCamera key={animKey} hop={current} look={look} tempo={tempo} /> : <CameraDrift />}
         {!lite && (
           <EffectComposer>
             <Bloom mipmapBlur luminanceThreshold={0.25} intensity={ride ? 0.9 : 1.15} radius={0.7} />
@@ -651,7 +656,7 @@ export default function FlowScene({
       </Riding.Provider>
       </Portal.Provider>
     </div>
-      {ride && <RideHud hop={current} animKey={animKey} landed={landed} showLanding={landing} caption={caption} far={far} {...(onReadBrief ? { onReadBrief } : {})} />}
+      {ride && <RideHud hop={current} animKey={animKey} tempo={tempo} landed={landed} showLanding={landing} caption={caption} far={far} {...(onReadBrief ? { onReadBrief } : {})} />}
     </div>
   );
 }

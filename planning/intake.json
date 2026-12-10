@@ -3300,6 +3300,39 @@
       ]
     },
     {
+      "id": "2026-12-10-replay-2x-3x",
+      "source": "Owner on 10 December 2026 (15:20 Sydney): add 2x and 3x replay speeds now that a 1x run takes around 30 seconds.",
+      "asks": [
+        {
+          "id": "replay-2x-3x",
+          "summary": "Add 2x and 3x replay speeds that are really faster, Ride the beam included."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "replay-2x-3x",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/138",
+          "body_sha256": "a3bd1a3583d61863c4d438af8e0a4fdc769d7713ff5f5ca891c61947c43a9884"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 138",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/138",
+      "owned_paths": [
+        "components/FlowStage.tsx",
+        "components/FlowScene.tsx",
+        "app/runs/*/RunView.tsx",
+        "lib/client/replay.ts",
+        "lib/client/ride.ts",
+        "test/ride.test.ts",
+        "test/web.test.ts",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/REDD-052.md"
+      ]
+    },
+    {
       "id": "2026-12-10-concierge-progress-declines",
       "source": "Owner on 10 December 2026 (15:07 Sydney), after asking the JUP brief's concierge about similar fake tokens: animate the composing state, and plainly decline questions it can't support with suggested questions it can answer.",
       "asks": [
