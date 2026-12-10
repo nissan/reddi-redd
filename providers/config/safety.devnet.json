@@ -9,6 +9,7 @@
     "provider": "openai-compatible",
     "baseUrl": "https://openrouter.ai/api/v1",
     "apiKeyEnv": "OPENROUTER_API_KEY",
+    "timeoutMs": 270000,
     "mock": false
   },
   "price": {
