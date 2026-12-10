@@ -312,11 +312,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 
 /* Post-quantum exposure visuals (#146). Depth separates the token / control / holder layers only;
    every figure is printed as text. Animations play once and settle within 1.2 s. */
+.pq-viz > .viz-tabs { margin-bottom: 12px; }
 .pq-viz { margin: 12px 0 4px; }
-.pq-toggle { display: inline-flex; gap: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin-bottom: 12px; }
-.pq-toggle button { background: none; border: 0; color: var(--mute); font: inherit; font-size: 12px; padding: 4px 12px; border-radius: 999px; cursor: pointer; }
-.pq-toggle button[aria-pressed="true"] { background: var(--accent); color: #fff; }
-.pq-toggle button:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
 
 .pq-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
 .pq-tile { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: rgba(255,255,255,0.02); }
@@ -391,6 +388,5 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .pq-viz *, .pq-viz *::before { animation: none !important; opacity: 1 !important; }
 }
 @media print {
-  .pq-toggle { display: none; }
   .pq-viz * { animation: none !important; opacity: 1 !important; transform: none !important; box-shadow: none !important; }
 }

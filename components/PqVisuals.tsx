@@ -5,30 +5,14 @@
  *   - Key map: token -> control -> holder lanes. Depth separates the three layers only;
  *     it never encodes a value. A renounced control is a cut link.
  *   - Timeline: the network's dated milestones, the issuer's plan and this report's date.
- * 3D on screen by default (CSS 3D and SVG, no WebGL); 2D one click away, chosen with the same
- * browser key as the brief visuals; reduced motion and print get the settled 2D view.
+ * 3D on screen by default (CSS 3D and SVG, no WebGL); 2D one click away, chosen with the shared
+ * VizToggle (#149), so one pick switches these and the brief visuals together;
+ * reduced motion and print get the settled 2D view.
  */
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useVizMode, VizToggle } from "./VizToggle.tsx";
 import type { KeyControlRow, KeyExposureView } from "../src/view.ts";
 import { dayLabel, forgeLabel, linkState, pips, PIP_CAP, timeline, tiles } from "../src/pqViz.ts";
-
-type Mode = "3d" | "2d";
-const MODE_KEY = "rr.briefVisuals";
-
-function useMode(): [Mode, (m: Mode) => void] {
-  const [mode, setMode] = useState<Mode>("3d");
-  useEffect(() => {
-    let stored: string | null = null;
-    try { stored = localStorage.getItem(MODE_KEY); } catch { /* storage blocked */ }
-    const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setMode(stored === "3d" || stored === "2d" ? stored : reduced ? "2d" : "3d");
-  }, []);
-  const pick = (m: Mode) => {
-    setMode(m);
-    try { localStorage.setItem(MODE_KEY, m); } catch { /* storage blocked */ }
-  };
-  return [mode, pick];
-}
 
 /** Adds `is-in` once the element scrolls into view, which starts its one-off animation. */
 function useReveal<T extends Element>() {
@@ -128,17 +112,13 @@ function Timeline({ data }: { data: KeyExposureView }) {
 }
 
 export function PqVisuals({ data }: { data: KeyExposureView }) {
-  const [mode, setMode] = useMode();
+  const [mode, setMode] = useVizMode();
   const [ref, inView] = useReveal<HTMLDivElement>();
   const token = data.rows.filter((r) => r.scope === "token");
   const programs = data.rows.filter((r) => r.scope === "program");
   return (
     <div className={`pq-viz pq-mode-${mode}`}>
-      <div className="pq-toggle" role="group" aria-label="Visual style">
-        {(["3d", "2d"] as const).map((m) => (
-          <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>{m === "3d" ? "3D / Motion" : "Traditional (2D)"}</button>
-        ))}
-      </div>
+      <VizToggle mode={mode} onChange={setMode} label="How the post-quantum visuals are drawn" />
       <div className={`pq-tiles${inView ? " is-in" : ""}`} ref={ref}>
         {tiles(data).map((t, i) => (
           <div key={t.key} className={`pq-tile pq-${linkState(t.value)}`} style={delay(i)}>

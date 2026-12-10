@@ -16,6 +16,30 @@ export function initialVizMode(stored: string | null | undefined, prefersReduced
   return prefersReducedMotion ? "2d" : "3d";
 }
 
+/** The DOM event a pick is broadcast on, so every visual on the page follows one pick (#149). */
+export const VIZ_MODE_EVENT = "rr:viz-mode";
+
+/**
+ * One shared pick for every 3D / 2D toggle on a page (#149). Pure so it is tested without a
+ * browser: `set` notifies every subscriber, `follow` takes a pick from elsewhere (another tab's
+ * storage event) and ignores anything that is not "3d" or "2d".
+ */
+export function createVizModeStore(initial: VizMode = "3d") {
+  let mode: VizMode = initial;
+  const subs = new Set<(m: VizMode) => void>();
+  const set = (m: VizMode) => {
+    if (m === mode) return;
+    mode = m;
+    for (const fn of subs) fn(m);
+  };
+  return {
+    get: () => mode,
+    set,
+    follow: (raw: string | null | undefined) => { if (raw === "3d" || raw === "2d") set(raw); },
+    subscribe(fn: (m: VizMode) => void) { subs.add(fn); return () => { subs.delete(fn); }; },
+  };
+}
+
 /** A 0..100 share clamped for drawing; null (no value) draws nothing. */
 export function share(n: number | null): number {
   if (n === null || !Number.isFinite(n)) return 0;

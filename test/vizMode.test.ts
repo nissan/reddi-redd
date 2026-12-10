@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dialArc, gaugeAngle, initialVizMode, poolLengths, ringDash, share, stagger } from "../lib/client/vizMode.ts";
+import { createVizModeStore, dialArc, gaugeAngle, initialVizMode, poolLengths, ringDash, share, stagger } from "../lib/client/vizMode.ts";
 
 // SC-052-01 / SC-052-05: default view and a stored pick.
 test("3D by default on screen, 2D for reduced motion, a stored pick wins", () => {
@@ -49,4 +49,26 @@ test("stagger is capped", () => {
   assert.equal(stagger(0), 0);
   assert.equal(stagger(3), 210);
   assert.equal(stagger(40), 700);
+});
+
+// SC-058-01 / SC-058-02 (#149): one pick switches every subscribed visual; another tab's pick is followed.
+test("one shared pick notifies every toggle, ignores junk and repeats", () => {
+  const store = createVizModeStore("3d");
+  const brief: string[] = [];
+  const pq: string[] = [];
+  store.subscribe((m) => brief.push(m));
+  const off = store.subscribe((m) => pq.push(m));
+  store.set("2d");
+  assert.deepEqual([brief, pq], [["2d"], ["2d"]]);
+  store.set("2d");
+  store.follow("sideways");
+  store.follow(null);
+  assert.deepEqual(brief, ["2d"]);
+  store.follow("3d");
+  assert.equal(store.get(), "3d");
+  assert.deepEqual(pq, ["2d", "3d"]);
+  off();
+  store.set("2d");
+  assert.deepEqual(pq, ["2d", "3d"]);
+  assert.deepEqual(brief, ["2d", "3d", "2d"]);
 });
