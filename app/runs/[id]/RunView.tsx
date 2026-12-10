@@ -36,6 +36,57 @@ interface Run {
   glance?: GlanceSpec | null;
   chargedUsdc: string;
   query: string;
+  /** Report version of a finished brief (#117); null for stock comparisons. */
+  version?: VersionInfo | null;
+  /** The older run this one refreshed (#117). */
+  refreshOf?: string | null;
+}
+
+interface VersionInfo {
+  reportVersion: number;
+  latestVersion: number;
+  adds: string[];
+  newer: { id: string; createdAt: string } | null;
+}
+
+/** An older brief says so, links to the latest brief of its token or offers a refresh (#117). */
+function VersionNotice({ id, version, mode }: { id: string; version: VersionInfo; mode: Run["mode"] }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ text: string; runningId?: string } | null>(null);
+  if (version.reportVersion >= version.latestVersion) return null;
+  async function refresh() {
+    setBusy(true);
+    setMsg(null);
+    const r = await fetch("/api/runs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ refreshOf: id }) }).catch(() => null);
+    const b = (await r?.json().catch(() => null)) as { id?: string; error?: string; runningId?: string } | null;
+    if (r?.ok && b?.id) {
+      window.location.assign(`/runs/${b.id}`);
+      return;
+    }
+    setBusy(false);
+    setMsg({ text: b?.error ?? "Could not start the refresh.", runningId: b?.runningId });
+  }
+  return (
+    <section className="card version-notice" role="note">
+      <p>
+        <strong>Older version.</strong> This brief is report v{version.reportVersion}; the latest is v{version.latestVersion}, which adds {version.adds.join("; ")}.
+      </p>
+      {version.newer ? (
+        <p>
+          <a className="btn btn-small btn-primary" href={`/runs/${version.newer.id}`}>Open the latest brief</a>{" "}
+          <span className="hint">from {new Date(version.newer.createdAt).toLocaleString()}</span>
+        </p>
+      ) : (
+        <p>
+          <button className="btn btn-small btn-primary" disabled={busy} onClick={refresh}>{busy ? "Starting…" : "Refresh to latest"}</button>{" "}
+          <span className="hint">
+            {mode === "live" ? "Starts a new paid devnet run for this token, paid in test USDC from our demo wallet." : "Starts a new synthetic run for this token. No payment."}
+          </span>
+        </p>
+      )}
+      {msg && <p className="error">{msg.text} {msg.runningId && <a href={`/runs/${msg.runningId}`}>Watch the run in progress</a>}</p>}
+    </section>
+  );
 }
 
 const SPEEDS = [
@@ -149,7 +200,12 @@ export function RunView({ id }: { id: string }) {
               : "Live"}
         </div>
       </header>
-      <p className="network">{networkLabel(state)}</p>
+      <p className="network">
+        {networkLabel(state)}
+        {run?.version && <span className={`version-badge ${run.version.reportVersion >= run.version.latestVersion ? "is-latest" : "is-older"}`}>Report v{run.version.reportVersion}{run.version.reportVersion >= run.version.latestVersion ? " · latest" : ""}</span>}
+      </p>
+      {run?.version && finished && <VersionNotice id={id} version={run.version} mode={run.mode} />}
+      {run?.refreshOf && <p className="hint refreshed-from">Refreshed from an <a href={`/runs/${run.refreshOf}`}>older brief of this token</a>.</p>}
       {error && <p className="error">Could not load this run: {error}</p>}
 
       <section className="stage">

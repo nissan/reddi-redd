@@ -2674,6 +2674,62 @@
         "app/runs/*",
         "app/api/runs/*"
       ]
+    },
+    {
+      "id": "2026-12-10-report-versions-refresh",
+      "source": "Owner on 10 December 2026 (13:30 Sydney): past generated reports lack the visualisations newer entries have; refresh the listings and redo them so the full sample set is the modern due-diligence report and formatting, running new on-chain transactions if needed; show the report's version in the main-page listing so anyone opening an older one knows it is older and has a button to refresh it to the latest version.",
+      "asks": [
+        {
+          "id": "report-version-listing",
+          "summary": "Store a report version with each brief and show it in the home page listing."
+        },
+        {
+          "id": "older-version-refresh",
+          "summary": "On an older brief, say it is older and offer a button that refreshes it to the latest version, guarded against draining the demo budget."
+        },
+        {
+          "id": "rerun-sample-set",
+          "summary": "Re-run the stored sample set so every listed sample is the current report, with new devnet on-chain runs (owner approved; token list and spend posted first)."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "report-version-listing",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/117",
+          "body_sha256": "9d77777d42b1d3fbe133ae8933ae7514bf34a7953c29a9f25f49405d7e525c95"
+        },
+        {
+          "ask": "older-version-refresh",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/117",
+          "body_sha256": "9d77777d42b1d3fbe133ae8933ae7514bf34a7953c29a9f25f49405d7e525c95"
+        },
+        {
+          "ask": "rerun-sample-set",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/117",
+          "body_sha256": "9d77777d42b1d3fbe133ae8933ae7514bf34a7953c29a9f25f49405d7e525c95"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 117",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/117",
+      "owned_paths": [
+        "src/reportVersion.ts",
+        "test/report-version.test.ts",
+        "lib/examples.ts",
+        "lib/server/store.ts",
+        "lib/server/runs.ts",
+        "app/api/runs/*",
+        "app/runs/*",
+        "app/Home.tsx",
+        "app/theme.css",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/*",
+        "docs/evidence/*"
+      ]
     }
   ]
 }

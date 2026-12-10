@@ -10,10 +10,10 @@ interface Candidate { mint: string; name: string; symbol: string; pools: number;
 interface Quote { asset: { mint: string; name: string; symbol: string; pools: string[] }; steps: Array<{ role: string; reason: string }>; quoteUsdc: string; decisions: string[]; lockUsdc: string }
 interface Checked { mint: string; name: string; symbol: string; amount: number; valueUsd: number | null; risk: number; flags: string[] }
 interface WalletReport { checked: Checked[]; notChecked: Array<{ mint: string }>; unsupported: number; suggestion: string | null; message: string; synthetic: boolean }
-interface RunRow { id: string; createdAt: string; mode: Mode; status: string; query: string; chargedUsdc: string; mint: string | null }
-interface Example { id: string; title: string; teaser: string; mode: Mode; chargedUsdc: string; createdAt: string }
+interface RunRow { id: string; createdAt: string; mode: Mode; status: string; query: string; chargedUsdc: string; mint: string | null; reportVersion?: number | null }
+interface Example { id: string; title: string; teaser: string; mode: Mode; chargedUsdc: string; createdAt: string; reportVersion?: number | null }
 interface Running { id: string; query: string; createdAt: string }
-interface Listing { live: { ready: boolean; dailyCap: number; autoMaxUsdc: number }; running: Running | null; examples: Example[]; runs: RunRow[] }
+interface Listing { reportVersion?: number; live: { ready: boolean; dailyCap: number; autoMaxUsdc: number }; running: Running | null; examples: Example[]; runs: RunRow[] }
 interface Stock { rwaId: string; name: string; symbol: string }
 
 /** How a stored run is labelled in the recent list. */
@@ -22,10 +22,18 @@ function runKind(r: RunRow): string {
   return r.mode === "live" ? "paid devnet" : "synthetic";
 }
 
+/** A brief's report version (#117): "v4 · latest" or "v2 · older version". */
+function VersionTag({ version, latest }: { version: number | null | undefined; latest: number | null }) {
+  if (version === null || version === undefined || latest === null) return null;
+  const current = version >= latest;
+  return <span className={`version-badge ${current ? "is-latest" : "is-older"}`} title={current ? "Latest report version" : `Report v${version}; the latest is v${latest}. Open it to refresh.`}>v{version} · {current ? "latest" : "older version"}</span>;
+}
+
 export function Home() {
   const router = useRouter();
   const [live, setLive] = useState<{ ready: boolean; dailyCap: number; autoMaxUsdc: number } | null>(null);
   const [runs, setRuns] = useState<RunRow[]>([]);
+  const [latestVersion, setLatestVersion] = useState<number | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [mode, setMode] = useState<Mode>("fixture");
   const [q, setQ] = useState("");
@@ -46,6 +54,7 @@ export function Home() {
     const b = (await r.json()) as Listing;
     setLive(b.live);
     setRuns(b.runs);
+    setLatestVersion(b.reportVersion ?? null);
     setExamples(b.examples ?? []);
     setRunning(b.running ?? null);
     return b;
@@ -257,7 +266,7 @@ export function Home() {
               <a key={x.id} className="example" href={`/runs/${x.id}`}>
                 <strong>{x.title}</strong>
                 <span className="teaser">{x.teaser}</span>
-                <span className="meta">{x.mode === "live" ? `paid devnet run · ${Number(x.chargedUsdc).toFixed(6)} USDC` : "synthetic run · no charge"}</span>
+                <span className="meta">{x.mode === "live" ? `paid devnet run · ${Number(x.chargedUsdc).toFixed(6)} USDC` : "synthetic run · no charge"} <VersionTag version={x.reportVersion} latest={latestVersion} /></span>
               </a>
             ))}
           </div>
@@ -389,7 +398,7 @@ export function Home() {
         <ul className="runs">
           {(showAll ? runs : runs.slice(0, 8)).map((r) => (
             <li key={r.id}>
-              <a href={`/runs/${r.id}`}>{r.query}</a> · {runKind(r)} · {r.status} · {Number(r.chargedUsdc).toFixed(6)} USDC · {new Date(r.createdAt).toLocaleString()}
+              <a href={`/runs/${r.id}`}>{r.query}</a> <VersionTag version={r.reportVersion} latest={latestVersion} /> · {runKind(r)} · {r.status} · {Number(r.chargedUsdc).toFixed(6)} USDC · {new Date(r.createdAt).toLocaleString()}
             </li>
           ))}
         </ul>
