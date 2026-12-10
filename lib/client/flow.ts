@@ -40,6 +40,8 @@ export function hop(e: Stamped): Hop | null {
       return { from: "hub", to: "solana", label: `Budget opened, ${e.totalUsdc} ${e.currency} locked`, tone: "pay" };
     case "budget.closed":
       return { from: "solana", to: "hub", label: "Budget closed, unspent USDC returns", tone: "pay" };
+    case "budget.kept":
+      return { from: "solana", to: "hub", label: "Budget kept open for Go deeper until you Finalise", tone: "pay" };
     case "specialist.request":
       return { from: "hub", to: e.role, label: `hire ${e.role}`, tone: "info" };
     case "specialist.response": {
@@ -144,6 +146,10 @@ export function fold(events: Stamped[], count = events.length): FlowState {
       case "budget.closed":
         s.nodes.solana.status = "done";
         s.nodes.solana.lines = [...s.nodes.solana.lines.slice(0, 1), "closed"];
+        break;
+      case "budget.kept":
+        s.nodes.solana.status = "done";
+        s.nodes.solana.lines = [...s.nodes.solana.lines.slice(0, 1), "open for Go deeper"];
         break;
       case "specialist.request":
         s.nodes[e.role].status = "busy";
@@ -285,6 +291,8 @@ export function explain(e: Stamped, s: FlowState): string | null {
       return `Locking ${e.totalUsdc} ${e.currency} in a Budget escrow on Solana. Specialists are paid from it per call, against signed receipts.`;
     case "budget.closed":
       return "Closing the Budget on Solana: unspent USDC returns to the buyer.";
+    case "budget.kept":
+      return `Keeping the Budget open so you can pay a specialist to go deeper. Press Finalise to close it; it closes by itself after ${e.idleCloseMinutes} minutes with no question.`;
     case "mint.read":
       return `Reading the token's mint account directly from Solana mainnet${e.found ? "" : " (not found)"}. No payment.`;
     case "brief.delivered":

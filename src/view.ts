@@ -21,6 +21,12 @@ export type { BriefView, ViewCharge, ViewClaim, ViewObservation, ViewSection, Vi
 
 const TITLE: Record<string, string> = { market: "Market", liquidity: "Liquidity", safety: "Safety", [POST_QUANTUM_ROLE]: POST_QUANTUM_TITLE };
 
+/** A paid Go deeper follow-up's section (#144), keyed `<topic>-deeper-<n>`. */
+function followUpTitle(role: string): string | undefined {
+  const m = /^(.+)-deeper-(\d+)$/.exec(role);
+  return m && TITLE[m[1]!] ? `${TITLE[m[1]!]}, paid follow-up ${m[2]}` : undefined;
+}
+
 /** Micro-units as a 6-decimal string, exactly. */
 function micro(n: bigint): string {
   const s = n.toString().padStart(7, "0");
@@ -80,7 +86,7 @@ export function buildView(b: Brief, receipts: Record<number, ViewCharge["receipt
 
   const sections: ViewSection[] = b.sections.map((s) => ({
     role: s.role,
-    title: TITLE[s.role] ?? s.role,
+    title: TITLE[s.role] ?? followUpTitle(s.role) ?? s.role,
     passed: s.findings.filter((f) => f.status === "ok").length,
     withheld: s.findings.filter((f) => f.status !== "ok").length,
     sentences: s.findings.map((f) => {

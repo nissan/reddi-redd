@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { answerMessages, checkModelComponents, declineComponents, declineReason, followUpsFor, modelPrompt, parseDecline, parseModelReply, repairPrompt, ruleReply, scopeOf, type ConciergeAnswer } from "../../src/a2ui/concierge.ts";
 import { buildView, type BriefView } from "../../src/view.ts";
 import { recordedView } from "./recordings.ts";
+import { withFollowUps } from "../../src/deeper.ts";
 import { store } from "./store.ts";
 
 /** Free models only: the concierge never spends (devnet/free-model boundary). */
@@ -21,7 +22,8 @@ export async function loadView(target: Target): Promise<BriefView | null> {
   if ("recorded" in target) return recordedView(target.recorded);
   if (!/^[0-9a-f-]{36}$/.test(target.run)) return null;
   const run = await store().get(target.run);
-  return run?.brief ? buildView(run.brief) : null;
+  // Paid Go deeper follow-ups (#144) join the view as sections of their own.
+  return run?.brief ? buildView(withFollowUps(run.brief, run.deeper)) : null;
 }
 
 /** Model calls per minute across this instance; past it, the rules answer. */

@@ -13,6 +13,8 @@ import { runStockComparison } from "../../src/equity/web.ts";
 import { buyer, coingecko, coingeckoRwa, independentSources, liveConfig, mintReader, type Mode } from "./config.ts";
 import { RUN_LIFETIME_MS, store } from "./store.ts";
 import { isStockRun, refreshPlan } from "../../src/reportVersion.ts";
+import type { OpenBudget } from "../../src/rap/budget.ts";
+import { closeKept, openedByRun } from "./deeper.ts";
 
 export class RunRefused extends Error {
   constructor(message: string, readonly status: number, readonly runningId?: string) {
@@ -72,6 +74,7 @@ async function execute(id: string, mode: Mode, query: string, mint: string, refr
   let json: unknown;
   let done: Brief | null = null;
   let status: "done" | "failed" = "failed";
+  let kept: OpenBudget | undefined;
   try {
     const client = coingecko(mode);
     watchCoinGecko(client, log.emit);
@@ -81,7 +84,7 @@ async function execute(id: string, mode: Mode, query: string, mint: string, refr
     log.emit({ type: "asset.confirmed", mint: asset.mint, name: asset.name, symbol: asset.symbol });
     const brief =
       mode === "live"
-        ? await runPaidBrief({ client, asset, origin: cfg.providersOrigin, network: cfg.network, rpcUrl: cfg.rpcUrl, payer: buyer(), maxTotal: cfg.maxBudgetMicro, emit: log.emit, mintReader: mainnetMints(), sources: independentSources(mode) })
+        ? await runPaidBrief({ client, asset, origin: cfg.providersOrigin, network: cfg.network, rpcUrl: cfg.rpcUrl, payer: buyer(), maxTotal: cfg.maxBudgetMicro, emit: log.emit, mintReader: mainnetMints(), sources: independentSources(mode), keepOpen: (s) => { kept = s; } })
         : await runLocalBrief(client, asset, log.emit, undefined, independentSources(mode));
     markdown = renderMarkdown(brief);
     json = briefJson(brief);
@@ -96,6 +99,13 @@ async function execute(id: string, mode: Mode, query: string, mint: string, refr
   const finished = log.events.findLast((e) => e.type === "run.finished");
   const charged = finished && finished.type === "run.finished" ? finished.totalChargedUsdc : "0";
   await store().finish(id, status, markdown, charged, json, done, null, refreshOf ? { refreshOf } : {});
+  // The Budget stays open for paid Go deeper (#144). If its state can't be stored nobody could
+  // close it later, so close it now instead.
+  if (kept) {
+    const state = openedByRun(kept);
+    const stored = await store().setDeeper(id, state).then(() => true, () => false);
+    if (!stored) await closeKept(state).catch(() => {});
+  }
   // The A2UI step (#89) runs after the brief is out: the reader gets the rule layout at once and the
   // model's layout replaces it when it passes the checks. A free model can need over a minute, so it
   // gets what is left of the function's lifetime, up to GLANCE_BUDGET_MS.

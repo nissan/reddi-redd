@@ -35,6 +35,8 @@ export type RunEvent =
   | { type: "keys.traced"; controls: number; exposedKeys: number; minForged: string }
   | { type: "summary.checked"; status: "ok" | "withheld"; reasons: string[]; failed?: boolean }
   | { type: "budget.closed"; signature: string }
+  /** The Budget stays open after the brief for paid Go deeper follow-ups until Finalise (#144). */
+  | { type: "budget.kept"; budget: string; idleCloseMinutes: number }
   /** Stock comparison (issue #57): one mint account read from Solana mainnet, no payment. */
   | { type: "mint.read"; mint: string; found: boolean; ms: number }
   | { type: "wrappers.compared"; rwaId: string; name: string; symbol: string; wrappers: WrapperRow[]; closest: string | null; passed: number; withheld: number; reasons: string[] }

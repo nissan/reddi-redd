@@ -243,3 +243,14 @@ test("go deeper on post-quantum pairs each control with the multisig that signs 
   // Circle's published plan is quoted with its citation.
   assert.ok(comps.some((c) => c.component === "Text" && /^Circle \(USDC issuer\)/.test(c.text) && c.text.endsWith("[S36]")));
 });
+
+test("go deeper on post-quantum still fits one surface with three paid follow-ups (#144, USDC v6)", () => {
+  const pq = JSON.parse(readFileSync(new URL("../fixtures/a2ui/usdc-v6-post-quantum.json", import.meta.url), "utf8")) as { section: (typeof view.sections)[number]; observations: typeof view.observations };
+  const more = [1, 2, 3, 4].map((n) => ({ ...pq.section, role: `post-quantum-deeper-${n}`, title: `Post-quantum exposure, paid follow-up ${n}` }));
+  const pqView = { ...view, sections: [...view.sections, pq.section, ...more], observations: { ...view.observations, ...pq.observations } };
+  const comps = ruleAnswer("Go deeper on post-quantum exposure", pqView);
+  assert.ok(validate(comps, dataModelOf(pqView)).ok, JSON.stringify(validate(comps, dataModelOf(pqView))));
+  // The newest three follow-ups are shown, after the brief's own sentences.
+  assert.deepEqual(comps.filter((c) => c.component === "SentenceAudit").map((c) => c.section["@path"]), ["/sections/post-quantum", "/sections/post-quantum-deeper-2", "/sections/post-quantum-deeper-3", "/sections/post-quantum-deeper-4"]);
+  assert.ok(comps.some((c) => c.id === "hero") && comps.some((c) => c.id === "controls"));
+});

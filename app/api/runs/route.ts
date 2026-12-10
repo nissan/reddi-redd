@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { sweepIdle } from "../../../lib/server/deeper.ts";
 import { admit, admitRefresh, admitStock, RunRefused } from "../../../lib/server/runs.ts";
 import { liveConfig } from "../../../lib/server/config.ts";
 import { store } from "../../../lib/server/store.ts";
@@ -13,11 +14,13 @@ export const maxDuration = 800;
 export async function GET() {
   const cfg = liveConfig();
   await store().expireStale().catch(() => []);
+  // Close Go deeper Budgets left idle past the hour (#144), after this response.
+  after(() => sweepIdle().then(() => undefined, () => undefined));
   const [rows, running] = await Promise.all([store().recent(60), store().running()]);
   const examples = pickExamples(rows, pinnedIds(process.env.REDD_EXAMPLE_RUNS));
   // The list carries no brief bodies: the home page only links to them.
   // Each row carries its report version (#117) so the list can mark older briefs.
-  const runs = rows.slice(0, 30).map(({ briefMarkdown: _b, briefJson: _j, brief: _s, glance: _g, ...r }) => r);
+  const runs = rows.slice(0, 30).map(({ briefMarkdown: _b, briefJson: _j, brief: _s, glance: _g, deeper: _d, ...r }) => ({ ...r, deeperOpen: _d?.status === "open" }));
   return NextResponse.json({
     reportVersion: CURRENT_REPORT_VERSION,
     live: { ready: cfg.ready, dailyCap: cfg.dailyCap, autoMaxUsdc: cfg.autoMaxUsdc, stockReady: cfg.stockReady },

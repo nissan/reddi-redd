@@ -7,8 +7,9 @@ import { renderMarkdown, type Brief, type PaymentRecord } from "./brief.ts";
 import type { CoinGeckoClient } from "./evidence/coingecko.ts";
 import type { ConfirmedAsset } from "./evidence/types.ts";
 import { roleForEndpoint, redact, usdc, type EventSink } from "./events.ts";
-import { BudgetSession, discover, type RapNetwork } from "./rap/budget.ts";
+import { BudgetSession, discover, type OpenBudget, type RapNetwork } from "./rap/budget.ts";
 import { runBrief } from "./run.ts";
+import { IDLE_CLOSE_MINUTES } from "./deeper.ts";
 import { rapSpecialists } from "./specialists/rap.ts";
 import { DEVNET_FLOOR } from "./tariff.ts";
 import type { MintReader } from "./equity/mint.ts";
@@ -53,6 +54,11 @@ export interface PaidRunInput {
   mintReader?: MintReader;
   /** Free sources independent of CoinGecko for the cross-check (#99). */
   sources?: IndependentSources;
+  /**
+   * Leave the Budget open after a brief that finished, for paid Go deeper follow-ups (#144), and
+   * hand its state here. A run that failed still closes its Budget at once.
+   */
+  keepOpen?: (state: OpenBudget) => void;
 }
 
 /** Paid run: open a RAP Budget, hire the four providers, close the Budget, attach the payment record. */
@@ -74,7 +80,12 @@ export async function runPaidBrief(input: PaidRunInput): Promise<Brief> {
     failure = error;
   }
   let closeSignature: string | undefined;
-  try {
+  const keep = input.keepOpen && !failure && brief;
+  if (keep) {
+    input.keepOpen!(session.state());
+    emit({ type: "budget.kept", budget: session.budget.toBase58(), idleCloseMinutes: IDLE_CLOSE_MINUTES });
+    log(`Budget ${session.budget.toBase58()} left open for Go deeper until Finalise`);
+  } else try {
     closeSignature = await session.close();
     emit({ type: "budget.closed", signature: closeSignature });
     log(`Budget closed: ${closeSignature}`);

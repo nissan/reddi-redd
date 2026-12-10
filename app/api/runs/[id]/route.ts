@@ -1,4 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { sweepIdle } from "../../../../lib/server/deeper.ts";
+import { deeperPublic, type DeeperState } from "../../../../src/deeper.ts";
 import { RUN_LIFETIME_MS, store } from "../../../../lib/server/store.ts";
 import { buildView, crossCheckView, keyExposureView } from "../../../../src/view.ts";
 import { deliveredEvent } from "../../../../src/delivery.ts";
@@ -15,9 +17,14 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   // A run the host killed stays "running" in the store; close it so the view stops waiting (#59).
   if (run?.status === "running" && (await store().expireStale().catch(() => [] as string[])).includes(id)) run = await store().get(id);
   if (!run) return NextResponse.json({ error: "no such run" }, { status: 404 });
+  // Close any Go deeper Budget left idle past the hour (#144), after this response.
+  if (run.deeper?.status === "open") after(() => sweepIdle().then(() => undefined, () => undefined));
   // The structured brief goes out as its reading view (#58, #42); the raw Brief stays on the server.
   // The machine-readable brief has its own endpoint (/api/brief/[id]); don't send it on every poll.
-  const { brief, briefJson: _json, glance: stored, ...rest } = run;
+  const { brief: storedBrief, briefJson: _json, glance: stored, deeper: deeperState, ...base } = run;
+  const brief = storedBrief ? withRunClose(storedBrief, deeperState) : storedBrief;
+  // The open Budget for paid Go deeper (#144), without its nonce or call sequences.
+  const rest = { ...base, deeper: deeperState && brief?.payments ? deeperPublic(deeperState, brief.payments.calls) : null };
   const view = brief ? buildView(brief) : null;
   // The independent cross-check (#99) beside the brief, not inside the shared catalog's view.
   const crossCheck = brief ? crossCheckView(brief) : null;
@@ -63,4 +70,14 @@ function servedGlance(stored: GlanceSpec | null, view: NonNullable<ReturnType<ty
   const checked = checkGlance(stored.components, view);
   if (checked.ok) return stored;
   return { source: "rules", fallbackReason: "the layout stored with this run does not pass today's evidence checks", components: ruleGlance(view) };
+}
+
+/**
+ * A run that left its Budget open for Go deeper (#144) stored no close transaction with its
+ * payments; once that Budget is closed, show its close like any other run's.
+ */
+function withRunClose<B extends { payments?: { budget: string; closeSignature?: string } }>(brief: B, deeper: DeeperState | null | undefined): B {
+  if (!brief.payments || brief.payments.closeSignature || !deeper) return brief;
+  const own = [deeper, ...(deeper.earlier ?? [])].find((d) => d.budget.budget === brief.payments!.budget && d.closeSignature);
+  return own ? { ...brief, payments: { ...brief.payments, closeSignature: own.closeSignature } } : brief;
 }
