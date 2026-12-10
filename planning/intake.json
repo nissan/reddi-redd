@@ -3456,6 +3456,168 @@
         "planning/graph.json",
         "docs/issues/REDD-057.md"
       ]
+    },
+    {
+      "id": "2026-12-10-concierge-progress-declines",
+      "source": "Owner on 10 December 2026 (15:07 Sydney), after asking the JUP brief's concierge about similar fake tokens: animate the composing state, and plainly decline questions it can't support with suggested questions it can answer.",
+      "asks": [
+        {
+          "id": "composing-animation",
+          "summary": "Animate the concierge's composing state so it visibly progresses."
+        },
+        {
+          "id": "plain-declines",
+          "summary": "Out-of-scope questions get a plain no-confidence decline plus answerable suggested questions; report whether CoinGecko or on-chain data could support lookalike-token detection."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "composing-animation",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/136",
+          "body_sha256": "f392c00f62ffa62d8483b1097705367b08d3a7e1107715ea4799af2fea610bfd"
+        },
+        {
+          "ask": "plain-declines",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/136",
+          "body_sha256": "f392c00f62ffa62d8483b1097705367b08d3a7e1107715ea4799af2fea610bfd"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 136",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/136",
+      "owned_paths": [
+        "src/a2ui/concierge.ts",
+        "lib/server/concierge.ts",
+        "components/Concierge.tsx",
+        "components/concierge.css",
+        "test/a2ui.test.ts",
+        "planning/graph.json",
+        "planning/intake.json",
+        "docs/issues/*"
+      ]
+    },
+    {
+      "id": "2026-12-10-go-deeper-buttons",
+      "source": "Owner on 10 December 2026 (15:17 and 15:18 Sydney): add a preset that asks a specialist to go deeper on its section, then replace the open-ended Ask the brief concierge with Go deeper buttons on each brief topic that open the same popover with a known-good preset question.",
+      "asks": [
+        {
+          "id": "go-deeper-preset",
+          "summary": "A preset per specialist section that shows more of what that specialist found."
+        },
+        {
+          "id": "replace-ask-the-brief",
+          "summary": "Remove the open-ended Ask the brief launcher; put Go deeper buttons on each brief topic opening the same popover with its preset."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "go-deeper-preset",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/136",
+          "body_sha256": "f392c00f62ffa62d8483b1097705367b08d3a7e1107715ea4799af2fea610bfd"
+        },
+        {
+          "ask": "replace-ask-the-brief",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/136",
+          "body_sha256": "f392c00f62ffa62d8483b1097705367b08d3a7e1107715ea4799af2fea610bfd"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 136",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/136",
+      "owned_paths": [
+        "src/a2ui/concierge.ts",
+        "lib/server/concierge.ts",
+        "components/Concierge.tsx",
+        "components/concierge.css",
+        "test/a2ui.test.ts",
+        "planning/graph.json",
+        "planning/intake.json",
+        "docs/issues/*"
+      ]
+    },
+    {
+      "id": "2026-12-10-go-deeper-post-quantum",
+      "source": "Owner on 10 December 2026 (15:51 Sydney): the demo's Go deeper moment is the post-quantum part of the Safety report, so it must be rich; show it for a Solana blue chip and for a meme coin such as BONK.",
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 136",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/136",
+      "owned_paths": [
+        "src/a2ui/concierge.ts",
+        "lib/server/concierge.ts",
+        "components/Concierge.tsx",
+        "components/concierge.css",
+        "test/a2ui.test.ts",
+        "planning/graph.json",
+        "planning/intake.json",
+        "docs/issues/*",
+        "src/format.ts",
+        "test/brief.test.ts",
+        "fixtures/a2ui/*"
+      ],
+      "asks": [
+        {
+          "id": "pq-deep-dive",
+          "summary": "Go deeper on Post-quantum exposure shows everything the run's key trace, plans and CoinGecko News recorded, clearly labelled, for a blue chip and BONK."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "pq-deep-dive",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/136",
+          "body_sha256": "f392c00f62ffa62d8483b1097705367b08d3a7e1107715ea4799af2fea610bfd"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10-budget-open-until-finalise",
+      "source": "Owner on 10 December 2026 (15:46 Sydney): keep the RAP Budget open after the first brief so Go deeper can pay each specialist for follow-ups until the reader presses Finalise; saved reports can open a new Budget; sample reports carry pre-run deeper answers. Auto-close after 60 minutes idle chosen on the decision card (15:49).",
+      "state": "captured",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), planner for issue 144",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/144",
+      "owned_paths": [
+        "planning/graph.json",
+        "planning/intake.json",
+        "docs/issues/*"
+      ],
+      "asks": [
+        {
+          "id": "budget-open-until-finalise",
+          "summary": "Leave the Budget open after the brief; paid Go deeper follow-ups until Finalise; auto-close when idle."
+        },
+        {
+          "id": "saved-report-budget",
+          "summary": "A saved report can open a new Budget to go deeper."
+        },
+        {
+          "id": "sample-deeper-answers",
+          "summary": "Sample reports carry pre-run deeper answers for every section so visitors need no Budget."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "budget-open-until-finalise",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/144",
+          "body_sha256": "eb7ed2ec8f9ebcd1e869378c113916b82805846e5a5e138a4b0eee9d39582739"
+        },
+        {
+          "ask": "saved-report-budget",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/144",
+          "body_sha256": "eb7ed2ec8f9ebcd1e869378c113916b82805846e5a5e138a4b0eee9d39582739"
+        },
+        {
+          "ask": "sample-deeper-answers",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/144",
+          "body_sha256": "eb7ed2ec8f9ebcd1e869378c113916b82805846e5a5e138a4b0eee9d39582739"
+        }
+      ]
     }
   ]
 }
