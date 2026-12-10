@@ -3112,6 +3112,33 @@
         "planning/graph.json",
         "docs/issues/*"
       ]
+    },
+    {
+      "id": "2026-12-10-sample-visuals-missing",
+      "source": "Owner on 10 December 2026 (14:38 Sydney), looking at the stored TSLA sample brief: why are these just text based, I should be seeing visualisations too. Part of the #117 ask that every sample shows the modern report.",
+      "asks": [
+        {
+          "id": "sample-visuals",
+          "summary": "Find why a stored brief with composed visuals shows text only, and make every sample render its visuals."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "sample-visuals",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/117",
+          "body_sha256": "9d77777d42b1d3fbe133ae8933ae7514bf34a7953c29a9f25f49405d7e525c95"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 117",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/117",
+      "owned_paths": [
+        "src/a2ui/glance.ts",
+        "app/api/runs/*",
+        "test/glance.test.ts",
+        "planning/intake.json"
+      ]
     }
   ]
 }

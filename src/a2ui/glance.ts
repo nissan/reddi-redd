@@ -116,9 +116,16 @@ export function glancePrompt(view: BriefView): string {
 
 /** Check a composed layout: catalog and data model, a DueDiligenceBrief root, and the claim rule on prose. */
 export function checkGlance(raw: unknown, view: BriefView): { ok: true; components: Component[] } | { ok: false; reasons: string[] } {
-  const v = validate(raw, dataModelOf(view));
+  const model = dataModelOf(view);
+  const v = validate(raw, model);
   if (!v.ok) return v;
   const reasons: string[] = [];
+  // Only Text is claim-checked here, so every other written field must hold no number at all:
+  // the page renders with the catalog's strict check, which rejects the whole layout for one
+  // number outside a citation (a ResultHero status "24h change -1.92%" dropped every visual, #117).
+  const textIds = new Set(v.components.filter((c) => c.component === "Text").map((c) => c.id));
+  const strict = validate(raw, model, { textNumbers: "reject" });
+  if (!strict.ok) for (const i of strict.issues ?? []) if (!textIds.has(i.path.split(".")[0]!)) reasons.push(`${i.path}: ${i.message}`);
   const top = v.components.find((c) => c.id === "root");
   if (!top || top.component !== "DueDiligenceBrief") reasons.push("root: must be the DueDiligenceBrief");
   const allowed = new Set(["DueDiligenceBrief", ...GLANCE_COMPONENTS]);
