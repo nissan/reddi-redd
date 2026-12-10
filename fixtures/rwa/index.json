@@ -38,6 +38,18 @@
   },
   "/rwas/initech/market_chart?days=7&vs_currency=usd": {
    "status": 403
+  },
+  "/rwas/acme-corp/tickers?order=volume_desc": {
+   "file": "tickers-acme.json"
+  },
+  "/rwas/issuers/backed": {
+   "file": "issuer-backed.json"
+  },
+  "/rwas/issuers/ondo": {
+   "file": "issuer-ondo.json"
+  },
+  "/rwas/initech/tickers?order=volume_desc": {
+   "status": 403
   }
  }
 }

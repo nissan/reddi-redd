@@ -1,6 +1,8 @@
 import { canonicalKey, type ApiResponse, type Transport } from "./transport.ts";
 
 export const NETWORK = "solana";
+/** LP removals at or above this USD value count as large (issue #113). */
+export const LP_REMOVAL_FLOOR_USD = 10_000;
 
 /** Thin CoinGecko v3 client. De-duplicates identical requests within one run (issue #5). */
 export class CoinGeckoClient {
@@ -42,6 +44,69 @@ export class CoinGeckoClient {
   }
   markets(coinId: string) {
     return this.get("/coins/markets", { vs_currency: "usd", ids: coinId });
+  }
+  // ---- More of the Analyst plan per specialist (issue #113, docs/COINGECKO-API.md) ----
+  /** Aggregate on-chain token data: price, FDV, market cap, total reserve, 24h volume. */
+  tokenData(mint: string) {
+    return this.get(`/onchain/networks/${NETWORK}/tokens/${mint}`);
+  }
+  /** One pool: unique traders, buyers, sellers and locked liquidity, which the token pools list lacks. */
+  pool(address: string) {
+    return this.get(`/onchain/networks/${NETWORK}/pools/${address}`);
+  }
+  /** LP removals above a USD floor (Analyst+; PumpSwap and Meteora DAMM v2 pools only, 400 otherwise). */
+  liquidityRemovals(pool: string, minUsd = LP_REMOVAL_FLOOR_USD) {
+    return this.get(`/onchain/networks/${NETWORK}/pools/${pool}/liquidity_events`, {
+      kind: "remove", volume_in_usd_greater_than: String(minUsd), per_page: "50",
+    });
+  }
+  /** Holder count over the last 7 days (Analyst+, beta). */
+  holdersChart(mint: string) {
+    return this.get(`/onchain/networks/${NETWORK}/tokens/${mint}/holders_chart`, { days: "7" });
+  }
+  /** Circulating vs non-circulating supply and the labelled wallets behind it (Analyst+). */
+  supplyBreakdown(coinId: string) {
+    return this.get(`/coins/${coinId}/supply_breakdown`);
+  }
+  /** Daily price for 30 days, for a listed coin. */
+  coinChart(coinId: string) {
+    return this.get(`/coins/${coinId}/market_chart`, { vs_currency: "usd", days: "30", interval: "daily" });
+  }
+  /** Daily on-chain candles for 31 days, for a mint CoinGecko does not list (Analyst+). */
+  tokenOhlcv(mint: string) {
+    return this.get(`/onchain/networks/${NETWORK}/tokens/${mint}/ohlcv/day`, { limit: "31", currency: "usd" });
+  }
+  /** Tickers on centralised and decentralised venues, busiest first (first page, up to 100). */
+  tickers(coinId: string) {
+    return this.get(`/coins/${coinId}/tickers`, { order: "volume_desc" });
+  }
+  /** CoinGecko's analyst notes on a coin (Analyst+). */
+  insights(coinId: string) {
+    return this.get("/insights", { coin_id: coinId, per_page: "5" });
+  }
+  /** Market-wide data, including the fear and greed index. */
+  global() {
+    return this.get("/global");
+  }
+  /** Latest trades across all pools in 24 hours, anomalous ones included so their share can be measured (Analyst+). */
+  tokenTrades(mint: string) {
+    return this.get(`/onchain/networks/${NETWORK}/tokens/${mint}/trades`, { include_anomalous: "true", trading_period: "1d" });
+  }
+  /** The ten most profitable traders and their balances (Analyst+, beta). */
+  topTraders(mint: string) {
+    return this.get(`/onchain/networks/${NETWORK}/tokens/${mint}/top_traders`, { traders: "10" });
+  }
+  /** Tickers of a tokenized RWA, busiest first. */
+  rwaTickers(id: string) {
+    return this.get(`/rwas/${id}/tickers`, { order: "volume_desc" });
+  }
+  /** One RWA issuer: market cap and 24h volume across its tokens. */
+  rwaIssuer(id: string) {
+    return this.get(`/rwas/issuers/${id}`);
+  }
+  /** A wallet's token balances on Solana (Analyst+; Solana since 1 Dec 2026). */
+  walletBalances(owner: string) {
+    return this.get(`/onchain/wallets/${owner}/balances`, { networks: NETWORK, per_page: "100" });
   }
   // ---- Tokenized stocks (issues #27, #28) ----
   rwa(id: string) {

@@ -1,0 +1,16 @@
+{
+ "data": {
+  "id": "solana_F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp",
+  "type": "token",
+  "attributes": {
+   "address": "F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp",
+   "price_usd": "0.4215",
+   "fdv_usd": "168600000",
+   "market_cap_usd": "42150000",
+   "total_reserve_in_usd": "1620000.00",
+   "volume_usd": {
+    "h24": "1085000.00"
+   }
+  }
+ }
+}

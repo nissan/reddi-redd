@@ -2728,6 +2728,63 @@
         "planning/graph.json",
         "docs/issues/*"
       ]
+    },
+    {
+      "id": "2026-12-10-coingecko-coverage",
+      "source": "Owner on 10 December 2026 (13:01 Sydney) asked to review the CoinGecko API documentation and endpoints, keep a clear index of everything available, and check that the Researcher and every specialist use as much of it as possible; where an agent does a manual step, keep it and use CoinGecko alongside for the existing verification and confidence factor. Owner picked the High and Medium scope on the decision card (13:08 Sydney).",
+      "asks": [
+        {
+          "id": "coingecko-index",
+          "summary": "A clear, committed index of every CoinGecko endpoint with plan tier and our use."
+        },
+        {
+          "id": "coingecko-per-specialist",
+          "summary": "Researcher and each specialist use the CoinGecko endpoints that add value (High and Medium scope), and CoinGecko checks the figures we compute ourselves in the drift and confidence framework."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "coingecko-index",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/113",
+          "body_sha256": "ffdff7723727033b7d8b1aaa1ae1177c7890e4eac3ee5e046e5384a5d4696efe"
+        },
+        {
+          "ask": "coingecko-per-specialist",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/113",
+          "body_sha256": "ffdff7723727033b7d8b1aaa1ae1177c7890e4eac3ee5e046e5384a5d4696efe"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud sandbox for the ReddiREDD project thread), builder for issue 113",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/113",
+      "owned_paths": [
+        "docs/COINGECKO-API.md",
+        "src/evidence/coingecko.ts",
+        "src/packs.ts",
+        "src/planner.ts",
+        "src/events.ts",
+        "src/view.ts",
+        "src/verify/crosscheck.ts",
+        "src/holdings.ts",
+        "src/equity/pack.ts",
+        "lib/server/holdings.ts",
+        "app/Home.tsx",
+        "providers/config/market.*.json",
+        "providers/config/liquidity.*.json",
+        "scripts/fixtures/make_coingecko.py",
+        "scripts/fixtures/make_rwa.py",
+        "fixtures/coingecko/*",
+        "fixtures/rwa/*",
+        "test/coverage.test.ts",
+        "test/brief.test.ts",
+        "test/crosscheck.test.ts",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/*",
+        "scripts/coverage-probe.mts"
+      ]
     }
   ]
 }

@@ -1,0 +1,27 @@
+{
+ "data": {
+  "id": "SynthWa11etOwner1111111111111111111111111111",
+  "type": "wallet_balance",
+  "attributes": {
+   "wallet_address": "SynthWa11etOwner1111111111111111111111111111",
+   "balances": [
+    {
+     "network": "solana",
+     "address": "F8ZJwgFP3Nihc39goyHXNfdTtgMauw6bEMjSpn6P94Lp",
+     "token_type": "spl",
+     "decimals": 6,
+     "balance_raw": "1200000000",
+     "balance": "1200"
+    },
+    {
+     "network": "solana",
+     "address": "7Mt9dQr4hN8U2jDy22qiixiBYJNv7LybExtBRVY6wtYz",
+     "token_type": "spl",
+     "decimals": 6,
+     "balance_raw": "245000000000",
+     "balance": "245000"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "data": [
+  {
+   "type": "trade",
+   "attributes": {
+    "kind": "buy",
+    "volume_in_usd": "1000.00",
+    "is_anomalous": false,
+    "block_timestamp": "2026-12-04T08:00:00Z"
+   }
+  },
+  {
+   "type": "trade",
+   "attributes": {
+    "kind": "sell",
+    "volume_in_usd": "500.00",
+    "is_anomalous": false,
+    "block_timestamp": "2026-12-04T07:00:00Z"
+   }
+  },
+  {
+   "type": "trade",
+   "attributes": {
+    "kind": "buy",
+    "volume_in_usd": "2500.00",
+    "is_anomalous": true,
+    "block_timestamp": "2026-12-04T06:00:00Z"
+   }
+  },
+  {
+   "type": "trade",
+   "attributes": {
+    "kind": "sell",
+    "volume_in_usd": "1000.00",
+    "is_anomalous": false,
+    "block_timestamp": "2026-12-04T05:00:00Z"
+   }
+  }
+ ],
+ "meta": {
+  "next_cursor": null
+ }
+}

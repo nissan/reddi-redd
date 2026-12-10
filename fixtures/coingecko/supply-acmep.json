@@ -1,0 +1,30 @@
+{
+ "id": "acme-protocol-synthetic",
+ "symbol": "acme",
+ "name": "Acme Protocol",
+ "supply_data": {
+  "total_supply": 400000000.0,
+  "circulating_supply": 100000000.0,
+  "outstanding_supply": 400000000.0,
+  "non_circulating_supply": 300000000.0,
+  "last_updated": "2026-12-04T09:00:00Z"
+ },
+ "non_circulating_wallets": [
+  {
+   "address": "AcmeTreasury1111111111111111111111111111111",
+   "label": "Acme Treasury",
+   "balance": 180000000.0,
+   "percentage_of_total_supply": 45.0,
+   "anomaly": false,
+   "last_updated": "2026-12-04T09:00:00Z"
+  },
+  {
+   "address": "AcmeTeamVest1111111111111111111111111111111",
+   "label": "Team Vesting",
+   "balance": 120000000.0,
+   "percentage_of_total_supply": 30.0,
+   "anomaly": true,
+   "last_updated": "2026-12-04T09:00:00Z"
+  }
+ ]
+}

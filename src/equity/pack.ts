@@ -9,6 +9,7 @@
 import { num, type CgResponse, type CoinGeckoClient } from "../evidence/coingecko.ts";
 import type { Coverage, EvidencePack, Observation, ObservationValue, Source } from "../evidence/types.ts";
 import { readPointer } from "../packs.ts";
+import { sanitizeUpstreamText } from "../claims.ts";
 import { issuerControls, type IssuerControls, type MintAccount, type MintReader } from "./mint.ts";
 import { nyseSession, type Session } from "./session.ts";
 
@@ -406,6 +407,41 @@ export async function equityPack(client: CoinGeckoClient, mints: MintReader, rwa
         if (Math.abs(w.driftSinceCloseBps) > threshold)
           warnings.push(`${w.symbol || w.mint} has moved ${w.driftSinceCloseBps > 0 ? "+" : ""}${w.driftSinceCloseBps} bps since the last close while the market is ${session.label}. This is onchain drift, not a share price move.`);
       }
+    }
+  }
+
+  // 7. Where the stock's tokens trade, and how large each wrapper's issuer is (issue #113).
+  //    Appended last so earlier evidence IDs keep their meaning.
+  const failed = (): CgResponse => ({ status: 0, body: null, retrievedAt: new Date().toISOString(), digest: "0".repeat(64), synthetic: false, path: "(transport error)", query: {} });
+  const tk = await client.rwaTickers(rwaId).catch(failed);
+  if (tk.status === 200) {
+    const tickers = Array.isArray((tk.body as { tickers?: unknown })?.tickers) ? ((tk.body as { tickers: unknown[] }).tickers) : [];
+    const vol = (t: unknown) => num((t as { converted_volume?: { usd?: unknown } })?.converted_volume?.usd) ?? 0;
+    const venues = new Set(tickers.map((t) => (t as { market?: { identifier?: unknown } })?.market?.identifier).filter((x) => typeof x === "string"));
+    const o = b.cg(tk, "/tickers (distinct market.identifier, first page by volume)", "rwa_ticker_venues", "count", {
+      note: "Distinct venues trading this RWA's tokens, centralised and decentralised, on CoinGecko's first page of tickers." });
+    o.value = venues.size;
+    o.coverage = "present";
+    if (tickers.length) {
+      const i = tickers.reduce<number>((best, t, j) => (vol(t) > vol(tickers[best]) ? j : best), 0);
+      const v = b.cg(tk, `/tickers/${i}/market/name`, "rwa_top_venue", "name", { note: "Busiest venue for this RWA's tokens." });
+      if (typeof v.value === "string") v.value = sanitizeUpstreamText(v.value).text;
+      b.cg(tk, `/tickers/${i}/converted_volume/usd`, "rwa_top_venue_volume_24h", "USD", { numeric: true });
+    }
+  } else b.cg(tk, "/tickers", "rwa_ticker_venues", "count", { note: "RWA tickers were not available." });
+  const issuerIds = new Map<string, string[]>();
+  for (const s of solana) {
+    const id = readPointer(rwa.body, `/tokens/${s.index}/issuer_details/id`).value;
+    if (typeof id === "string" && id.trim()) issuerIds.set(id, [...(issuerIds.get(id) ?? []), s.mint]);
+  }
+  for (const [id, mintsOf] of issuerIds) {
+    const is = await client.rwaIssuer(id).catch(failed);
+    for (const mint of mintsOf) {
+      const w = wrappers.find((x) => x.mint === mint);
+      const cap = b.cg(is, "/market_cap", "issuer_market_cap", "USD", { mint, numeric: true,
+        note: "Market cap across all of this issuer's tokens, all chains; a sense of the issuer's scale, not a guarantee." });
+      const v24 = b.cg(is, "/volume_24h", "issuer_volume_24h", "USD", { mint, numeric: true });
+      w?.observationIds.push(cap.id, v24.id);
     }
   }
 

@@ -234,9 +234,14 @@ test("UC-027 step 5: the safety pack reads mint and freeze authority from the mi
   const a = answers([set]).find((x) => x.key === "safety")!;
   assert.equal(a.status, "caution");
   assert.ok(a.points[0]!.ids.includes(onMint.id), "the mint-authority point cites the on-chain read");
-  // IDs of the CoinGecko observations do not move: the on-chain reads come after them.
+  // IDs of the CoinGecko observations do not move: the on-chain reads come after them. (The #113
+  // observations are appended after the on-chain reads, so only the earlier ones are compared.)
   const plain = await safetyPack(c, asset);
-  for (const o of plain.observations) assert.equal(set.observations.find((x) => x.id === o.id)?.metric, o.metric);
+  const before = plain.observations.slice(0, plain.observations.findIndex((o) => o.metric === "honeypot_flag"));
+  assert.ok(before.length >= 5);
+  for (const o of before) assert.equal(set.observations.find((x) => x.id === o.id)?.metric, o.metric);
+  const onRead = set.observations.findIndex((o) => o.metric === "onchain_mint_authority");
+  assert.ok(set.observations.findIndex((o) => o.metric === "honeypot_flag") > onRead, "#113 observations come after the on-chain reads");
   // A failed read is unknown, never "none".
   const down = await safetyPack(c, asset, { mintReader: { read: async () => { throw new Error("rpc down"); } } });
   const unknown = down.observations.find((o) => o.metric === "onchain_mint_authority")!;

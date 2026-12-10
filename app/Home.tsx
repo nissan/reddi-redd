@@ -9,7 +9,7 @@ type Mode = "live" | "fixture";
 interface Candidate { mint: string; name: string; symbol: string; pools: number; top: string | null; listed: boolean }
 interface Quote { asset: { mint: string; name: string; symbol: string; pools: string[] }; steps: Array<{ role: string; reason: string }>; quoteUsdc: string; decisions: string[]; lockUsdc: string }
 interface Checked { mint: string; name: string; symbol: string; amount: number; valueUsd: number | null; risk: number; flags: string[] }
-interface WalletReport { checked: Checked[]; notChecked: Array<{ mint: string }>; unsupported: number; suggestion: string | null; message: string; synthetic: boolean }
+interface WalletReport { checked: Checked[]; notChecked: Array<{ mint: string }>; unsupported: number; suggestion: string | null; message: string; synthetic: boolean; coingeckoBalances?: { status: string; note: string } }
 interface RunRow { id: string; createdAt: string; mode: Mode; status: string; query: string; chargedUsdc: string; mint: string | null }
 interface Example { id: string; title: string; teaser: string; mode: Mode; chargedUsdc: string; createdAt: string }
 interface Running { id: string; query: string; createdAt: string }
@@ -311,6 +311,9 @@ export function Home() {
         {holdings && (
           <div className="cands">
             <p className="step">{holdings.message}</p>
+            {holdings.coingeckoBalances && (
+              <p className="hint" data-balances={holdings.coingeckoBalances.status}>Balance check: {holdings.coingeckoBalances.note}</p>
+            )}
             {holdings.checked.map((h) => (
               <button key={h.mint} className={`cand ${quote?.asset.mint === h.mint ? "picked" : ""}`} onClick={() => briefHolding(h)} disabled={!!busy}>
                 <strong>{h.name} ({h.symbol}){h.mint === holdings.suggestion ? " · check first" : ""}</strong>

@@ -137,15 +137,20 @@ test("SC-042-02: a derived figure inherits its inputs' conflict (returned-pools 
 
 test("SC-042-03: sources that fail leave figures unverified, guess nothing and the brief completes", async () => {
   const b = await run(LISTED, down);
-  const all = b.sections.flatMap((s) => s.crossCheck ?? []);
+  // Issue #113: CoinGecko's checks of our own figures need no independent source, so they still run.
+  const all = b.sections.flatMap((s) => s.crossCheck ?? []).filter((k) => k.subject !== "ours");
   assert.ok(all.length > 0);
   assert.ok(all.every((k) => k.status === "unverified"), JSON.stringify(all.filter((k) => k.status !== "unverified")));
   assert.ok(all.every((k) => k.independent === null && k.independentId === undefined));
   assert.ok(all.some((k) => /no answer within 6000 ms/.test(k.note)));
   // No independent observation was invented, and the brief has every section and finding.
-  assert.equal(b.packs[0]!.observations.length, 13);
+  // 13 before #113; 35 with the #113 observations; plus 2 drift observations from the CoinGecko checks of our figures.
+  assert.equal(b.packs[0]!.observations.length, 37);
   assert.ok(b.sections.every((s) => s.findings.some((f) => f.status === "ok")));
-  for (const f of b.sections.flatMap((s) => s.findings)) assert.ok(!f.confidence || f.confidence.level === "unchecked");
+  // Only findings that cite a figure CoinGecko checked for us (#113) can carry a confidence here.
+  const ours = new Set(b.sections.flatMap((s) => s.crossCheck ?? []).filter((k) => k.subject === "ours").map((k) => k.observationId));
+  for (const f of b.sections.flatMap((s) => s.findings))
+    assert.ok(!f.confidence || f.confidence.level === "unchecked" || f.claims.some((c) => ours.has(c.observationId)), JSON.stringify(f));
 });
 
 test("SC-042-03: a live source that times out or answers an RPC error is reported, never thrown", async () => {
