@@ -384,3 +384,19 @@ test("A Pyth key without entitlement (403) is named as such, not as a missing ke
   assert.equal(k.status, "unverified");
   assert.match(k.note, /not entitled/);
 });
+
+test("SC-047-01/02 market cap uses the median pair, and an implausible figure is unverified, not a conflict", async () => {
+  const asset = await confirmed(client(), LISTED);
+  const p = await marketPack(client(), asset);
+  const cg = p.observations.find((o) => o.metric === "market_cap")!.value as number;
+  const pair = (mc: number) => ({ baseToken: { address: LISTED }, quoteToken: { address: "So11111111111111111111111111111111111111112" }, pairAddress: `P${mc}`, marketCap: mc, liquidity: { usd: mc > 1e12 ? 9e9 : 1e5 } });
+  const withPairs = (pairs: unknown[]) => patched("dexPairs", (r) => ({ ...r, status: 200, body: pairs, error: undefined }));
+  const mc = async (pairs: unknown[]) => (await crossCheck(p, asset, withPairs(pairs))).checks.find((k) => k.metric === "market_cap")!;
+  // one bad pair, even the deepest, does not make a conflict
+  const one = await mc([pair(cg * 0.999), pair(cg * 1.001), pair(3.28e12)]);
+  assert.equal(one.status, "aligned");
+  assert.ok(Math.abs((one.independent as number) - cg) / cg < 0.01, "the median pair, not the $3.28T one");
+  const wild = await mc([pair(cg * 500), pair(cg * 600)]);
+  assert.equal(wild.status, "unverified");
+  assert.match(wild.note, /implausible/);
+});

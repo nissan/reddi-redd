@@ -28,19 +28,22 @@ import { NETWORK_PLAN, PQ_REGISTER_DATE, PQ_SCHEMES_WITHOUT_PROGRAM, PQ_VERIFIER
 export const TOKEN_LEGACY = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 export const TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
 export const SQUADS_V4 = "SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf";
+/** Squads v3 (squads-mpl): still holds older upgrade authorities, e.g. Token-2022's (verified live 10 Dec 2026). */
+export const SQUADS_V3 = "SMPLecH534NA9acpos4G6x7uf3LWbCAwZQE9e8ZekMu";
 export const METAPLEX_METADATA = "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s";
 export const LOADER_UPGRADEABLE = "BPFLoaderUpgradeab1e11111111111111111111111";
 const IMMUTABLE_LOADERS = new Set(["BPFLoader2111111111111111111111111111111111", "BPFLoader1111111111111111111111111111111111"]);
 const NATIVE_LOADER = "NativeLoader1111111111111111111111111111111";
 const SYSTEM = "11111111111111111111111111111111";
 /** Programs that appear in almost every transaction and never own an authority PDA. */
-const PLUMBING = new Set([SYSTEM, "ComputeBudget111111111111111111111111111111", TOKEN_LEGACY, TOKEN_2022,
+const PLUMBING = new Set([SYSTEM, "ComputeBudget111111111111111111111111111111", "BPFLoaderUpgradeab1e11111111111111111111111", TOKEN_LEGACY, TOKEN_2022,
   "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL", "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr", "Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo"]);
 
 const PROGRAM_NAME: Record<string, string> = {
   [TOKEN_LEGACY]: "SPL Token program",
   [TOKEN_2022]: "Token-2022 program",
   [SQUADS_V4]: "Squads v4 multisig program",
+  [SQUADS_V3]: "Squads v3 multisig program",
   [METAPLEX_METADATA]: "Metaplex Token Metadata program",
 };
 
@@ -130,6 +133,28 @@ export function onCurve(address: string): boolean | null {
 
 /** Anchor account discriminator: first 8 bytes of sha256("account:<Name>"). */
 export const SQUADS_MULTISIG_DISCRIMINATOR = createHash("sha256").update("account:Multisig").digest().subarray(0, 8);
+export const SQUADS_V3_MS_DISCRIMINATOR = createHash("sha256").update("account:Ms").digest().subarray(0, 8);
+
+/** Squads v3 authority PDA: ["squad", multisig, u32 LE index, "authority"] (squads-mpl lib.rs create_transaction). */
+export function squadsV3Authority(multisig: string, index: number): string {
+  const i = Buffer.alloc(4);
+  i.writeUInt32LE(index);
+  return PublicKey.findProgramAddressSync([Buffer.from("squad"), new PublicKey(multisig).toBuffer(), i, Buffer.from("authority")], new PublicKey(SQUADS_V3))[0].toBase58();
+}
+
+/** Squads v3 Ms account (squads-mpl state.rs): threshold, authority_index, indexes, bump, create_key, external flag, keys. */
+export function parseSquadsV3(b: Uint8Array): SquadsMultisig | null {
+  try {
+    if (b.length < 58 || !Buffer.from(b.subarray(0, 8)).equals(SQUADS_V3_MS_DISCRIMINATOR)) return null;
+    const threshold = u16(b, 8);
+    const n = u32(b, 54);
+    if (n > 512 || 58 + n * 32 > b.length) return null;
+    // v3 members all vote; no config authority or time lock.
+    return { configAuthority: null, threshold, timeLock: 0, members: Array.from({ length: n }, (_, k) => ({ key: key58(b, 58 + 32 * k), permissions: 7 })) };
+  } catch {
+    return null;
+  }
+}
 
 export function squadsVault(multisig: string, index: number): string {
   return PublicKey.findProgramAddressSync(
@@ -251,7 +276,7 @@ interface Pending {
 const MAX_DEPTH = 2;
 const MAX_PROGRAMS = 6;
 const SCAN_SIGNATURES = 5;
-const SCAN_TRANSACTIONS = 3;
+const SCAN_TRANSACTIONS = 5;
 const SQUADS_VAULTS_TRIED = 8;
 /** The whole trace gives up after this; later reads answer "not determined". Runs beside the cross-check. */
 export const TRACE_BUDGET_MS = 20_000;
@@ -350,11 +375,12 @@ class Tracer {
     return this.pda(address, depth, read);
   }
 
-  private async squads(holderAddress: string, multisig: string, vaultIndex: number | null, ms: SquadsMultisig, read: SourceResponse, depth: number): Promise<KeyHolder> {
-    this.addProgram(SQUADS_V4, "runs the Squads multisig behind a control");
+  private async squads(holderAddress: string, multisig: string, vaultIndex: number | null, ms: SquadsMultisig, read: SourceResponse, depth: number, program: string = SQUADS_V4): Promise<KeyHolder> {
+    const v = program === SQUADS_V3 ? "v3" : "v4";
+    this.addProgram(program, "runs the Squads multisig behind a control");
     const voters = ms.members.filter((m) => (m.permissions & 2) === 2);
     const evidence = [this.record({ metric: "multisig_threshold", unit: "signatures", value: ms.threshold, coverage: "present", read, pointer: "/result/value/data (Multisig.threshold)",
-      note: `Squads v4 multisig ${multisig}: ${ms.threshold} of ${voters.length} voting members${ms.timeLock ? `, ${duration(ms.timeLock)} time lock` : ", no time lock"}.` })];
+      note: `Squads ${v} multisig ${multisig}: ${ms.threshold} of ${voters.length} voting members${ms.timeLock ? `, ${duration(ms.timeLock)} time lock` : ", no time lock"}.` })];
     const deep = depth < MAX_DEPTH;
     const members = deep ? await Promise.all(voters.map((m) => this.holder(m.key, depth + 1))) : [];
     const config = ms.configAuthority && deep ? await this.holder(ms.configAuthority, depth + 1) : undefined;
@@ -362,9 +388,9 @@ class Tracer {
     const paths: Forge[] = [votePath];
     if (ms.configAuthority) paths.push(config ? config.forge : null);
     const { forge } = cheapest(paths);
-    const where = vaultIndex === null ? "Squads v4 multisig account" : `Squads v4 vault ${vaultIndex} of multisig ${multisig}`;
+    const where = vaultIndex === null ? `Squads ${v} multisig account` : `Squads ${v} ${v === "v3" ? "authority" : "vault"} ${vaultIndex} of multisig ${multisig}`;
     return {
-      address: holderAddress, kind: "squads", forge, program: SQUADS_V4, multisig, threshold: ms.threshold, timeLockSeconds: ms.timeLock, members, evidence,
+      address: holderAddress, kind: "squads", forge, program, multisig, threshold: ms.threshold, timeLockSeconds: ms.timeLock, members, evidence,
       ...(vaultIndex !== null ? { vaultIndex } : {}),
       ...(config ? { configAuthority: config } : {}),
       detail: `${where}: ${ms.threshold} of ${voters.length} voting members must approve${ms.timeLock ? ` after a ${duration(ms.timeLock)} time lock` : ""}.${ms.configAuthority ? " A config authority is set and can change members and threshold alone." : ""}`,
@@ -391,6 +417,27 @@ class Tracer {
     }
     keys.delete("");
     keys.delete(address);
+    if (programs.has(SQUADS_V3)) {
+      const candidates = [...keys].filter((k) => !programs.has(k) && onCurve(k) === false).slice(0, 100);
+      if (candidates.length) {
+        const heads = await this.call("getMultipleAccounts", [candidates, { encoding: "base64", commitment: "confirmed", dataSlice: { offset: 0, length: 8 } }]);
+        const values = isOk(heads) ? ((result(heads) as { value?: Array<{ owner?: string } | null> } | undefined)?.value ?? []) : [];
+        for (const [i, v] of values.entries()) {
+          const head = v ? bytesOf(v) : null;
+          if (v?.owner !== SQUADS_V3 || !head || !Buffer.from(head).equals(SQUADS_V3_MS_DISCRIMINATOR)) continue;
+          const multisig = candidates[i]!;
+          const index = Array.from({ length: SQUADS_VAULTS_TRIED }, (_, n) => n + 1).find((n) => squadsV3Authority(multisig, n) === address);
+          if (index === undefined) continue;
+          const full = await this.account(multisig);
+          const ms = isOk(full) ? parseSquadsV3(bytesOf((result(full) as { value?: unknown })?.value) ?? new Uint8Array()) : null;
+          if (!ms) continue;
+          const h = await this.squads(address, multisig, index, ms, full, depth, SQUADS_V3);
+          h.evidence.unshift(this.record({ metric: "control_vault_match", unit: "account", value: multisig, coverage: "present", read: sigs, pointer: "/result (recent signatures, then derivation)",
+            note: `${address} equals the Squads v3 authority PDA ["squad", ${multisig}, ${index}, "authority"]; the multisig was found in the address's recent transactions.` }));
+          return h;
+        }
+      }
+    }
     if (programs.has(SQUADS_V4)) {
       const candidates = [...keys].filter((k) => !programs.has(k) && onCurve(k) === false).slice(0, 100);
       if (candidates.length) {
@@ -414,7 +461,7 @@ class Tracer {
     }
     const pq = [...programs].map((p) => verifierFor(p)).find(Boolean);
     if (pq) return this.pqSigner(address, pq.programId, pq.scheme, sigs, "/result (recent transactions' programs)", `${pq.label} ran in ${address}'s recent transactions.`);
-    const owners = [...programs].filter((p) => !PLUMBING.has(p) && p !== SQUADS_V4);
+    const owners = [...programs].filter((p) => !PLUMBING.has(p) && p !== SQUADS_V4 && p !== SQUADS_V3);
     if (owners.length === 1) {
       const program = owners[0]!;
       this.addProgram(program, `signs for the program-derived address ${address}`);
@@ -696,4 +743,30 @@ export function placeKeyExposure(exp: KeyExposure, pack: EvidencePack): KeyExpos
   }));
   pack.observations.push(...observations);
   return { ...exp, observations, controls: exp.controls.map((c) => ({ ...c, observationId: id(c.observationId), holder: holder(c.holder) })) };
+}
+
+/** Trace observations the specialist never sees: plumbing behind a row, or text from outside sources. */
+const SPECIALIST_HIDDEN = new Set(["control_account", "control_vault_match", "control_program", "multisig_threshold", "pq_exposed_keys_programs", "pq_verifiers_live", "cg_pq_insights", "team_channels", "control_mint_account"]);
+const SPECIALIST_NOTE: Record<string, string> = {
+  pq_min_forged_keys: "Fewest Ed25519 signatures that would exercise one of this token's own controls; \"none\" = no key holds a live control; null = not determined. Exposure indicator, not a prediction.",
+  pq_exposed_keys: "Distinct Ed25519 wallet keys behind this token's own controls; each address is its public key, already on-chain.",
+  pq_min_forged_keys_programs: "Fewest Ed25519 signatures that would upgrade a program this token depends on; systemic, shared by every token on that program.",
+  team_pq_plan: "Issuer's post-quantum plan from a dated, cited register: published, comment-only or none found.",
+  cg_pq_news: "Recent CoinGecko News articles on this coin that mention post-quantum security; a mention is not a plan.",
+  cg_pq_news_solana: "Recent CoinGecko News articles on Solana that mention post-quantum security.",
+};
+
+/**
+ * How a control-key observation is shown to a model-backed specialist (#111): short notes and
+ * no third-party text (article titles, plan summaries), so its answer stays inside its token cap
+ * and an upstream title can't steer it. Returns null to leave the observation out; the claim
+ * checker still validates against the full pack. Other observations pass unchanged.
+ */
+export function specialistObservation<T extends { metric: string; note?: string }>(o: T): T | null {
+  if (!/^(control_|pq_|team_|cg_pq|multisig_)/.test(o.metric)) return o;
+  if (SPECIALIST_HIDDEN.has(o.metric)) return null;
+  const fixed = SPECIALIST_NOTE[o.metric];
+  if (fixed) return { ...o, note: fixed };
+  const first = (o.note ?? "").split(/(?<=\.)\s/).slice(0, 2).join(" ");
+  return { ...o, note: first.length > 220 ? `${first.slice(0, 217)}…` : first };
 }
