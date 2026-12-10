@@ -3854,6 +3854,33 @@
           "body_sha256": "35e9ff4e62bc89b9b16ab1d9473ff0caa864ca95b870fc88c6ba2cb97725580b"
         }
       ]
+    },
+    {
+      "id": "2026-12-10-budget-already-closed",
+      "source": "Devnet trace on 10 December 2026: the SPYx and NVDAx Budgets were closed by the Market provider 72 minutes after opening; the program then answers \"The budget is already closed\", which the app did not recognise, so it recorded close-failed.",
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 144",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/144",
+      "owned_paths": [
+        "src/deeper.ts",
+        "lib/server/deeper.ts",
+        "test/deeper.test.ts",
+        "planning/intake.json"
+      ],
+      "asks": [
+        {
+          "id": "already-closed-wording",
+          "summary": "Treat the program's \"budget is already closed\" answer as closed, not as a failed close."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "already-closed-wording",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/144",
+          "body_sha256": "eb7ed2ec8f9ebcd1e869378c113916b82805846e5a5e138a4b0eee9d39582739"
+        }
+      ]
     }
   ]
 }

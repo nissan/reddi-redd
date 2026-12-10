@@ -9,7 +9,7 @@ import budgets from "@redditech/x402-solana/budget";
 import { buildView } from "../src/view.ts";
 import type { Recording } from "../src/verify/recording.ts";
 import { BudgetSession, deriveSpender, type OpenBudget } from "../src/rap/budget.ts";
-import { autoCloseAt, autoCloseDue, closeRetryDue, MAX_CLOSE_ATTEMPTS, MAX_OPEN_MINUTES, deeperMessage, deeperPublic, DEEPER_TOPICS, estimateUsdc, followUpSectionKey, idleExpired, IDLE_CLOSE_MINUTES, isDeeperTopic, previousFindings, specialistOf, withFollowUps, type DeeperState, type FollowUp } from "../src/deeper.ts";
+import { autoCloseAt, autoCloseDue, budgetAlreadyClosed, closeRetryDue, MAX_CLOSE_ATTEMPTS, MAX_OPEN_MINUTES, deeperMessage, deeperPublic, DEEPER_TOPICS, estimateUsdc, followUpSectionKey, idleExpired, IDLE_CLOSE_MINUTES, isDeeperTopic, previousFindings, specialistOf, withFollowUps, type DeeperState, type FollowUp } from "../src/deeper.ts";
 import { ruleAnswer } from "../src/a2ui/concierge.ts";
 import { validate, dataModelOf } from "../src/a2ui/catalog.ts";
 
@@ -147,4 +147,11 @@ test("the reading page sees why a close failed, only while it has", () => {
   const base = { budget: { budget: "B", createdSlot: "1", nonce: "00".repeat(16), total: "80000", openSignature: "S", sequences: {} }, opener: "run" as const, openedAt: "2026-12-10T07:00:00Z", lastActivity: "2026-12-10T07:00:00Z", followUps: [] };
   assert.equal(deeperPublic({ ...base, status: "close-failed", closeError: "boom" }, []).closeError, "boom");
   assert.equal(deeperPublic({ ...base, status: "auto-closed", closeError: "boom" }, []).closeError, undefined);
+});
+
+test("a Budget already closed on chain is recognised in both wordings, and nothing else is", () => {
+  assert.equal(budgetAlreadyClosed("the Budget is closed"), true);
+  assert.equal(budgetAlreadyClosed("Simulation failed: custom program error: The budget is already closed"), true);
+  assert.equal(budgetAlreadyClosed("block height exceeded"), false);
+  assert.equal(budgetAlreadyClosed("the Budget is open"), false);
 });

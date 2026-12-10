@@ -15,7 +15,7 @@ import { signedReceipt } from "../../src/receipts.ts";
 import { redact } from "../../src/events.ts";
 import type { Brief } from "../../src/brief.ts";
 import {
-  autoCloseDue, closeRetryDue, deeperMessage, followUpSectionKey, previousFindings, specialistOf,
+  autoCloseDue, budgetAlreadyClosed, closeRetryDue, deeperMessage, followUpSectionKey, previousFindings, specialistOf,
   type DeeperState, type DeeperTopic, type FollowUp,
 } from "../../src/deeper.ts";
 import { buyer, liveConfig } from "./config.ts";
@@ -79,7 +79,7 @@ export async function goDeeper(id: string, topic: DeeperTopic): Promise<FollowUp
       session = await BudgetSession.resume({ connection: connection(), network: liveConfig().network, payer: buyer(), offers: await offers(), state: state.budget });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (/the Budget is closed/.test(message)) {
+      if (budgetAlreadyClosed(message)) {
         await release(id, { ...state, status: "auto-closed", closedAt: new Date().toISOString() });
         throw new RunRefused("This brief's budget is already closed on chain. Open a new one to go deeper.", 409);
       }
@@ -124,8 +124,8 @@ async function closeBudget(state: DeeperState, as: "finalised" | "auto-closed"):
     return { ...state, status: as, closedAt: now, closeSignature: signature, closeError: undefined };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    // Already closed on chain (for example by the RAP app): record it as closed, with no signature here.
-    if (/the Budget is closed/.test(message)) return { ...state, status: as, closedAt: now, closeError: undefined };
+    // Already closed on chain (by the RAP app, or by a provider once its slice was posted): record it as closed, with no signature here.
+    if (budgetAlreadyClosed(message)) return { ...state, status: as, closedAt: now, closeError: undefined };
     // Keep the reason (redacted) on the run and in the function log: a failed close is retried by the sweep.
     const reason = redact(message).slice(0, 300);
     const attempts = (state.closeAttempts ?? 0) + 1;
