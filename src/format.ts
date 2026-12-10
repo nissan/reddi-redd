@@ -49,6 +49,9 @@ function price(n: number): string {
  * Format a value in its unit for reading. `metric` lets prices keep their
  * cents ("$0.2097") while totals compact ("$696.1M").
  */
+/** "1 keys" reads as "1 key": a plural count unit loses its s for exactly one. */
+const singular = (unit: string) => (/^[a-z]{3,}s$/.test(unit) && !/ss$/.test(unit) ? unit.slice(0, -1) : unit);
+
 export function readable(value: ObservationValue, unit: string, metric = ""): string {
   if (value === null) return "unavailable";
   if (typeof value === "boolean") return value ? "yes" : "no";
@@ -69,10 +72,13 @@ export function readable(value: ObservationValue, unit: string, metric = ""): st
     default: {
       const scale = /\/(\d+)$/.exec(unit);
       if (scale) return `${trim(value.toFixed(1))}/${scale[1]}`;
-      return `${grouped(value, 4)} ${unit}`;
+      return `${grouped(value, 4)} ${value === 1 ? singular(unit) : unit}`;
     }
   }
 }
+
+/** Units whose figures are rewritten for reading; a plain-noun unit (keys, signatures, articles) is left as written. */
+const REWRITTEN_UNIT = /^(?:USD|percent|count|score\/100|.*\/\d+)$/;
 
 /** Units a model writes after a figure, and the unit each stands for. */
 const WRITTEN_UNIT = /^(?:\s*(?:USD|US dollars|dollars|percent|per cent|score\/100|out of 100)(?![\w])|\s?%|\/100(?![\d]))/i;
@@ -94,7 +100,9 @@ export function readableText(text: string, claims: Claim[], metricOf: (observati
     if (!figures.has(written)) continue;
     const n = parseWritten(written);
     const claim = claims.find((c) => closeEnough(n, c.value, written));
-    if (!claim) continue;
+    // A count of things the sentence already names ("1 signature", "0 recent articles") reads fine
+    // as written: adding the unit word would double it ("0 articles recent … articles").
+    if (!claim || !REWRITTEN_UNIT.test(claim.unit)) continue;
     const start = m.index!;
     let end = start + written.length;
     const after = WRITTEN_UNIT.exec(text.slice(end));

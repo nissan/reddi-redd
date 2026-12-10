@@ -324,7 +324,7 @@ export function RunView({ id }: { id: string }) {
         />
       )}
       </div>
-      {run?.view && finished && <Concierge view={run.view} target={{ run: id }} deeper={run.deeper} onChanged={reload} />}
+      {run?.view && finished && <Concierge view={run.view} target={{ run: id }} deeper={run.deeper} onChanged={reload} keyExposure={run.keyExposure} />}
     </main>
   );
 }

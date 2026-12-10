@@ -305,3 +305,21 @@ test("a cited holder bucket's rank bounds are labels, not figures (run 50a43d39,
   const [uncited] = checkFindings([{ text: "Addresses ranked 11 to 20 hold a lot." , claims: [] }], packs, MINT);
   assert.equal(uncited!.status, "withheld");
 });
+
+test("a count of one reads in the singular: 1 key, 1 signature, but 2 keys", () => {
+  assert.equal(readable(1, "keys", "pq_exposed_keys"), "1 key");
+  assert.equal(readable(1, "signatures", "pq_min_forged_keys"), "1 signature");
+  assert.equal(readable(2, "signatures", "pq_min_forged_keys"), "2 signatures");
+  assert.equal(readable(1, "bps"), "1 bps");
+  assert.equal(readable(1, "account"), "1 account");
+});
+
+test("a figure the sentence already names is left as written, never given a second unit word", () => {
+  const claims = [
+    { observationId: "S36", value: 1, unit: "keys" },
+    { observationId: "S33", value: 0, unit: "articles" },
+    { observationId: "S1", value: 696114402, unit: "USD" },
+  ] as never;
+  const text = "one key: 1 key backs it, with 0 recent CoinGecko News articles, and 696114402 USD of volume.";
+  assert.equal(readableText(text, claims), "one key: 1 key backs it, with 0 recent CoinGecko News articles, and $696.1M of volume.");
+});
