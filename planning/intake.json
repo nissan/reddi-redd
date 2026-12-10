@@ -3650,6 +3650,38 @@
         "planning/graph.json",
         "docs/issues/*"
       ]
+    },
+    {
+      "id": "2026-12-10-viz-toggle-sync",
+      "source": "Owner on 10 December 2026 (17:23 Sydney): \"fix them\", answering the offer to make the brief and post-quantum 3D / 2D toggles switch together and match in style.",
+      "asks": [
+        {
+          "id": "viz-toggle-sync",
+          "summary": "One 3D / 2D pick switches the brief and post-quantum visuals together, with one toggle style."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "viz-toggle-sync",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/149",
+          "body_sha256": "5d0db233620b631b69bdb2e9874516cde952ab66de63edd859dd88c3c40e0bc2"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Opus 5.5, reasoning tier unknown, cloud session for the ReddiREDD project thread), builder for issue 149",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/149",
+      "owned_paths": [
+        "components/VizToggle.tsx",
+        "components/BriefView.tsx",
+        "components/PqVisuals.tsx",
+        "lib/client/vizMode.ts",
+        "test/vizMode.test.ts",
+        "app/globals.css",
+        "planning/intake.json",
+        "planning/graph.json",
+        "docs/issues/*"
+      ]
     }
   ]
 }

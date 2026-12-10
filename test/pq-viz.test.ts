@@ -72,14 +72,20 @@ test("SC-057-04: the 2D toggle, reduced motion and print rules are in place", ()
   const css = readFileSync(join(import.meta.dirname, "..", "app", "globals.css"), "utf8");
   const pq = css.slice(css.indexOf("/* Post-quantum exposure visuals"));
   assert.match(pq, /@media \(prefers-reduced-motion: reduce\)[^}]*animation: none/);
-  assert.match(pq, /@media print \{[\s\S]*\.pq-toggle \{ display: none; \}[\s\S]*transform: none !important/);
+  assert.match(pq, /@media print \{[\s\S]*transform: none !important/);
+  // #149: the toggle is the shared VizToggle, hidden in print by motion.css.
+  const motion = readFileSync(join(import.meta.dirname, "..", "app", "motion.css"), "utf8");
+  assert.match(motion, /@media print \{[\s\S]*\.viz-tabs[^{]*\{ display: none !important; \}/);
   // Animations settle within 1.2 s: the longest is 0.6 s plus at most 0.6 s of stagger.
   const durations = [...pq.matchAll(/animation: pq-[a-z]+ \.(\d+)s/g)].map((m) => Number(`0.${m[1]}`));
   assert.ok(durations.length > 0 && Math.max(...durations) <= 0.6);
   const src = readFileSync(join(import.meta.dirname, "..", "components", "PqVisuals.tsx"), "utf8");
   assert.match(src, /Math\.min\(i \* 60, 600\)/);
-  assert.match(src, /"rr\.briefVisuals"/);
-  assert.match(src, /Traditional \(2D\)/);
+  assert.match(src, /useVizMode\(\)/);
+  assert.match(src, /<VizToggle /);
+  const toggle = readFileSync(join(import.meta.dirname, "..", "components", "VizToggle.tsx"), "utf8");
+  assert.match(toggle, /VIZ_MODE_KEY/);
+  assert.match(toggle, /Traditional \(2D\)/);
 });
 
 test("SC-057-05: depth never changes a card's size: no perspective, rotation or scale in the 3D layers", () => {
