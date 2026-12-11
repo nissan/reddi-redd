@@ -3988,6 +3988,31 @@
         "docs/demo/DEMO-SCRIPT.md",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-11-demo-no-white-open",
+      "source": "Owner on 11 December 2026 asked why the Reddi-REDD demo's first scene starts on a white screen; the project coordinator then asked for the recorder fix as a PR. Standing rule: asks are for the submission.",
+      "asks": [
+        {
+          "id": "demo-no-white-open",
+          "summary": "Stop demo clips opening on the blank white page shown before the app paints: paint the app's dark background before each scene, and hold the first painted frame over any blank lead-in so clip lengths stay the same."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "demo-no-white-open",
+          "disposition": "issue",
+          "issue": "https://github.com/nissan/reddi-redd/issues/13",
+          "body_sha256": "45dd7c6cc1bf1aa905b317d0275d2b6ebf2479b3cd94ec858c301a5811506e71"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code (Remote Control session on the owner's MacBook for the ReddiREDD project thread), builder for the demo kit under issue 13",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/13",
+      "owned_paths": [
+        "scripts/demo/record-web-demo.mjs",
+        "planning/intake.json"
+      ]
     }
   ]
 }
