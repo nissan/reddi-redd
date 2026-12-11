@@ -28,7 +28,7 @@
 // web app, Solana Explorer (devnet) and the public GitHub repository.
 
 import { chromium } from "playwright-core";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -124,6 +124,9 @@ async function scene(id, opts, body) {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, recordVideo: { dir: join(OUT, "raw"), size: { width: W, height: H } } });
   await ctx.addInitScript(`window.__caption = ${JSON.stringify(s.caption)};` + cursorAndCaption);
   const page = await ctx.newPage();
+  // Recording starts with the context, on a blank white page; paint the app's dark background
+  // first so the clip does not open on a white flash (the cut also drops any blank lead-in).
+  await page.setContent("<html style='background:#0b0b14'><body style='margin:0;background:#0b0b14'></body></html>");
   const t0 = Date.now();
   const out = await body(page);
   const hold = voiceSec[id] * 1000 + 1200 - (Date.now() - t0);
@@ -377,11 +380,24 @@ function assemble(silent, voice) {
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-ss", "116.3", "-t", "26", "-i", SONG, "-i", voice, "-filter_complex", audio.replace("[2:a]", "[0:a]").replace("[3:a]", "[1:a]"), "-map", "[a]", "-ar", "48000", join(OUT, "voice", "s11-assemble-mix.wav")]);
   return part;
 }
+// Leading frames that are nearly all white (average luma > 150 of 255): the blank page before
+// the first paint. The app is dark, so its own frames sit far below that.
+function blankLead(clip) {
+  const r = spawnSync("ffmpeg", ["-i", clip, "-vf", "fps=30,trim=end_frame=90,signalstats,metadata=print:key=lavfi.signalstats.YAVG", "-f", "null", "-"], { encoding: "utf8" });
+  const y = [...r.stderr.matchAll(/YAVG=([0-9.]+)/g)].map((m) => Number(m[1]));
+  const n = y.findIndex((v) => v < 150);
+  return n > 0 ? n : 0;
+}
 const parts = [];
 for (const s of scenes.filter((x) => !x.booth)) {
   const clip = join(OUT, "clips", `${s.id}.webm`);
   const silent = join(OUT, "clips", `${s.id}.mp4`);
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", clip, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30", "-vf", `scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=0x0b0b14`, silent]);
+  // Any blank white frames before the first page paints are replaced by a hold on the first
+  // painted frame, so the clip keeps its length but never opens on a white flash.
+  const lead = blankLead(clip);
+  const hold = lead ? `,trim=start_frame=${lead},setpts=PTS-STARTPTS,tpad=start_mode=clone:start_duration=${(lead / 30).toFixed(6)}` : "";
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", clip, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30", "-vf", `fps=30,scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=0x0b0b14${hold}`, silent]);
+  if (lead) console.log(`${s.id}: ${lead} blank lead-in frame(s) held on the first painted frame`);
   const voice = voiceFile(s.id);
   if (!existsSync(voice)) continue;
   if (s.id === "s11-assemble") { parts.push(assemble(silent, voice)); continue; }
