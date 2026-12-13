@@ -4159,6 +4159,32 @@
         "README.md",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-13-landing-guide",
+      "source": "Owner asked on 13 December 2026 that the Reddi-REDD landing page be the most useful link for a judge or user, guiding them through agent usage and the entry, including Ride the beam with sound on.",
+      "asks": [
+        {
+          "id": "landing-guide",
+          "summary": "Add a first-visit guide to the landing page linking the demo video, Ride the beam on the Jupiter run, the withheld POPCAT claim, receipt verification and the agent API guide."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "landing-guide",
+          "issue": "https://github.com/nissan/reddi-redd/issues/13",
+          "disposition": "issue",
+          "body_sha256": "45dd7c6cc1bf1aa905b317d0275d2b6ebf2479b3cd94ec858c301a5811506e71"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code claude-fable-5-2 builder",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/13",
+      "owned_paths": [
+        "app/Home.tsx",
+        "app/theme.css",
+        "planning/intake.json"
+      ]
     }
   ]
 }
