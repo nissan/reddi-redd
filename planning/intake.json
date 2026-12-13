@@ -4082,6 +4082,32 @@
         "test/flow-delivery.test.ts",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-13-jupiter-highlights",
+      "source": "Owner asked for a less repetitive Ride the Beam, the Composer and UI handoff, robot flash and original-tempo music hook.",
+      "asks": [
+        {
+          "id": "jupiter-highlights",
+          "summary": "Re-cut the recorded Jupiter finale using selected events and a separate native-tempo music track."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "jupiter-highlights",
+          "issue": "https://github.com/nissan/reddi-redd/issues/13",
+          "disposition": "issue",
+          "body_sha256": "45dd7c6cc1bf1aa905b317d0275d2b6ebf2479b3cd94ec858c301a5811506e71"
+        }
+      ],
+      "state": "working",
+      "owner": "OpenAI Codex GPT-6 builder",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/13",
+      "owned_paths": [
+        "scripts/demo/jupiter-highlights.py",
+        "docs/demo/DEMO-SCRIPT.md",
+        "planning/intake.json"
+      ]
     }
   ]
 }

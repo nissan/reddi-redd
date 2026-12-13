@@ -29,6 +29,21 @@ Check the actual exported duration after any voice change. Keep the final card u
 Verify both audio and video streams and watch the last 26 seconds before uploading. An older
 booth export ends on the README. Add the signed-out video URL to the README once published.
 
+### Jupiter highlights · preferred finale for the December 11 cut
+
+Run `python3 scripts/demo/jupiter-highlights.py ~/code/reddi-redd-captures/demo/FINAL finale.mp4`
+with FFmpeg, ffprobe and rsvg-convert installed. This produces a standalone replacement for scene 11.
+It requires the specific original captures, checks both hashes and leaves the originals untouched.
+Use it in place of the older continuous ride in the table above. Replace both picture and sound
+at 2:32.400 in the 30 fps edit. Mute the old scene audio.
+
+The ride uses two of the 19 CoinGecko requests (pool discovery and top holders) from the same
+Jupiter trace. Keep the replay highlights label. The four specialists return, the budget closes,
+and the checked cards appear beside the browser handoff. The inset shows the brief from the same
+recording. It illustrates the resulting UI, not an extra on-chain event. At 12 seconds the flash
+meets the song cue at 2:01.3. The music plays at its original tempo from 1:49.3. The closing line
+starts at 19.3 seconds. Confirm 779 frames including the URL.
+
 ## Booth notes
 - Scene 4 is a replay of a finished paid run, sped up to fit the line; no new run is paid for the recording.
 - Never call the CoinGecko x402 call a "first", and keep payment to scenes 4 and 9.
