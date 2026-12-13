@@ -2,6 +2,8 @@
 
 **A Solana research agent that shows which numbers it withheld and why.**
 
+**[Watch the demo (2:58)](https://youtu.be/ttNs38QKrlE)** with English captions.
+
 [Inspect the POPCAT claim from the opening](https://reddi-redd-web.vercel.app/runs/c28c7c02-d5fb-4bd4-8175-d24adcc54039).
 Under **Liquidity**, choose **Go deeper** and find **Paid follow-up 1**. The agent assigned
 $161.34 to POPCAT / GOAT. That reserve belonged to DREAM / POPCAT. POPCAT / GOAT held

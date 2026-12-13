@@ -4134,6 +4134,31 @@
         "docs/demo/DEMO-SCRIPT.md",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-13-demo-video-link",
+      "source": "Owner approved the YouTube upload on 13 December 2026 and asked for the verified watch link in the README.",
+      "asks": [
+        {
+          "id": "demo-video-link",
+          "summary": "Link the uploaded demo video near the top of the README."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "demo-video-link",
+          "issue": "https://github.com/nissan/reddi-redd/issues/13",
+          "disposition": "issue",
+          "body_sha256": "45dd7c6cc1bf1aa905b317d0275d2b6ebf2479b3cd94ec858c301a5811506e71"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code claude-fable-5-2 builder",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/13",
+      "owned_paths": [
+        "README.md",
+        "planning/intake.json"
+      ]
     }
   ]
 }
