@@ -4013,6 +4013,48 @@
         "scripts/demo/record-web-demo.mjs",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-13-judge-polish",
+      "source": "Owner request on 13 December 2026 to fix review findings, add regression tests and retain the full three-minute product demo.",
+      "asks": [
+        {
+          "id": "judge-polish-8",
+          "summary": "Check decimal prices, scientific rounding, explicit units and metric conflicts with regressions."
+        },
+        {
+          "id": "judge-polish-13",
+          "summary": "Give judges a direct saved example and preserve the full Ride the Beam finale."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "judge-polish-8",
+          "issue": "https://github.com/nissan/reddi-redd/issues/8",
+          "disposition": "issue",
+          "body_sha256": "db7e213e01fa875253f4537fd1c89dcf439fbd736055b66eff82f0e8b9295655"
+        },
+        {
+          "ask": "judge-polish-13",
+          "issue": "https://github.com/nissan/reddi-redd/issues/13",
+          "disposition": "issue",
+          "body_sha256": "45dd7c6cc1bf1aa905b317d0275d2b6ebf2479b3cd94ec858c301a5811506e71"
+        }
+      ],
+      "state": "working",
+      "owner": "OpenAI Codex GPT-6 builder",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/8",
+      "owned_paths": [
+        "src/claims.ts",
+        "src/format.ts",
+        "src/a2ui/check.ts",
+        "test/a2ui.test.ts",
+        "test/redd.test.ts",
+        "docs/demo/DEMO-SCRIPT.md",
+        "scripts/demo/scenes.json",
+        "README.md",
+        "planning/intake.json"
+      ]
     }
   ]
 }

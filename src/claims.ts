@@ -34,7 +34,7 @@ export interface FindingConfidence {
  * Numbers as written in prose: 1,234.5  -12%  $0.0042  3.1e-5  $684.9M  1.2 billion.
  * Other tokens glued to letters (24h, x402, addresses) are not figures.
  */
-const NUMBER = /(?<![\w.$-])-?\$?\d[\d,]*(?:\.\d+)?(?:[eE]-?\d+)?(?:\s?(?:thousand|million|billion|trillion)\b|bn\b|[kKMBT](?![\w]))?(?![\w])/g;
+export const NUMBER = /(?<![\w.$-])-?\$?(?:\d[\d,]*(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?(?:\s?(?:thousand|million|billion|trillion)\b|bn\b|[kKMBT](?![\w]))?(?![\w])/g;
 
 const SCALE: Record<string, number> = { k: 1e3, K: 1e3, thousand: 1e3, M: 1e6, million: 1e6, B: 1e9, bn: 1e9, billion: 1e9, T: 1e12, trillion: 1e12 };
 
@@ -46,7 +46,10 @@ function multiplierOf(s: string): number {
 
 export function parseWritten(s: string): number {
   const bare = s.trim().replace(/\s?(thousand|million|billion|trillion|bn|[kKMBT])$/, "");
-  return Number(bare.replace(/[$,]/g, "")) * multiplierOf(s);
+  const digits = bare.replace(/[$,]/g, "");
+  const value = Number(digits) * multiplierOf(s);
+  // A nonzero mantissa that underflows to zero is not evidence of a zero.
+  return value === 0 && /[1-9]/.test(digits.split(/[eE]/)[0]!) ? NaN : value;
 }
 
 /**
@@ -54,13 +57,17 @@ export function parseWritten(s: string): number {
  * the source rounded to as many decimals as were written (0.07 for 0.07128).
  */
 export function closeEnough(written: number, source: number, writtenText?: string): boolean {
+  if (!Number.isFinite(written) || !Number.isFinite(source)) return false;
   if (written === source) return true;
-  if (Math.abs(written - source) <= Math.max(Math.abs(source) * 0.005, 1e-12)) return true;
+  if (written === 0 && writtenText && /[eE][+-]?\d+/.test(writtenText)) return false;
+  if (Math.abs(written - source) <= Math.abs(source) * 0.005) return true;
   if (writtenText !== undefined) {
     const bare = writtenText.trim().replace(/\s?(thousand|million|billion|trillion|bn|[kKMBT])$/, "");
-    const decimals = (bare.replace(/[$,%]/g, "").split(".")[1] ?? "").replace(/e.*$/i, "").length;
-    // "$684.9M" is rounded to 0.1 million: half of that is the rounding a reader accepts.
-    if (Math.abs(written - source) <= 0.5 * 10 ** -decimals * multiplierOf(writtenText) + 1e-12) return true;
+    const [mantissa, exponent = "0"] = bare.replace(/[$,%]/g, "").split(/[eE]/);
+    const decimals = mantissa!.split(".")[1]?.length ?? 0;
+    // A written 9e-2 has a half-step of 0.005, not 0.5. Avoid overflow.
+    const step = 10 ** (Number(exponent) - decimals) * multiplierOf(writtenText);
+    if (Number.isFinite(step) && Math.abs(written - source) <= 0.5 * step + Math.abs(source) * Number.EPSILON) return true;
   }
   return false;
 }
@@ -79,6 +86,10 @@ const CITATION = /\[([A-Z]\d+(?:\s*,\s*[A-Z]?\d+)*)\]/g;
  * like "24-hour" or "7 days" are not figures, nor rank labels like "top 10".
  */
 export function proseNumbers(text: string): string[] {
+  return figuresIn(text).map((figure) => figure.written);
+}
+
+export function figuresIn(text: string) {
   // Models write non-breaking hyphens, en dashes and narrow spaces ("24‑hour"); fold them first.
   const prose = text
     .replace(/[\u2010-\u2015\u2212]/g, "-")
@@ -86,7 +97,29 @@ export function proseNumbers(text: string): string[] {
     .replace(CITATION, "").replace(/\b\d+(?:[\s-]?(?:h|hr|hrs|hours?|d|days?|weeks?))\b/gi, "")
     // A rank label ("top 10 holders", "top-20") names a bucket, not a figure; the share it holds is still checked.
     .replace(/\btop[\s-]?\d{1,3}\b/gi, "top");
-  return (prose.match(NUMBER) ?? []).filter((m) => Number.isFinite(parseWritten(m)));
+  return Array.from(prose.matchAll(NUMBER), (m) => figureAt(prose, m));
+}
+
+// Only constrain explicit labels. Unlabelled prose still uses the numeric check.
+export function figureAt(text: string, m: RegExpMatchArray) {
+  const written = m[0];
+  const before = text.slice(0, m.index);
+  const after = text.slice(m.index! + written.length);
+  const percent = /^\s*(?:%|per\s?cent\b)/i.test(after);
+  const dollars = written.includes("$") || /\bUSD\s*$/i.test(before) || /^\s*(?:USD|(?:US )?dollars?)\b/i.test(after);
+  const label = /\b(price|market cap(?:italization)?|volume)\s*(?:(?:is|was|of|at|:|=)\s*)?$/i.exec(before)?.[1]?.toLowerCase();
+  return {
+    written,
+    labelled: percent || dollars || !!label,
+    accepts(unit: string, metric?: string) {
+      if (percent && unit !== "percent") return false;
+      if (dollars && unit !== "USD" && unit !== "USDC") return false;
+      if (!label || !metric) return true;
+      if (label === "volume") return /(^|_)volume(_|$)/.test(metric);
+      if (label === "price") return /(^|_)price(_|$)/.test(metric);
+      return metric.includes("market_cap");
+    },
+  };
 }
 
 /** The rank bounds a holder-bucket metric names: holders_11_20_share -> [11, 20]; others -> []. */
@@ -163,6 +196,7 @@ export function checkSummary(summary: { text: string; openQuestions: string[] },
   const allowed = new Set(ok.flatMap((f) => [...f.claims.map((c) => c.observationId), ...citedIds(f.text)]));
   // The value each allowed ID stands for: the observation itself when we have it, else the checked claim.
   const values = new Map<string, number[]>();
+  const units = new Map(ok.flatMap((f) => f.claims.map((c) => [c.observationId, c.unit] as const)));
   const add = (id: string, v: unknown) => {
     if (typeof v === "number" && Number.isFinite(v)) values.set(id, [...(values.get(id) ?? []), v]);
   };
@@ -175,10 +209,16 @@ export function checkSummary(summary: { text: string; openQuestions: string[] },
     for (const id of citedIds(t)) if (!allowed.has(id)) reasons.push(`cites ${id}, which no passed finding cites`);
     for (const sentence of sentences(t)) {
       const cited = citedIds(sentence).filter((id) => allowed.has(id));
-      for (const m of proseNumbers(withoutCitedText(sentence, cited, (id) => textObs.get(id)))) {
+      for (const figure of figuresIn(withoutCitedText(sentence, cited, (id) => textObs.get(id)))) {
+        const m = figure.written;
         const n = parseWritten(m);
         // "fell 3.2%" may restate -3.2; a written "-3.2%" must match the sign.
-        const match = cited.some((id) => (values.get(id) ?? []).some((v) => closeEnough(n, v, m) || (n >= 0 && closeEnough(n, Math.abs(v), m))));
+        const match = cited.some((id) => {
+          const obs = textObs.get(id);
+          const unit = obs?.unit ?? units.get(id);
+          return unit && figure.accepts(unit, obs?.metric) && (values.get(id) ?? []).some((v) =>
+            closeEnough(n, v, m) || (n >= 0 && closeEnough(n, Math.abs(v), m)));
+        });
         if (!match) reasons.push(`number ${m} matches no observation cited in its sentence`);
       }
     }
@@ -210,14 +250,14 @@ export function checkFindings(findings: Finding[], packs: EvidencePack[], mint: 
     }
     // Every number in the prose must be one of the claimed values, or an evidence ID like [M3].
     const cited = [...new Set([...f.claims.map((c) => c.observationId), ...citedIds(f.text)])];
-    for (const m of proseNumbers(withoutCitedText(f.text, cited, (id) => obs.get(id)))) {
+    for (const figure of figuresIn(withoutCitedText(f.text, cited, (id) => obs.get(id)))) {
+      const m = figure.written;
       const n = parseWritten(m);
-      if (!Number.isFinite(n)) continue;
-      if (f.claims.some((c) => closeEnough(n, c.value, m))) continue;
+      if (f.claims.some((c) => figure.accepts(c.unit, obs.get(c.observationId)?.metric) && closeEnough(n, c.value, m))) continue;
       // The scale of a cited score ("89.6 out of 100" for a score/100 observation) is part of its unit, not a new figure.
-      if (f.claims.some((c) => scaleOf(c.unit) === n)) continue;
+      if (!figure.labelled && f.claims.some((c) => scaleOf(c.unit) === n)) continue;
       // So are the rank bounds of a cited holder bucket ("addresses ranked 11 to 20" for holders_11_20_share).
-      if (cited.some((id) => rankBounds(obs.get(id)?.metric).includes(n))) continue;
+      if (!figure.labelled && cited.some((id) => rankBounds(obs.get(id)?.metric).includes(n))) continue;
       reasons.push(`number ${m} in text has no cited evidence`);
     }
     return { ...f, status: reasons.length ? "withheld" : "ok", reasons };

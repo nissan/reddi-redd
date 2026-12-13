@@ -1,11 +1,18 @@
 # Reddi-REDD
 
-**The research agent that refuses to state a number it can't prove, for tokens and tokenized stocks on Solana.**
+**A Solana research agent that shows which numbers it withheld and why.**
 
-Confirm a mint and get a brief in which every figure cites the CoinGecko response it came from and has passed a deterministic claim check; any number the checker cannot match is withheld, and the brief says so. The specialist agents that write it can be paid per call through Reddi Agent Protocol (RAP); that payment rail is auxiliary, and the brief works without it.
+[Inspect a finished PYTH brief](https://reddi-redd-web.vercel.app/runs/355b8436-5b5e-494d-99f2-82fb6608be0f).
+Find the unsupported 0.25, then open a passing citation to compare it with its source. This is a
+recorded 10 December run. It opens without a new payment, even if the daily run limit is reached.
+
+Confirm a mint to get a brief on a token or tokenized stock. The checker compares numeric claims with
+cited observations, allowing for rounding. It also checks explicit dollars, percentages and common
+price, volume and market-cap labels. It cannot verify every interpretation in free text. Specialist
+payments through Reddi Agent Protocol (RAP) are optional.
 
 - **Live app:** [reddi-redd-web.vercel.app](https://reddi-redd-web.vercel.app). Open a finished brief from the gallery in one tap, or type a token (try `JUP`), confirm the mint, accept the plan and watch the agents work. Live runs use live CoinGecko data for Solana mainnet tokens and are paid in devnet test USDC from our demo wallet, so they cost you nothing.
-- **Demo video (≤3 min):** link added at submission.
+- **Ride the beam:** [replay the Jupiter run](https://reddi-redd-web.vercel.app/runs/63dfc3d9-8128-4c23-b9bc-3911e0986093) to follow the agent handoffs, CoinGecko calls and Solana devnet activity through to the assembled report. Replay spends nothing.
 
 AI Agents track entry for the CoinGecko Long Tail hackathon.
 

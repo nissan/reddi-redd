@@ -3,7 +3,7 @@
  * the citation behind it keeps the exact value, so nothing is lost by rounding
  * what the reader sees.
  */
-import { closeEnough, proseNumbers, parseWritten, type Claim } from "./claims.ts";
+import { NUMBER, figureAt, closeEnough, proseNumbers, parseWritten, type Claim } from "./claims.ts";
 import type { ObservationValue } from "./evidence/types.ts";
 
 const SUFFIX: Array<[number, string]> = [
@@ -94,12 +94,12 @@ export function readableText(text: string, claims: Claim[], metricOf: (observati
   if (!figures.size || !claims.length) return text;
   let out = "";
   let at = 0;
-  const NUMBER = /(?<![\w.$-])-?\$?\d[\d,]*(?:\.\d+)?(?:[eE]-?\d+)?(?:\s?(?:thousand|million|billion|trillion)\b|bn\b|[kKMBT](?![\w]))?(?![\w])/g;
   for (const m of text.matchAll(NUMBER)) {
     const written = m[0];
     if (!figures.has(written)) continue;
     const n = parseWritten(written);
-    const claim = claims.find((c) => closeEnough(n, c.value, written));
+    const figure = figureAt(text, m);
+    const claim = claims.find((c) => figure.accepts(c.unit, metricOf(c.observationId)) && closeEnough(n, c.value, written));
     // A count of things the sentence already names ("1 signature", "0 recent articles") reads fine
     // as written: adding the unit word would double it ("0 articles recent … articles").
     if (!claim || !REWRITTEN_UNIT.test(claim.unit)) continue;

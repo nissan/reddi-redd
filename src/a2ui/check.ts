@@ -4,7 +4,7 @@
  * Same functions the brief's summary uses (src/claims.ts), so the concierge cannot say what
  * the brief could not.
  */
-import { citedIds, closeEnough, parseWritten, proseNumbers, sentences } from "../claims.ts";
+import { citedIds, closeEnough, parseWritten, figuresIn, sentences } from "../claims.ts";
 import type { BriefView } from "../view.ts";
 
 /** Values each citable ID stands for: observations, plus C1-C3 for the brief's own cost. */
@@ -28,9 +28,12 @@ export function checkProse(text: string, view: BriefView): string[] {
   for (const id of citedIds(text)) if (!known.has(id)) reasons.push(`cites ${id}, which this brief does not have`);
   for (const s of sentences(text)) {
     const cited = citedIds(s).filter((id) => values.has(id));
-    for (const m of proseNumbers(s)) {
+    for (const figure of figuresIn(s)) {
+      const m = figure.written;
       const n = parseWritten(m);
       const ok = cited.some((id) => {
+        const obs = view.observations[id];
+        if (!figure.accepts(obs?.unit ?? "USDC", obs?.metric)) return false;
         const v = values.get(id)!;
         return closeEnough(n, v, m) || (n >= 0 && closeEnough(n, Math.abs(v), m));
       });
