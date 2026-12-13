@@ -233,6 +233,34 @@ export function Home() {
         <ProofHero />
       </section>
 
+      <section className="guide" aria-labelledby="guide-title">
+        <h2 id="guide-title">New here? Four things to open</h2>
+        <p className="hint">Each one is free to open: no wallet, key or payment.</p>
+        <ol className="guide-list">
+          <li>
+            <a href="https://youtu.be/ttNs38QKrlE" target="_blank" rel="noreferrer"><b>Watch the demo</b></a>
+            <span>The whole product in 2:58, with English captions.</span>
+          </li>
+          <li>
+            <a href="/runs/63dfc3d9-8128-4c23-b9bc-3911e0986093"><b>Ride the beam, sound on</b></a>
+            <span>Open the Jupiter run, turn the sound on and choose <b>Ride the beam</b> above the flow. You follow each handoff between the agents, CoinGecko and Solana devnet until the team assembles and hands you the finished report. It replays a real run and spends nothing.</span>
+          </li>
+          <li>
+            <a href="/runs/c28c7c02-d5fb-4bd4-8175-d24adcc54039"><b>See a claim withheld</b></a>
+            <span>In the POPCAT run, open <b>Go deeper</b> under Liquidity. The agent gave one pool&apos;s $161.34 reserve to another pool that held $416.20, so the checker withheld it.</span>
+          </li>
+          <li>
+            <a href="/runs/63dfc3d9-8128-4c23-b9bc-3911e0986093"><b>Verify the receipts</b></a>
+            <span>In the same Jupiter run, scroll to <b>Payment trace</b> and choose <b>Verify in this browser</b> on each of the four specialist receipts.</span>
+          </li>
+        </ol>
+        <p className="hint">
+          Building an agent? Start a brief with one link, one HTTP call or the MCP server at <code>/api/mcp</code>:{" "}
+          <a href="https://github.com/nissan/reddi-redd/blob/main/docs/API.md" target="_blank" rel="noreferrer">read the API guide</a>. Or{" "}
+          <a href="#start">start your own brief below</a>.
+        </p>
+      </section>
+
       <ol className="howto" aria-label="How a brief is made">
         <li><b>Pick a token</b><span>Search a Solana token or a tokenized stock, or let the agent check a wallet. You confirm the exact mint before anyone is hired.</span></li>
         <li><b>Specialists read CoinGecko</b><span>Market, liquidity and safety specialists each answer from the CoinGecko responses the run fetched.</span></li>
