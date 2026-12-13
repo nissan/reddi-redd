@@ -2,9 +2,10 @@
 
 **A Solana research agent that shows which numbers it withheld and why.**
 
-[Inspect a finished PYTH brief](https://reddi-redd-web.vercel.app/runs/355b8436-5b5e-494d-99f2-82fb6608be0f).
-Find the unsupported 0.25, then open a passing citation to compare it with its source. This is a
-recorded 10 December run. It opens without a new payment, even if the daily run limit is reached.
+[Inspect the POPCAT claim from the opening](https://reddi-redd-web.vercel.app/runs/c28c7c02-d5fb-4bd4-8175-d24adcc54039).
+Under **Liquidity**, choose **Go deeper** and find **Paid follow-up 1**. The agent assigned
+$161.34 to POPCAT / GOAT. That reserve belonged to DREAM / POPCAT. POPCAT / GOAT held
+$416.20, so the checker withheld the claim.
 
 Confirm a mint to get a brief on a token or tokenized stock. The checker compares numeric claims with
 cited observations, allowing for rounding. It also checks explicit dollars, percentages and common
@@ -15,6 +16,18 @@ payments through Reddi Agent Protocol (RAP) are optional.
 - **Ride the beam:** [replay the Jupiter run](https://reddi-redd-web.vercel.app/runs/63dfc3d9-8128-4c23-b9bc-3911e0986093) to follow the agent handoffs, CoinGecko calls and Solana devnet activity through to the assembled report. Replay spends nothing.
 
 AI Agents track entry for the CoinGecko Long Tail hackathon.
+
+## Verify the Jupiter receipts from the video
+
+1. [Open the 10 December Jupiter brief](https://reddi-redd-web.vercel.app/runs/63dfc3d9-8128-4c23-b9bc-3911e0986093) shown at **2:10–2:32**. No wallet, API key, installation or new payment is needed.
+2. Scroll to **Payment trace** and select **Verify in this browser** on each of the four rows. Look for **Signature valid**, the same budget `hy81…Vzii` and a signed charge matching the **Charged** column.
+3. Check the **Specialists total** against these four charges in Solana devnet test USDC.
+
+   | Agent | Market | Liquidity | Safety | Composer | Total |
+   | --- | ---: | ---: | ---: | ---: | ---: |
+   | Test USDC | 0.001045 | 0.000903 | 0.000992 | 0.000426 | **0.003366** |
+
+4. Select **opened** and **closed** above the table to inspect the budget transactions in Solana Explorer. The signatures authenticate the individual receipts. Explorer shows the budget opening and closing on devnet.
 
 | Agents at work (slowed replay available) | Checked brief | Payments and evidence | Plan and price first |
 | --- | --- | --- | --- |
@@ -123,6 +136,8 @@ When a run is paid (devnet for judges), the flow is:
 What this secures: specialists are paid only for work they returned, at the rate they published, from a capped Budget the researcher controls, with a signed record of every charge. What it does not do: it doesn't judge the answers. That is the claim checker's job, and a withheld sentence is still paid for, because the work was done.
 
 ### Check a paid run's payments yourself
+
+The CLI example below uses a separate 6 December recording. For the video’s 0.003366 test USDC total, [verify the 10 December receipts in your browser](#verify-the-jupiter-receipts-from-the-video).
 
 A paid run can be recorded (`npm run demo -- ... --rap <providers> --record run.json`): the brief, each provider's published wallet and token rates, the Budget, and for every paid call the exact request and response bytes and the provider's signed receipt. The recording holds public addresses and signatures only, never a key. Anyone can check it with no keys, no funds and no `.env`: `fixtures/runs/2026-12-06-jup-devnet.json` is a real paid devnet brief on Jupiter (JUP), four specialists charged 0.001438 USDC from Budget [`9SR8Mt…8hRsq`](https://explorer.solana.com/address/9SR8MtJ2gchCFPXtuyCpVUsmrgHBETHXoziQEfB8hRsq?cluster=devnet).
 

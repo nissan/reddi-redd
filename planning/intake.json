@@ -4108,6 +4108,32 @@
         "docs/demo/DEMO-SCRIPT.md",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-13-jupiter-receipt-guide",
+      "source": "Owner requested the filmed Jupiter link and receipt checks in the README and YouTube description.",
+      "asks": [
+        {
+          "id": "jupiter-receipt-guide",
+          "summary": "Give judges a direct path to check the four filmed charges in their browser."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "jupiter-receipt-guide",
+          "issue": "https://github.com/nissan/reddi-redd/issues/13",
+          "disposition": "issue",
+          "body_sha256": "45dd7c6cc1bf1aa905b317d0275d2b6ebf2479b3cd94ec858c301a5811506e71"
+        }
+      ],
+      "state": "working",
+      "owner": "OpenAI Codex GPT-6 builder",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/13",
+      "owned_paths": [
+        "README.md",
+        "docs/demo/DEMO-SCRIPT.md",
+        "planning/intake.json"
+      ]
     }
   ]
 }
