@@ -4213,6 +4213,31 @@
         "public/video/demo-poster.jpg",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-13-landing-go-deeper-pq",
+      "source": "Owner asked on 13 December 2026 that the landing page's Go deeper example show post-quantum readiness or vulnerability instead of the withheld claim.",
+      "asks": [
+        {
+          "id": "landing-go-deeper-pq",
+          "summary": "Point the guide's Go deeper step at the BONK run's post-quantum exposure."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "landing-go-deeper-pq",
+          "issue": "https://github.com/nissan/reddi-redd/issues/13",
+          "disposition": "issue",
+          "body_sha256": "45dd7c6cc1bf1aa905b317d0275d2b6ebf2479b3cd94ec858c301a5811506e71"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code claude-fable-5-2 builder",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/13",
+      "owned_paths": [
+        "app/Home.tsx",
+        "planning/intake.json"
+      ]
     }
   ]
 }
