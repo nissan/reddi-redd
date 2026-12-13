@@ -184,9 +184,9 @@ export function RunView({ id }: { id: string }) {
   const state = useMemo(() => fold(events, shown), [events, shown]);
   // The heading names the token from everything received so far, so a replay starting over does not
   // drop back to the typed query ("JUP") until the asset event replays.
-  const asset = useMemo(() => fold(events, events.length).asset, [events]);
+  const received = useMemo(() => fold(events), [events]);
   const current = shown > 0 ? hop(events[shown - 1]!) : null;
-  const cluster = state.settlement === "solana-devnet" ? "?cluster=devnet" : "";
+  const cluster = received.settlement === "solana-devnet" ? "?cluster=devnet" : "";
   const nextBeat = replay && shown < events.length ? beats[shown] : undefined;
   const finished = run && run.status !== "running";
   const caughtUp = shown >= events.length;
@@ -224,17 +224,17 @@ export function RunView({ id }: { id: string }) {
         <a href="/#start" className="btn btn-small">New brief</a>
       </TopBar>
       <header className="run-head">
-        <h1>{asset ?? run?.query ?? "Run"}</h1>
+        <h1>{received.asset ?? run?.query ?? "Run"}</h1>
         <div className={`mode-badge ${replay ? "badge-replay" : finished ? "badge-done" : "badge-live"}`}>
           {replay
             ? `Replay at ${SPEEDS.find((s) => s.value === replay.speed)?.label} · original run ${run ? new Date(run.createdAt).toLocaleString() : ""}`
             : finished
               ? `Finished ${run ? new Date(run.createdAt).toLocaleString() : ""}`
-              : "Live"}
+              : run ? "Live" : error ? "Unavailable" : "Loading…"}
         </div>
       </header>
       <p className="network">
-        {networkLabel(state)}
+        {error && !received.data ? "Run details unavailable" : networkLabel(received)}
         {run?.version && <span className={`version-badge ${run.version.reportVersion >= run.version.latestVersion ? "is-latest" : "is-older"}`}>Report v{run.version.reportVersion}{run.version.reportVersion >= run.version.latestVersion ? " · latest" : ""}</span>}
       </p>
       {run?.version && finished && <VersionNotice id={id} version={run.version} mode={run.mode} />}

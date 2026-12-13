@@ -4055,6 +4055,33 @@
         "README.md",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-13-judge-polish-loading",
+      "source": "Owner request on 13 December 2026 to fix review findings, add regression tests and retain the full three-minute product demo.",
+      "asks": [
+        {
+          "id": "run-loading",
+          "summary": "Keep network evidence accurate during initial loading and Ride the Beam replay."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "run-loading",
+          "issue": "https://github.com/nissan/reddi-redd/issues/13",
+          "disposition": "issue",
+          "body_sha256": "45dd7c6cc1bf1aa905b317d0275d2b6ebf2479b3cd94ec858c301a5811506e71"
+        }
+      ],
+      "state": "working",
+      "owner": "OpenAI Codex GPT-6 builder",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/13",
+      "owned_paths": [
+        "lib/client/flow.ts",
+        "app/runs/[[]id]/RunView.tsx",
+        "test/flow-delivery.test.ts",
+        "planning/intake.json"
+      ]
     }
   ]
 }
