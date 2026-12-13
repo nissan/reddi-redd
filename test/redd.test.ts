@@ -437,3 +437,24 @@ test("without a composer the brief has no summary section", async () => {
   assert.equal(brief.summary, undefined);
   assert.doesNotMatch(renderMarkdown(brief), /## Summary/);
 });
+
+test("SC-007-02: price notation, unit and metric agree with evidence throughout the brief", async () => {
+  const c = client();
+  const asset = await confirmed(c, LISTED);
+  const pack = await marketPack(c, asset);
+  const price = pack.observations.find((o) => o.metric === "price")!;
+  price.value = 0.01;
+  const claims = [{ observationId: price.id, value: 0.01, unit: "USD" }];
+  const check = (text: string) => checkFindings([{ text, claims }], [pack], asset.mint)[0]!;
+  const passed = check("Price $0.01 [" + price.id + "]");
+  for (const [phrase, status] of [
+    ["Price $.99", "withheld"], ["Price $9e-2", "withheld"], ["Price 1e-400", "withheld"],
+    ["Volume is 0.01%", "withheld"], ["Volume is $0.01", "withheld"], ["Price 0.01 percent", "withheld"],
+    ["Price $0e+99", "withheld"], ["Price $1e999", "withheld"], ["Price $.01", "ok"], ["Price 1.0E-2 USD", "ok"],
+    ["Price $0.01", "ok"], ["Price $1E+0", "withheld"],
+  ] as const) {
+    const text = phrase + " [" + price.id + "].";
+    assert.equal(check(text).status, status, text);
+    assert.equal(checkSummary({ text, openQuestions: [] }, [passed], [pack]).status, status, text);
+  }
+});

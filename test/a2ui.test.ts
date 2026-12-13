@@ -289,3 +289,13 @@ test("go deeper on post-quantum shows who holds each control as checks (#151, US
   assert.ok(checks && checks.items.length >= 2);
   assert.ok(checks.items.every((b) => pqView.observations[b["@path"].split("/").pop()!]!.metric.startsWith("control_")));
 });
+
+test("SC-007-02: Go deeper rejects conflicting labels and unsupported decimal prices", () => {
+  const price = Object.values(view.observations).find((o) => o.metric === "price")!;
+  const sample = { ...view, observations: { [price.id]: { ...price, exact: "0.01 USD" } } };
+  const reasons = (text: string) => checkProse(text + " [" + price.id + "].", sample);
+  assert.deepEqual(reasons("Price $.01"), []);
+  for (const text of ["Price $.99", "Price $9e-2", "Volume is $0.01", "Price 0.01%"]) {
+    assert.ok(reasons(text).length, text);
+  }
+});

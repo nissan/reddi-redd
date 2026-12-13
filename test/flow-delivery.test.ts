@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { deliveredEvent } from "../src/delivery.ts";
 import { buildView } from "../src/view.ts";
-import { deliveredContents, deliveredSentence as describe, fold, hop } from "../lib/client/flow.ts";
+import { deliveredContents, deliveredSentence as describe, fold, hop, networkLabel } from "../lib/client/flow.ts";
 import { schedule } from "../lib/client/replay.ts";
 import type { Stamped } from "../src/events.ts";
 import type { Brief } from "../src/brief.ts";
@@ -110,4 +110,12 @@ test("SC-039-01: the runs API appends the hand-off only once the run is finished
   assert.deepEqual(out.done, ["run.started", "run.finished", "brief.delivered"]);
   assert.deepEqual(out.tail, [["brief.delivered", 3]], "a poll after the finish event still receives the hand-off");
   assert.equal(out.past, 0, "not sent again");
+});
+
+test("the network label never guesses a fixture before run.started", () => {
+  const events = run(true);
+  assert.match(networkLabel(fold([])), /Waiting/);
+  assert.doesNotMatch(networkLabel(fold(events, 0)), /synthetic|live|paid/i);
+  assert.match(networkLabel(fold(events)), /Solana devnet/);
+  assert.match(networkLabel(fold([ev(0, { type: "run.started", mode: "fixture", settlement: "none", data: "coingecko-fixture", query: "ACME" })])), /synthetic/);
 });

@@ -227,6 +227,7 @@ export function specialistFailed(e: { passed: number; reasons: string[]; failed?
 }
 
 export function networkLabel(s: Pick<FlowState, "settlement" | "data" | "kind">): string {
+  if (!s.data || !s.settlement) return "Waiting for run details…";
   if (s.kind === "stock")
     return s.data === "coingecko-live"
       ? "Tokenized stock comparison · Data: CoinGecko live RWA data, mint accounts read from Solana mainnet · No agents hired, nothing paid"

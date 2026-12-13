@@ -2,7 +2,7 @@
   {
     "id": "s1-open",
     "caption": "Finished brief · live CoinGecko data",
-    "voice": "Most research agents will tell you anything. This one refuses to state a number it can't prove. Reddi-REDD is a due-diligence agent for Solana tokens and tokenized stocks, and every figure in its brief is checked against the CoinGecko response it came from."
+    "voice": "The specialist wrote zero point two five. Its evidence didn't support that number, so Reddi-REDD withheld the sentence. This is a real Pyth brief. You can open it yourself and trace a passing figure back to CoinGecko."
   },
   {
     "id": "s2-find",
@@ -16,13 +16,13 @@
   },
   {
     "id": "s4-run",
-    "caption": "Paid run · Solana devnet, test USDC · live CoinGecko data",
-    "voice": "Then it runs on its own. Another agent can start it too, by link, HTTP or MCP, with no person in the loop. The researcher is our agent: it pulls each figure from CoinGecko, cross-checks it against independent sources, and hands it to a specialist. The specialists are hired per run and can be swapped. Payment is a supporting layer, settled in devnet test USDC on Solana."
+    "caption": "Recorded run · CoinGecko data · Solana devnet test USDC",
+    "voice": "Give the researcher an exact mint and it can run on its own within a spending cap. Other agents can call it by link, HTTP or MCP. Follow the beams. Each one follows an event in this recorded run, from a CoinGecko request to a specialist reply or a payment in test USDC on Solana devnet. Watch those specialists come together at the end."
   },
   {
     "id": "s5-brief",
     "caption": "Brief from the run above",
-    "voice": "The brief answers three questions. Is the market real? Can you get out? Can someone mint or freeze your tokens? Each answer has its pictures, and each figure is a citation back to the exact CoinGecko endpoint and field. Anything the claim checker can't match is withheld, and the brief says so."
+    "voice": "Is the market real? Can you get out? Can someone mint or freeze your tokens? Open a citation and you can see the endpoint, field and value behind the answer. The checker compares the numbers with their evidence and explains what it withheld."
   },
   {
     "id": "s6-deeper",
@@ -47,7 +47,7 @@
   },
   {
     "id": "s11-assemble",
-    "caption": "Ride the beam · replay of a finished paid devnet run at 3x · nothing paid",
+    "caption": "Ride the beam · recorded devnet events · no new payment",
     "voice": "When the brief is done, the whole team assembles. Reddi-REDD: research you can verify."
   }
 ]
