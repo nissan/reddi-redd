@@ -4185,6 +4185,34 @@
         "app/theme.css",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-13-landing-video",
+      "source": "Owner asked on 13 December 2026 that the Reddi-REDD landing page include the embedded video, with the Vercel site as the submission link.",
+      "asks": [
+        {
+          "id": "landing-video",
+          "summary": "Embed the demo video in the landing page guide with a self-hosted poster; the player loads only when the visitor presses play."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "landing-video",
+          "issue": "https://github.com/nissan/reddi-redd/issues/13",
+          "disposition": "issue",
+          "body_sha256": "45dd7c6cc1bf1aa905b317d0275d2b6ebf2479b3cd94ec858c301a5811506e71"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code claude-fable-5-2 builder",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/13",
+      "owned_paths": [
+        "app/Home.tsx",
+        "app/theme.css",
+        "components/DemoVideo.tsx",
+        "public/video/demo-poster.jpg",
+        "planning/intake.json"
+      ]
     }
   ]
 }

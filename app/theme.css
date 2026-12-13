@@ -84,14 +84,26 @@ h1, h2, h3, .rr h4 { font-family: var(--display); letter-spacing: -0.01em; font-
 /* Guide for a first visit: four numbered things to open, in the order a judge would use them. */
 .guide { margin: 8px 0 26px; padding: 22px 24px 18px; border: 1px solid #34306a; border-radius: 16px; background: rgba(139, 108, 255, 0.06); }
 .rr .guide h2 { font-size: 22px; margin: 0 0 2px; }
-.guide-list { list-style: none; counter-reset: guide; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin: 16px 0 14px; padding: 0; }
-.guide-list li { counter-increment: guide; display: grid; gap: 6px; align-content: start; }
-.guide-list li::before { content: counter(guide); font: 600 13px/1 var(--id); color: var(--mute); }
+.guide-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; align-items: start; margin: 16px 0 14px; }
+.guide-list { list-style: none; counter-reset: guide; display: grid; gap: 16px; margin: 0; padding: 0; }
+.guide-list li { counter-increment: guide; display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 8px; row-gap: 4px; }
+.guide-list li::before { content: counter(guide); grid-row: 1 / span 2; font: 600 13px/1.6 var(--id); color: var(--mute); }
 .guide-list a b { font: 650 17px/1.25 var(--display); }
 .guide-list span { color: var(--mute); font-size: 14.5px; }
 .guide-list span b { color: var(--ink); font-weight: 600; }
-@media (max-width: 900px) { .guide-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .guide-list { grid-template-columns: minmax(0, 1fr); } .guide { padding: 18px 16px 14px; } }
+.demo-video { margin: 0; }
+.demo-frame { position: relative; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #0b0f1e; }
+.demo-frame iframe, .demo-poster, .demo-poster img { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.rr .demo-poster { padding: 0; border-radius: 0; background: none; cursor: pointer; }
+.demo-poster img { object-fit: cover; }
+.demo-play { position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%; background: rgba(139, 108, 255, 0.92); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); transition: transform 0.15s ease; }
+.demo-play::after { content: ""; position: absolute; left: 29px; top: 22px; border-style: solid; border-width: 14px 0 14px 22px; border-color: transparent transparent transparent #fff; }
+.demo-poster:hover .demo-play, .demo-poster:focus-visible .demo-play { transform: scale(1.08); }
+.demo-length { position: absolute; right: 10px; bottom: 10px; padding: 2px 8px; border-radius: 6px; background: rgba(8, 11, 22, 0.85); color: #fff; font: 500 12.5px/1.5 var(--id); }
+.demo-video figcaption { margin-top: 8px; font-size: 13px; color: var(--mute); }
+@media (max-width: 900px) { .guide-body { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .guide { padding: 18px 16px 14px; } }
+@media (prefers-reduced-motion: reduce) { .demo-play { transition: none; } }
 
 /* How a brief is made: a real three-step sequence, so it is numbered. */
 .howto { list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 18px 0 8px; padding: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
