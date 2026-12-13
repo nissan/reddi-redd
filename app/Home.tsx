@@ -245,8 +245,8 @@ export function Home() {
               <span>Open the Jupiter run, turn the sound on and choose <b>Ride the beam</b> above the flow. You follow each handoff between the agents, CoinGecko and Solana devnet until the team assembles and hands you the finished report. It replays a real run and spends nothing.</span>
             </li>
             <li>
-              <a href="/runs/c28c7c02-d5fb-4bd4-8175-d24adcc54039"><b>See a claim withheld</b></a>
-              <span>In the POPCAT run, open <b>Go deeper</b> under Liquidity. The agent gave one pool&apos;s $161.34 reserve to another pool that held $416.20, so the checker withheld it.</span>
+              <a href="/runs/9a89144d-d47c-467e-adf2-f5317e6473dd"><b>Go deeper on post-quantum exposure</b></a>
+              <span>In the BONK run, choose <b>Go deeper</b> on <b>Post-quantum exposure</b>. It maps every key that can still change the token: here one wallet key, so a single Ed25519 signature can use one of its controls. An exposure indicator, not a prediction.</span>
             </li>
             <li>
               <a href="/runs/63dfc3d9-8128-4c23-b9bc-3911e0986093"><b>Verify the receipts</b></a>
