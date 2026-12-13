@@ -4238,6 +4238,33 @@
         "app/Home.tsx",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-13-landing-pitch-first",
+      "source": "Owner asked on 13 December 2026 that the one-minute pitch video sit at the top of the landing page, with the full demo kept later on the page.",
+      "asks": [
+        {
+          "id": "landing-pitch-first",
+          "summary": "Put the one-minute pitch video at the top of the landing page and keep the full demo in the guide below."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "landing-pitch-first",
+          "issue": "https://github.com/nissan/reddi-redd/issues/13",
+          "disposition": "issue",
+          "body_sha256": "45dd7c6cc1bf1aa905b317d0275d2b6ebf2479b3cd94ec858c301a5811506e71"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code claude-fable-5-2 builder",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/13",
+      "owned_paths": [
+        "app/Home.tsx",
+        "app/theme.css",
+        "public/video/pitch-poster.jpg",
+        "planning/intake.json"
+      ]
     }
   ]
 }

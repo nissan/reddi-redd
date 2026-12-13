@@ -91,6 +91,10 @@ h1, h2, h3, .rr h4 { font-family: var(--display); letter-spacing: -0.01em; font-
 .guide-list a b { font: 650 17px/1.25 var(--display); }
 .guide-list span { color: var(--mute); font-size: 14.5px; }
 .guide-list span b { color: var(--ink); font-weight: 600; }
+.guide.pitch { margin: 4px 0 30px; padding: 20px 24px; }
+.guide.pitch .guide-body { margin: 0; align-items: center; }
+.pitch-kicker { margin: 0 0 8px; font: 600 12.5px/1.4 var(--id); letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute); }
+.pitch-lead { margin: 0 0 12px; font: 650 26px/1.2 var(--display); color: var(--ink); }
 .demo-video { margin: 0; }
 .demo-frame { position: relative; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #0b0f1e; }
 .demo-frame iframe, .demo-poster, .demo-poster img { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
