@@ -222,6 +222,17 @@ export function Home() {
       <TopBar>
         <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer" className="topbar-link">Data by CoinGecko</a>
       </TopBar>
+      <section className="guide pitch" aria-label="Why Reddi-REDD exists, in one minute">
+        <div className="guide-body">
+          <DemoVideo id="Qc3SbllBL8s" title="Why Reddi-REDD exists" length="0:59" poster="/video/pitch-poster.jpg" />
+          <div className="pitch-copy">
+            <p className="pitch-kicker">Start here · one minute</p>
+            <p className="pitch-lead">Ask an AI about a small Solana token and it will answer with confidence. Which numbers are real?</p>
+            <p className="hint">The short version of why this exists and what it does. The <a href="#guide-title">full three-minute demo</a> and three things to open are just below.</p>
+          </div>
+        </div>
+      </section>
+
       <section className="hero">
         <div className="hero-copy">
           <h1>Research that only states numbers it can prove.</h1>
@@ -235,10 +246,10 @@ export function Home() {
       </section>
 
       <section className="guide" aria-labelledby="guide-title">
-        <h2 id="guide-title">New here? Watch, then open three things</h2>
+        <h2 id="guide-title">Watch the full demo, then open three things</h2>
         <p className="hint">Everything here is free to open: no wallet, key or payment.</p>
         <div className="guide-body">
-          <DemoVideo id="ttNs38QKrlE" title="The Reddi-REDD demo" length="2:58" poster="/video/demo-poster.jpg" />
+          <DemoVideo id="ttNs38QKrlE" title="The full Reddi-REDD demo" length="2:58" poster="/video/demo-poster.jpg" />
           <ol className="guide-list">
             <li>
               <a href="/runs/63dfc3d9-8128-4c23-b9bc-3911e0986093"><b>Ride the beam, sound on</b></a>
