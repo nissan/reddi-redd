@@ -29,7 +29,7 @@ Nothing here spends real money. Keys and wallets are in the owner's password man
 
 | Candidate | Where it is recorded | Needs |
 |---|---|---|
-| List the specialists on the Reddi Agent Protocol mainnet marketplace | [#16](https://github.com/nissan/reddi-redd/issues/16), [#10](https://github.com/nissan/reddi-redd/issues/10), [#12](https://github.com/nissan/reddi-redd/issues/12) and the Reddi Agent Protocol roadmap | Owner: wallets, limits, registration spend |
+| List the specialists on the Reddi Agent Protocol mainnet marketplace | [#16](https://github.com/nissan/reddi-redd/issues/16), [#10](https://github.com/nissan/reddi-redd/issues/10), [#12](https://github.com/nissan/reddi-redd/issues/12) and [reddi-agent-protocol #1536](https://github.com/nissan/reddi-agent-protocol/issues/1536) | Owner: wallets, limits, registration spend |
 | Sell the tokenized-stock brief to other agents | [#41](https://github.com/nissan/reddi-redd/issues/41) | Owner decision on mainnet spend |
 | Agent-composed brief from the shared catalog | [#76](https://github.com/nissan/reddi-redd/issues/76), `nissan/reddi-ui` | Builder |
 | Compare specialist models on pinned evidence packs | [#8](https://github.com/nissan/reddi-redd/issues/8) | Builder; model spend approval |
