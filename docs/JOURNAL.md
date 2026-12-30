@@ -69,3 +69,9 @@ Issues #58 (UC-027) and #42 (UC-023) · Claude Code, Opus 5.5 (cloud session, re
 | Runs store the structured brief next to its Markdown in the existing `brief` jsonb column, so no migration. Runs stored before this change keep the Markdown view. | Merging applies migrations to the live database; avoiding one keeps the deploy reversible. | Code review. Hosted verification pending deploy. |
 
 Next action: owner reviews the PR; after merge and deploy, one live run on the hosted app to verify the on-chain authority read and capture before/after screenshots (`docs/screenshots/02-brief.jpg` is the before).
+
+## 31 December 2026 · project parked (Sydney)
+
+Tracker #1 · Claude Code, Claude Fable 5.2 (Anthropic, cloud session, reasoning tier unknown), records only · stage Verify → parked · base `a039f3b` on `claude/project-thread-vm89ml`.
+
+The owner said the hackathon has ended and asked for the code to be checked in and the documentation finalised. State found: `main` at `a039f3b`, the revision submitted on 13 December; no open pull requests; no uncommitted work in this checkout. Added the [submission record](SUBMISSION.md), the [close-out retrospective](retrospectives/2026-12-long-tail-closeout.md) and a parked [handoff](../handoff/START-HERE.md). Nothing was deployed, spent or changed in any hosted setting. Evidence class: repository review and project notes; no live run. The judging result, time and cost are unknown. Next action: the owner decides whether the hosted app stays up and whether the open issues are closed against this record.

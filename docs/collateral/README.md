@@ -36,3 +36,13 @@ Keep everything that could go into the ≤3 min demo video, the 2–4 submission
 - Before saving, check the frame for API keys, RPC URLs with keys, `op` output, keypair paths with contents, Budget keys and browser tabs with private data. Crop or re-record rather than blur.
 - Caption each item with its evidence class. A fixture run is never shown as live, and a devnet charge never as mainnet.
 - Large media (video) goes to the project files or a shared drive, not into git; link it from this table.
+
+## Final collateral (13 December 2026)
+
+| What | Where |
+|---|---|
+| Demo video, 2:58, English captions | https://youtu.be/ttNs38QKrlE |
+| Pitch video, about one minute | https://youtu.be/Qc3SbllBL8s |
+| Entry as submitted | [docs/SUBMISSION.md](../SUBMISSION.md) |
+| Build write-up, "Right number, wrong pool" (23 Dec) | https://reddi.tech/blog/right-number-wrong-pool-coingecko-long-tail |
+| Video sources, captures and booth projects | The owner's MacBook (`~/code/reddi-redd-captures/`, `~/rap-marketing/`); video stays out of git |

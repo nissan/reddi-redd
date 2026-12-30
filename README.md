@@ -3,6 +3,7 @@
 **A Solana research agent that shows which numbers it withheld and why.**
 
 **[Watch the demo (2:58)](https://youtu.be/ttNs38QKrlE)** with English captions.
+Short on time? [Why it exists, in one minute](https://youtu.be/Qc3SbllBL8s).
 
 [Inspect the POPCAT claim from the opening](https://reddi-redd-web.vercel.app/runs/c28c7c02-d5fb-4bd4-8175-d24adcc54039).
 Under **Liquidity**, choose **Go deeper** and find **Paid follow-up 1**. The agent assigned
@@ -17,7 +18,7 @@ payments through Reddi Agent Protocol (RAP) are optional.
 - **Live app:** [reddi-redd-web.vercel.app](https://reddi-redd-web.vercel.app). Open a finished brief from the gallery in one tap, or type a token (try `JUP`), confirm the mint, accept the plan and watch the agents work. Live runs use live CoinGecko data for Solana mainnet tokens and are paid in devnet test USDC from our demo wallet, so they cost you nothing.
 - **Ride the beam:** [replay the Jupiter run](https://reddi-redd-web.vercel.app/runs/63dfc3d9-8128-4c23-b9bc-3911e0986093) to follow the agent handoffs, CoinGecko calls and Solana devnet activity through to the assembled report. Replay spends nothing.
 
-AI Agents track entry for the CoinGecko Long Tail hackathon.
+AI Agents track entry for the CoinGecko Long Tail hackathon, submitted 13 December 2026 ([what was submitted](docs/SUBMISSION.md)). The hackathon has ended and the project is parked: the hosted app and saved runs stay as they were at submission, and [the handoff](handoff/START-HERE.md) says how to pick it up.
 
 ## Verify the Jupiter receipts from the video
 
