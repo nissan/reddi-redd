@@ -4265,6 +4265,46 @@
         "public/video/pitch-poster.jpg",
         "planning/intake.json"
       ]
+    },
+    {
+      "id": "2026-12-31-park-and-close-out",
+      "source": "Owner said on 31 December 2026 (Sydney) that the hackathon has ended and asked for all code to be parked and checked in and all documentation finalised and stored.",
+      "asks": [
+        {
+          "id": "park-code",
+          "summary": "Park and check in all code."
+        },
+        {
+          "id": "finalise-docs",
+          "summary": "Finalise and store the documentation: submission record, close-out retrospective, journal checkpoint and a parked handoff."
+        }
+      ],
+      "mappings": [
+        {
+          "ask": "park-code",
+          "disposition": "informational",
+          "reason": "Nothing to check in: main is at a039f3b, the submitted revision, with no open pull requests and no uncommitted work in the builder's checkout."
+        },
+        {
+          "ask": "finalise-docs",
+          "issue": "https://github.com/nissan/reddi-redd/issues/1",
+          "disposition": "issue",
+          "body_sha256": "fd26395c887ca22fdb5ea0b7734d7fad5a29eef0180cb612fcb41c08280b54b9"
+        }
+      ],
+      "state": "working",
+      "owner": "Claude Code claude-fable-5-2 builder (records only)",
+      "active_issue": "https://github.com/nissan/reddi-redd/issues/1",
+      "owned_paths": [
+        "README.md",
+        "docs/SUBMISSION.md",
+        "docs/retrospectives/2026-12-long-tail-closeout.md",
+        "docs/RETROSPECTIVES.md",
+        "docs/JOURNAL.md",
+        "docs/collateral/README.md",
+        "handoff/START-HERE.md",
+        "planning/intake.json"
+      ]
     }
   ]
 }
